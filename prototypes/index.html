@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ignaris Digital · Prototypes</title><link rel="stylesheet" href="ignaris.css">
+<style>
+ body{overflow:auto;display:grid;place-items:center;min-height:100vh;background:radial-gradient(ellipse at 50% 0,rgba(143,227,255,.15),transparent 60%),#000}
+ .wrap{width:min(1100px,92vw);display:grid;gap:28px;padding:40px 0}
+ .logo{width:300px;margin:0 auto;filter:drop-shadow(0 0 24px rgba(143,227,255,.35))}
+ .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+ a.p{display:grid;gap:10px;text-decoration:none;color:#fff;padding:12px;transition:.2s}
+ a.p:hover{transform:translateY(-4px);border-color:var(--sparr)}
+ a.p img{border-radius:8px;aspect-ratio:16/9;object-fit:cover;box-shadow:0 0 0 1.5px #000}
+ a.p .display{font-size:28px} a.p small{color:var(--muted)}
+</style></head><body><div class="wrap">
+<img class="logo" src="../assets/brand/logo.webp" alt="Ignaris">
+<h1 class="display" style="text-align:center;font-size:44px;--fill:var(--sparr-hot)">Ignaris Digital · Prototypes</h1>
+<div class="grid">
+<a class="p panel" href="main-menu.html"><img src="../docs/screenshots/main-menu.jpg" alt=""><div class="display">A · Main menu</div><small>Enter the world of Ignaris</small></a>
+<a class="p panel" href="battlefield.html"><img src="../docs/screenshots/battlefield.jpg" alt=""><div class="display">B · Battlefield</div><small>A real engine position: end your Main Phase and win it</small></a>
+<a class="p panel" href="deck-builder.html"><img src="../docs/screenshots/deck-builder.jpg" alt=""><div class="display">C · Deck builder</div><small>All 124 cards, live deck rules</small></a>
+</div>
+<p class="muted" style="text-align:center">Also: <a style="color:var(--sparr)" href="battlefield.html?watch">Bot battle layout</a> · <a style="color:var(--sparr)" href="deck-builder.html#collection">Collection</a></p>
+</div></body></html>

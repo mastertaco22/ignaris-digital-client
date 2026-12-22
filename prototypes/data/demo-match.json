@@ -1,0 +1,620 @@
+{
+ "view": {
+  "turn": 12,
+  "current": 0,
+  "first": 1,
+  "winner": null,
+  "reason": null,
+  "you": 0,
+  "players": [
+   {
+    "seat": 0,
+    "deck": 19,
+    "handCount": 6,
+    "hand": [
+     {
+      "uid": 45,
+      "name": "Ensnare",
+      "type": "RUNE",
+      "rarity": "PRIME",
+      "level": 5
+     },
+     {
+      "uid": 41,
+      "name": "Emorth",
+      "type": "BEAST",
+      "rarity": "ANCIENT",
+      "level": 9
+     },
+     {
+      "uid": 23,
+      "name": "Awaken",
+      "type": "RUNE",
+      "rarity": "COMMON",
+      "level": 3
+     },
+     {
+      "uid": 36,
+      "name": "Arichi",
+      "type": "BEAST",
+      "rarity": "COMMON",
+      "level": 1
+     },
+     {
+      "uid": 20,
+      "name": "Trigluub",
+      "type": "BEAST",
+      "rarity": "COMMON",
+      "level": 1
+     },
+     {
+      "uid": 21,
+      "name": "Evolve",
+      "type": "RUNE",
+      "rarity": "COMMON",
+      "level": 2
+     }
+    ],
+    "life": [
+     {
+      "index": 0,
+      "up": true,
+      "card": {
+       "uid": 11,
+       "name": "Trigluub",
+       "type": "BEAST",
+       "rarity": "COMMON",
+       "level": 1
+      },
+      "chip": false
+     },
+     {
+      "index": 1,
+      "up": true,
+      "card": {
+       "uid": 18,
+       "name": "Arichi",
+       "type": "BEAST",
+       "rarity": "COMMON",
+       "level": 1
+      },
+      "chip": false
+     }
+    ],
+    "field": [
+     {
+      "slot": 0,
+      "uid": 44,
+      "name": "Keligrin",
+      "rulesName": "Keligrin",
+      "type": "BEAST",
+      "baseType": "BEAST",
+      "owner": 0,
+      "ctrl": 0,
+      "level": 3,
+      "seals": 2,
+      "atk": 130,
+      "hp": 500,
+      "baseAtk": 130,
+      "baseHp": 350,
+      "weakHp": 150,
+      "weakened": false,
+      "exerted": false,
+      "attacked": false,
+      "summonedTurn": 4,
+      "symbiotes": [
+       {
+        "uid": 6,
+        "name": "Midbuke",
+        "type": "SYMBIOTE",
+        "rarity": "GOLDEN",
+        "level": null
+       },
+       {
+        "uid": 2,
+        "name": "Enoga",
+        "type": "SYMBIOTE",
+        "rarity": "PRIME",
+        "level": null
+       }
+      ],
+      "token": false,
+      "noSlot": false,
+      "paralysed": false,
+      "blinded": false,
+      "protected": false,
+      "negated": false,
+      "mount": null,
+      "canAttack": true
+     },
+     {
+      "slot": 1,
+      "uid": 42,
+      "name": "Trigluub",
+      "rulesName": "Trigluub",
+      "type": "BEAST",
+      "baseType": "BEAST",
+      "owner": 0,
+      "ctrl": 0,
+      "level": 1,
+      "seals": 1,
+      "atk": 40,
+      "hp": 260,
+      "baseAtk": 40,
+      "baseHp": 260,
+      "weakHp": 160,
+      "weakened": false,
+      "exerted": false,
+      "attacked": false,
+      "summonedTurn": 6,
+      "symbiotes": [],
+      "token": false,
+      "noSlot": false,
+      "paralysed": false,
+      "blinded": false,
+      "protected": false,
+      "negated": false,
+      "mount": null,
+      "canAttack": true
+     },
+     {
+      "slot": 2,
+      "uid": 16,
+      "name": "Wendimort",
+      "rulesName": "Wendimort",
+      "type": "BEAST",
+      "baseType": "BEAST",
+      "owner": 0,
+      "ctrl": 0,
+      "level": 7,
+      "seals": 4,
+      "atk": 330,
+      "hp": 520,
+      "baseAtk": 330,
+      "baseHp": 520,
+      "weakHp": 120,
+      "weakened": false,
+      "exerted": false,
+      "attacked": false,
+      "summonedTurn": 10,
+      "symbiotes": [],
+      "token": false,
+      "noSlot": false,
+      "paralysed": false,
+      "blinded": false,
+      "protected": false,
+      "negated": false,
+      "mount": null,
+      "canAttack": true
+     },
+     {
+      "slot": 3,
+      "uid": 4,
+      "name": "Mamalian",
+      "rulesName": "Mamalian",
+      "type": "BEAST",
+      "baseType": "BEAST",
+      "owner": 0,
+      "ctrl": 0,
+      "level": 2,
+      "seals": 1,
+      "atk": 100,
+      "hp": 280,
+      "baseAtk": 100,
+      "baseHp": 280,
+      "weakHp": 180,
+      "weakened": false,
+      "exerted": false,
+      "attacked": false,
+      "summonedTurn": 12,
+      "symbiotes": [],
+      "token": false,
+      "noSlot": false,
+      "paralysed": false,
+      "blinded": false,
+      "protected": false,
+      "negated": false,
+      "mount": null,
+      "canAttack": true
+     }
+    ],
+    "graveyard": [
+     {
+      "uid": 28,
+      "name": "Evolve",
+      "type": "RUNE",
+      "rarity": "COMMON",
+      "level": 2
+     },
+     {
+      "uid": 12,
+      "name": "Grukan",
+      "type": "SYMBIOTE",
+      "rarity": "PRIME",
+      "level": null
+     },
+     {
+      "uid": 38,
+      "name": "Wretch",
+      "type": "SYMBIOTE",
+      "rarity": "PRIME",
+      "level": null
+     },
+     {
+      "uid": 10,
+      "name": "Yaag",
+      "type": "LORD",
+      "rarity": "COMMON",
+      "level": 1
+     },
+     {
+      "uid": 8,
+      "name": "Grillian",
+      "type": "LORD",
+      "rarity": "COMMON",
+      "level": 2
+     },
+     {
+      "uid": 43,
+      "name": "Gogi",
+      "type": "LORD",
+      "rarity": "COMMON",
+      "level": 2
+     },
+     {
+      "uid": 35,
+      "name": "Kerugel",
+      "type": "LORD",
+      "rarity": "COMMON",
+      "level": 2
+     },
+     {
+      "uid": 27,
+      "name": "Crocalops",
+      "type": "BEAST",
+      "rarity": "PRIME",
+      "level": 5
+     },
+     {
+      "uid": 37,
+      "name": "Neki",
+      "type": "SYMBIOTE",
+      "rarity": "PRIME",
+      "level": null
+     }
+    ],
+    "runes": [],
+    "sparr": {
+     "charged": 8,
+     "exerted": 0,
+     "level": 8,
+     "effectiveLevel": 8,
+     "mirror": null
+    },
+    "noAttack": false
+   },
+   {
+    "seat": 1,
+    "deck": 22,
+    "handCount": 9,
+    "hand": null,
+    "life": [
+     {
+      "index": 0,
+      "up": true,
+      "card": {
+       "uid": 91,
+       "name": "Ryaakin",
+       "type": "BEAST",
+       "rarity": "GOLDEN",
+       "level": 7
+      },
+      "chip": false
+     }
+    ],
+    "field": [
+     {
+      "slot": 0,
+      "uid": 73,
+      "name": "Khog",
+      "rulesName": "Khog",
+      "type": "BEAST",
+      "baseType": "BEAST",
+      "owner": 1,
+      "ctrl": 1,
+      "level": 2,
+      "seals": 2,
+      "atk": 70,
+      "hp": 530,
+      "baseAtk": 70,
+      "baseHp": 330,
+      "weakHp": 230,
+      "weakened": false,
+      "exerted": true,
+      "attacked": false,
+      "summonedTurn": 1,
+      "symbiotes": [
+       {
+        "uid": 81,
+        "name": "Krolu",
+        "type": "SYMBIOTE",
+        "rarity": "GOLDEN",
+        "level": null
+       }
+      ],
+      "token": false,
+      "noSlot": false,
+      "paralysed": false,
+      "blinded": false,
+      "protected": false,
+      "negated": false,
+      "mount": null,
+      "canAttack": false
+     },
+     {
+      "slot": 1,
+      "uid": 84,
+      "name": "Mumkat",
+      "rulesName": "Mumkat",
+      "type": "BEAST",
+      "baseType": "BEAST",
+      "owner": 1,
+      "ctrl": 1,
+      "level": 1,
+      "seals": 1,
+      "atk": 60,
+      "hp": 240,
+      "baseAtk": 60,
+      "baseHp": 240,
+      "weakHp": 140,
+      "weakened": false,
+      "exerted": true,
+      "attacked": false,
+      "summonedTurn": 1,
+      "symbiotes": [],
+      "token": false,
+      "noSlot": false,
+      "paralysed": false,
+      "blinded": false,
+      "protected": false,
+      "negated": false,
+      "mount": null,
+      "canAttack": false
+     },
+     {
+      "slot": 2,
+      "uid": 99,
+      "name": "Arichi",
+      "rulesName": "Arichi",
+      "type": "BEAST",
+      "baseType": "BEAST",
+      "owner": 1,
+      "ctrl": 1,
+      "level": 1,
+      "seals": 1,
+      "atk": 20,
+      "hp": 280,
+      "baseAtk": 20,
+      "baseHp": 280,
+      "weakHp": 180,
+      "weakened": false,
+      "exerted": true,
+      "attacked": false,
+      "summonedTurn": 3,
+      "symbiotes": [],
+      "token": false,
+      "noSlot": false,
+      "paralysed": false,
+      "blinded": false,
+      "protected": false,
+      "negated": false,
+      "mount": null,
+      "canAttack": false
+     },
+     {
+      "slot": 3,
+      "uid": 75,
+      "name": "Skrill",
+      "rulesName": "Skrill",
+      "type": "LORD",
+      "baseType": "LORD",
+      "owner": 1,
+      "ctrl": 1,
+      "level": 6,
+      "seals": 3,
+      "atk": 340,
+      "hp": 130,
+      "baseAtk": 340,
+      "baseHp": 430,
+      "weakHp": 130,
+      "weakened": true,
+      "exerted": true,
+      "attacked": false,
+      "summonedTurn": 11,
+      "symbiotes": [],
+      "token": false,
+      "noSlot": false,
+      "paralysed": false,
+      "blinded": false,
+      "protected": false,
+      "negated": false,
+      "mount": null,
+      "canAttack": false
+     }
+    ],
+    "graveyard": [
+     {
+      "uid": 56,
+      "name": "Krolu",
+      "type": "SYMBIOTE",
+      "rarity": "GOLDEN",
+      "level": null
+     },
+     {
+      "uid": 74,
+      "name": "Neki",
+      "type": "SYMBIOTE",
+      "rarity": "PRIME",
+      "level": null
+     },
+     {
+      "uid": 62,
+      "name": "Gouch",
+      "type": "SYMBIOTE",
+      "rarity": "PRIME",
+      "level": null
+     },
+     {
+      "uid": 96,
+      "name": "Conjure",
+      "type": "RUNE",
+      "rarity": "COMMON",
+      "level": 3
+     },
+     {
+      "uid": 65,
+      "name": "Goum",
+      "type": "BEAST",
+      "rarity": "PRIME",
+      "level": 6
+     },
+     {
+      "uid": 63,
+      "name": "Chamber",
+      "type": "RUNE",
+      "rarity": "PRIME",
+      "level": 4
+     },
+     {
+      "uid": 58,
+      "name": "Dispell",
+      "type": "RUNE",
+      "rarity": "COMMON",
+      "level": 4
+     }
+    ],
+    "runes": [],
+    "sparr": {
+     "charged": 6,
+     "exerted": 0,
+     "level": 6,
+     "effectiveLevel": 6,
+     "mirror": null
+    },
+    "noAttack": false
+   }
+  ],
+  "log": [
+   "  P1 attacks life with ['Arichi']",
+   "--- Turn 4: Player 0 ---",
+   "  P0 summons Keligrin (hand)",
+   "  P0 summons Yaag (hand)",
+   "  P0 mutates Keligrin with Midbuke",
+   "  P0 mutates Keligrin with Enoga",
+   "  P0 summons Grillian (revive)",
+   "  P0 uses ability grillian",
+   "  P0 summons Trigluub (revive)",
+   "  P0 attacks life with ['Keligrin']",
+   "  P1 life card shattered: Narlah",
+   "  P0 attacks life with ['Yaag']",
+   "  P1 life card shattered: Barbom",
+   "  P0 Yaag slain",
+   "--- Turn 5: Player 1 ---",
+   "  P1 attacks ent with ['Khog']",
+   "  P0 Grillian slain",
+   "  P1 attacks ent with ['Oceaa']",
+   "  P0 Trigluub slain",
+   "  P1 attacks life with ['Mumkat']",
+   "  P0 life card shattered: Sparr",
+   "  P1 attacks life with ['Arichi']",
+   "--- Turn 6: Player 0 ---",
+   "  P0 summons Gogi (hand)",
+   "  P0 summons Grillian (revive)",
+   "  P0 uses ability grillian",
+   "  P0 summons Trigluub (revive)",
+   "  P0 attacks life with ['Keligrin']",
+   "  P0 attacks life with ['Gogi']",
+   "  P1 life card shattered: Gouch",
+   "--- Turn 7: Player 1 ---",
+   "  P1 mutates Oceaa with Gouch",
+   "  P1 mutates Khog with Krolu",
+   "  P1 attacks ent with ['Khog']",
+   "  P0 Grillian slain",
+   "  P1 attacks ent with ['Oceaa']",
+   "  P0 Gogi slain",
+   "--- Turn 8: Player 0 ---",
+   "  P0 summons Crocalops (hand)",
+   "  P0 summons Kerugel (hand)",
+   "  P0 mutates Crocalops with Neki",
+   "  P0 attacks ent with ['Keligrin', 'Crocalops', 'Kerugel']",
+   "  P1 Oceaa slain",
+   "--- Turn 9: Player 1 ---",
+   "  P1 summons Goum (hand)",
+   "  P1 plays Rune Conjure",
+   "  P1 plays Rune Chamber",
+   "  P1 attacks ent with ['Goum']",
+   "  P0 Kerugel slain",
+   "--- Turn 10: Player 0 ---",
+   "  P0 summons Wendimort (hand)",
+   "  P0 uses ability wendimort",
+   "  P0 attacks ent with ['Crocalops', 'Wendimort']",
+   "  P1 Goum slain",
+   "--- Turn 11: Player 1 ---",
+   "  P1 summons Skrill (hand)",
+   "  P1 attacks ent with ['Khog', 'Mumkat', 'Arichi', 'Skrill']",
+   "  P0 Crocalops slain",
+   "--- Turn 12: Player 0 ---",
+   "  P0 summons Mamalian (hand)"
+  ]
+ },
+ "actions": [
+  {
+   "kind": "rune",
+   "label": "Cast Ensnare",
+   "hand": 0,
+   "uid": 45
+  },
+  {
+   "kind": "rune",
+   "label": "Cast Evolve",
+   "hand": 5,
+   "uid": 21
+  },
+  {
+   "kind": "ability",
+   "label": "Wendimort's effect",
+   "ability": "wendimort",
+   "slot": 2
+  },
+  {
+   "kind": "ability",
+   "label": "Mount Keligrin onto Mamalian",
+   "ability": "mount",
+   "slot": 3,
+   "target": 0
+  },
+  {
+   "kind": "ability",
+   "label": "Mount Trigluub onto Mamalian",
+   "ability": "mount",
+   "slot": 3,
+   "target": 1
+  },
+  {
+   "kind": "ability",
+   "label": "Mount Wendimort onto Mamalian",
+   "ability": "mount",
+   "slot": 3,
+   "target": 2
+  },
+  {
+   "kind": "end",
+   "label": "End phase"
+  }
+ ],
+ "seed": 20,
+ "names": [
+  "You",
+  "Spike (AI)"
+ ]
+}

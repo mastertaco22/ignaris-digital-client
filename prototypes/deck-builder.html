@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ignaris Digital · Deck Builder</title>
+<link rel="stylesheet" href="ignaris.css">
+<style>
+  body { display: grid; grid-template-rows: 68px 1fr; height: 100vh;
+    background: radial-gradient(ellipse at 50% -10%, rgba(24,182,164,.18), transparent 50%), linear-gradient(180deg, #050a0e, #020406); }
+  body::before { content: ''; position: fixed; inset: 0; z-index: -1; opacity: .13; background: url('../assets/brand/agath.webp') right -6% top 40% / 46% no-repeat; filter: saturate(1.3); mask: linear-gradient(90deg, transparent 40%, #000); -webkit-mask: linear-gradient(90deg, transparent 40%, #000); }
+
+  /* top bar */
+  .top { display: flex; align-items: center; gap: 16px; padding: 0 20px; border-bottom: 1.5px solid var(--line); background: rgba(0,0,0,.6); }
+  .top .back { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line); text-decoration: none; color: #fff; font-size: 18px; }
+  .top .back:hover { border-color: var(--sparr); color: var(--sparr); }
+  .top .display { font-size: 32px; }
+  .tabs { display: flex; gap: 6px; margin-left: 18px; }
+  .tab { padding: 8px 16px; border-radius: 10px 10px 0 0; border: 1.5px solid transparent; border-bottom: 0; cursor: pointer; font-family: var(--label); text-transform: uppercase; letter-spacing: .07em; font-size: 13px; color: var(--muted); background: transparent; display: flex; align-items: center; gap: 8px; align-self: flex-end; height: 44px; }
+  .tab.on { color: #fff; background: var(--ink-2); border-color: var(--line); }
+  .tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--symbiote); box-shadow: 0 0 8px var(--symbiote); }
+  .tab .dot.bad { background: var(--shatter); box-shadow: 0 0 8px var(--shatter); }
+  .top .sp { flex: 1; }
+
+  main { display: grid; grid-template-columns: 270px 1fr 360px; min-height: 0; }
+  .collection-mode main { grid-template-columns: 270px 1fr; }
+  .collection-mode .deck, .collection-mode .tabs, .collection-mode .cell .qty, .collection-mode .top .btn { display: none !important; }
+
+  /* filters */
+  .filters { padding: 16px; display: flex; flex-direction: column; gap: 16px; border-right: 1.5px solid var(--line); min-height: 0; overflow: auto; }
+  .search { position: relative; }
+  .search input { width: 100%; height: 44px; border-radius: 999px; border: 1.5px solid var(--line-strong); background: #000; color: #fff; padding: 0 16px 0 42px; font: inherit; font-size: 14px; }
+  .search input:focus { outline: none; border-color: var(--sparr); box-shadow: var(--sparr-glow); }
+  .search svg { position: absolute; left: 14px; top: 12px; width: 20px; height: 20px; stroke: var(--sparr); fill: none; stroke-width: 2.4; }
+  .fgroup h4 { margin: 0 0 8px; font-family: var(--label); text-transform: uppercase; letter-spacing: .12em; font-size: 11px; color: var(--muted); font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .levels button { cursor: pointer; border: 0; background: none; padding: 0; display: grid; place-items: center; }
+  .levels .hex { --size: 36px; transition: .15s; opacity: .55; }
+  .levels button.on .hex { opacity: 1; background: var(--sparr); filter: drop-shadow(0 0 6px var(--sparr)); }
+  .sets { display: grid; gap: 8px; }
+  .setbtn { display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.1); background: #000; cursor: pointer; opacity: .6; transition: .15s; }
+  .setbtn img { height: 54px; }
+  .setbtn.on { opacity: 1; border-color: var(--sparr); box-shadow: inset 0 0 18px rgba(143,227,255,.18); }
+
+  /* grid */
+  .browse { display: flex; flex-direction: column; min-height: 0; }
+  .bhead { display: flex; align-items: center; gap: 14px; padding: 14px 20px 10px; }
+  .bhead .count { font-family: var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-size: 12px; }
+  .bhead .count b { color: #fff; font-size: 15px; }
+  select { height: 34px; border-radius: 999px; border: 1.5px solid var(--line); background: #000; color: #fff; padding: 0 12px; font-family: var(--label); text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+  .grid { flex: 1; overflow: auto; padding: 8px 20px 30px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; align-content: start; }
+  .collection-mode .grid { grid-template-columns: repeat(auto-fill, minmax(172px, 1fr)); }
+  .cell { position: relative; cursor: pointer; animation: rise .4s var(--ease-pop) both; animation-delay: calc(var(--i) * 12ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+  .cell .card { transition: transform .22s var(--ease-pop), box-shadow .22s, filter .2s; }
+  .cell:hover .card { transform: translateY(-6px) scale(1.04); box-shadow: 0 0 0 1.5px #000, 0 0 0 3px var(--ts, var(--sparr)), 0 16px 30px rgba(0,0,0,.7); }
+  .cell.maxed .card { filter: brightness(.55) saturate(.6); }
+  .pips { display: flex; justify-content: center; gap: 5px; margin-top: 8px; height: 12px; }
+  .pips i { width: 11px; height: 11px; transform: rotate(45deg); border: 1.5px solid #3a4a58; background: #000; transition: .2s; }
+  .pips i.on { background: var(--sparr); border-color: #000; box-shadow: 0 0 8px var(--sparr); }
+  .cell .qty { position: absolute; top: -9px; right: -9px; z-index: 2; display: none; }
+  .cell .qty .hex { --size: 32px; }
+  .cell.in .qty { display: block; animation: pop .3s var(--ease-pop); }
+  @keyframes pop { from { transform: scale(0); } }
+  .cell .addfx { position: absolute; inset: 0; pointer-events: none; border-radius: 6px; }
+  .setlabel { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; margin-top: 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .setlabel img { height: 46px; }
+
+  /* deck panel */
+  .deck { display: flex; flex-direction: column; min-height: 0; border-left: 1.5px solid var(--line); background: linear-gradient(180deg, rgba(10,16,22,.95), rgba(3,6,9,.98)); }
+  .dhead { padding: 14px 16px 10px; display: grid; gap: 10px; }
+  .dname { display: flex; align-items: center; gap: 10px; }
+  .dname input { flex: 1; min-width: 0; background: none; border: 0; border-bottom: 1.5px dashed transparent; color: #fff; font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 28px; padding: 0; -webkit-text-stroke: .1em #000; paint-order: stroke fill; text-shadow: 2px 2px 0 #000; }
+  .dname input:focus { outline: none; border-bottom-color: var(--sparr); }
+  .counter { position: relative; width: 64px; height: 64px; flex: none; }
+  .counter svg { width: 100%; height: 100%; rotate: -90deg; }
+  .counter circle { fill: none; stroke-width: 6; }
+  .counter .bgc { stroke: #1a2631; }
+  .counter .fg { stroke: var(--sparr); stroke-linecap: round; transition: stroke-dashoffset .4s var(--ease-pop), stroke .3s; filter: drop-shadow(0 0 4px var(--sparr)); }
+  .counter.full .fg { stroke: var(--symbiote); filter: drop-shadow(0 0 5px var(--symbiote)); }
+  .counter.over .fg { stroke: var(--shatter); }
+  .counter .num { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--display); font-style: italic; font-size: 22px; line-height: 1; text-align: center; }
+  .counter .num small { display: block; font-family: var(--label); font-style: normal; font-size: 9px; color: var(--muted); letter-spacing: .1em; }
+  .comp { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: #000; box-shadow: 0 0 0 1.5px #000; }
+  .comp i { display: block; height: 100%; transition: width .4s var(--ease-pop); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--t); margin-right: 5px; }
+  .curve { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; align-items: end; height: 62px; }
+  .curve div { position: relative; background: linear-gradient(180deg, var(--sparr), var(--sparr-deep)); border-radius: 3px 3px 0 0; min-height: 2px; transition: height .4s var(--ease-pop); }
+  .curve div span { position: absolute; bottom: -16px; left: 0; right: 0; text-align: center; font-family: var(--label); font-size: 10px; color: var(--muted); }
+  .curve div b { position: absolute; top: -15px; left: 0; right: 0; text-align: center; font-size: 10px; font-weight: 600; }
+  .sub { font-family: var(--label); text-transform: uppercase; letter-spacing: .12em; font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; }
+  .list { flex: 1; overflow: auto; padding: 4px 12px 12px; display: grid; gap: 3px; align-content: start; }
+  .group { font-family: var(--label); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; color: var(--ts); display: flex; align-items: center; gap: 8px; margin: 10px 0 3px; }
+  .group img { width: 20px; height: 20px; border-radius: 50%; }
+  .group span { margin-left: auto; color: var(--muted); }
+  .line { position: relative; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 6px 0 0; border-radius: 7px; overflow: hidden; background: #000; border: 1px solid rgba(255,255,255,.07); cursor: pointer; animation: slidein .25s ease both; }
+  @keyframes slidein { from { opacity: 0; transform: translateX(16px); } }
+  .line .art { position: absolute; inset: 0 0 0 38%; background: center 26% / 135% no-repeat; mask: linear-gradient(90deg, transparent, #000 45%); -webkit-mask: linear-gradient(90deg, transparent, #000 45%); opacity: .65; transition: opacity .2s; }
+  .line:hover .art { opacity: 1; }
+  .line .hex { --size: 26px; margin-left: 6px; position: relative; }
+  .line b { position: relative; font-family: var(--label); text-transform: uppercase; letter-spacing: .04em; font-weight: 500; font-size: 13.5px; flex: 1; text-shadow: 0 1px 3px #000; }
+  .line .x { position: relative; font-family: var(--display); font-style: italic; font-size: 18px; color: var(--sparr); -webkit-text-stroke: .1em #000; paint-order: stroke fill; }
+  .line .pm { position: relative; display: none; gap: 3px; }
+  .line:hover .pm { display: flex; }
+  .pm button { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); background: rgba(0,0,0,.8); cursor: pointer; line-height: 1; }
+  .pm button:hover { background: var(--sparr); color: #000; }
+  .line.flash { animation: flashl .5s ease; }
+  @keyframes flashl { 30% { background: rgba(143,227,255,.35); } }
+  .checks { padding: 10px 16px; display: grid; gap: 5px; border-top: 1px solid var(--line); font-size: 12.5px; }
+  .checks div { display: flex; gap: 8px; align-items: baseline; }
+  .checks .ok::before { content: '✔'; color: var(--symbiote); }
+  .checks .bad::before { content: '✖'; color: var(--shatter); }
+  .checks .bad { color: #ffb3bd; }
+  .dfoot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 16px 16px; }
+  .dfoot .btn { padding-inline: .6em; }
+  .dfoot .wide { grid-column: 1 / -1; }
+
+  /* hover preview */
+  .peek { position: fixed; z-index: 60; width: 300px; pointer-events: none; opacity: 0; transform: scale(.94); transition: opacity .15s, transform .2s var(--ease-pop); display: grid; gap: 8px; }
+  .peek.on { opacity: 1; transform: none; }
+  .peek .card { box-shadow: 0 0 0 2px #000, 0 0 40px rgba(143,227,255,.35), 0 30px 60px rgba(0,0,0,.8); }
+  .peek .meta { padding: 9px 12px; font-size: 12px; }
+  .peek .meta .kv { display: flex; gap: 10px; flex-wrap: wrap; font-family: var(--label); text-transform: uppercase; letter-spacing: .06em; font-size: 11px; color: var(--muted); }
+  .peek .meta b { color: #fff; }
+
+  /* import / export */
+  dialog { border: 0; padding: 0; background: none; color: #fff; }
+  dialog::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(3px); }
+  dialog .panel { width: 520px; padding: 18px; display: grid; gap: 12px; }
+  dialog textarea { width: 100%; height: 300px; background: #000; color: #dff; border: 1.5px solid var(--line-strong); border-radius: 10px; padding: 12px; font: 13px/1.5 ui-monospace, Consolas, monospace; resize: vertical; }
+  dialog .err { color: #ff9aa5; font-size: 12.5px; min-height: 1em; }
+
+  .toast { position: fixed; left: 50%; bottom: 26px; translate: -50% 0; z-index: 80; padding: 10px 18px; border-radius: 999px; background: #000; border: 1.5px solid var(--sparr); box-shadow: var(--sparr-glow); font-family: var(--label); letter-spacing: .06em; text-transform: uppercase; font-size: 13px; opacity: 0; transition: .3s; pointer-events: none; }
+  .toast.on { opacity: 1; translate: -50% -8px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="back" href="main-menu.html" title="Main menu">←</a>
+  <h1 class="display" id="title">Deck Builder</h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="sp"></div>
+  <button class="btn sm ghost" id="newdeck">+ New deck</button>
+  <button class="btn sm ghost" id="importbtn">Import</button>
+  <button class="btn sm ghost" id="exportbtn">Export</button>
+</header>
+
+<main>
+  <aside class="filters">
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><input id="q" placeholder="Search names and effects" autocomplete="off"></label>
+    <div class="fgroup"><h4>Card type</h4><div class="chips" id="ftype"></div></div>
+    <div class="fgroup"><h4>Rarity</h4><div class="chips" id="frar"></div></div>
+    <div class="fgroup"><h4>Level</h4><div class="levels" id="flvl"></div></div>
+    <div class="fgroup"><h4>Set</h4><div class="sets" id="fset"></div></div>
+  </aside>
+
+  <section class="browse">
+    <div class="bhead">
+      <div class="count" id="count"></div><div style="flex:1"></div>
+      <select id="sort" aria-label="Sort"><option value="set">Set order</option><option value="level">Level</option><option value="name">Name</option><option value="atk">ATK</option><option value="hp">HP</option><option value="rarity">Rarity</option></select>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <aside class="deck">
+    <div class="dhead">
+      <div class="dname"><input id="dname" spellcheck="false" aria-label="Deck name"><div class="counter" id="ring"><svg viewBox="0 0 64 64"><circle class="bgc" cx="32" cy="32" r="27"/><circle class="fg" id="ringfg" cx="32" cy="32" r="27" stroke-dasharray="169.6" stroke-dashoffset="169.6"/></svg><div class="num"><div><span id="total">0</span><small>/ 50</small></div></div></div></div>
+      <div class="comp" id="comp"></div>
+      <div class="legend" id="legend"></div>
+      <div class="sub"><span>Level curve · Entities &amp; Runes</span><span id="avg"></span></div>
+      <div class="curve" id="curve"></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="checks" id="checks"></div>
+    <div class="dfoot"><button class="btn sm ghost" id="save">Save deck</button><button class="btn sm ghost" id="clear">Clear</button><a class="btn sparr wide" id="play" href="battlefield.html">Play with this deck ➜</a></div>
+  </aside>
+</main>
+
+<div class="peek" id="peek"></div>
+<dialog id="dlg"><div class="panel"><div class="display" style="font-size:26px" id="dlgtitle">Import decklist</div>
+  <div class="muted" style="font-size:12.5px">One card per line, the playtester's format: <code>3 Vectunia</code>, <code>3x Vectunia</code> or <code>Vectunia x3</code>. Include Sparr, e.g. <code>15 Sparr</code>.</div>
+  <textarea id="dlgtext" spellcheck="false"></textarea><div class="err" id="dlgerr"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sm ghost" id="dlgcancel">Close</button><button class="btn sm sparr" id="dlgok">Import</button></div></div></dialog>
+<div class="toast" id="toast"></div>
+<nav class="proto-nav" style="top:auto;bottom:12px;left:12px;translate:none"><a href="main-menu.html">Main menu</a><a href="battlefield.html">Battlefield</a><a class="on" href="deck-builder.html">Deck builder</a><a href="deck-builder.html#collection">Collection</a></nav>
+
+<script src="../assets/catalog.js"></script>
+<script src="data/starter-decks.js"></script>
+<script src="shared.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const CARDS = IG.CAT.cards, TYPES = IG.TYPES, RAR = ['COMMON', 'PRIME', 'GOLDEN', 'ANCIENT'];
+const COLLECTION = location.hash === '#collection';
+if (COLLECTION) { document.body.classList.add('collection-mode'); $('title').textContent = 'Collection'; }
+const limit = (c) => (c.type === 'SPARR' ? 25 : IG.RARITY_LIMIT[c.rarity]);
+
+/* ---------- saved decks (localStorage here; the app keeps them in the player's profile) ---------- */
+const KEY = 'ignaris.decks.v1';
+let decks = JSON.parse(localStorage.getItem(KEY) || 'null') || window.IGNARIS_STARTER_DECKS.map((d) => ({ ...d }));
+let cur = 0;
+const deck = () => decks[cur].cards;
+function persist() { localStorage.setItem(KEY, JSON.stringify(decks)); }
+
+/* ---------- deck rules: the playtester's decks.legal / parse_decklist ---------- */
+function validate(cards) {
+  const n = Object.values(cards).reduce((a, b) => a + b, 0), sparr = cards.Sparr || 0, out = [];
+  out.push([n === 50, n === 50 ? 'Exactly 50 cards' : `${n} cards: a deck has exactly 50`]);
+  out.push([sparr >= 1 && sparr <= 25, sparr < 1 ? 'Needs at least 1 Sparr (one starts in the Charge Zone)' : sparr > 25 ? `${sparr} Sparr: no more than 25` : `${sparr} Sparr (1 to 25)`]);
+  const over = Object.entries(cards).filter(([k, v]) => k !== 'Sparr' && v > IG.RARITY_LIMIT[IG.card(k).rarity]);
+  out.push([!over.length, over.length ? over.map(([k, v]) => `${k}: ${v} copies, ${IG.cap(IG.card(k).rarity)} limit is ${IG.RARITY_LIMIT[IG.card(k).rarity]}`).join('; ') : 'Rarity limits (Common 3 · Prime 3 · Golden 2 · Ancient 1)']);
+  const anc = Object.entries(cards).filter(([k]) => k !== 'Sparr' && IG.card(k).rarity === 'ANCIENT').reduce((a, [, v]) => a + v, 0);
+  out.push([anc <= 1, anc <= 1 ? 'At most 1 Ancient card' : `${anc} Ancient cards: only 1 allowed`]);
+  return { ok: out.every((x) => x[0]), n, checks: out };
+}
+function parseList(text) {
+  const out = {}, unknown = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.split('#')[0].split('//')[0].trim(); if (!line) continue;
+    let m = line.match(/^(\d+)\s*x?\s+(.+)$/i), n = 1, name = line;
+    if (m) { n = +m[1]; name = m[2]; } else if ((m = line.match(/^(.+?)\s+x\s*(\d+)$/i))) { name = m[1]; n = +m[2]; }
+    const c = IG.card(name.trim()); if (!c) { unknown.push(name.trim()); continue; }
+    out[c.name] = (out[c.name] || 0) + n;
+  }
+  if (unknown.length) throw new Error('Unknown card name(s): ' + unknown.join(', '));
+  return out;
+}
+const exportList = (cards) => Object.entries(cards).sort(([a], [b]) => (a !== 'Sparr') - (b !== 'Sparr') || a.localeCompare(b)).map(([k, v]) => `${v} ${k}`).join('\n');
+
+/* ---------- filters ---------- */
+const F = { q: '', type: new Set(), rar: new Set(), lvl: new Set(), set: new Set() };
+function chip(label, cls, img, onclick) { const b = document.createElement('button'); b.className = 'chip ' + cls; b.innerHTML = (img ? `<img src="${img}" alt="">` : '') + label; b.onclick = () => { b.classList.toggle('on'); onclick(); }; return b; }
+TYPES.forEach((t) => $('ftype').append(chip(IG.cap(t), 't-' + t, IG.icon(t), () => { F.type.has(t) ? F.type.delete(t) : F.type.add(t); grid(); })));
+RAR.forEach((r) => { const b = chip(`<span class="rarity r-${r}">${IG.cap(r)}</span>`, '', null, () => { F.rar.has(r) ? F.rar.delete(r) : F.rar.add(r); grid(); }); b.style.paddingLeft = '12px'; $('frar').append(b); });
+for (let l = 0; l <= 9; l++) { const b = document.createElement('button'); b.innerHTML = `<span class="hex ring"><span>${l}</span></span>`; b.title = 'Level ' + l; b.onclick = () => { b.classList.toggle('on'); F.lvl.has(l) ? F.lvl.delete(l) : F.lvl.add(l); grid(); }; $('flvl').append(b); }
+IG.CAT.sets.forEach((s) => { const b = document.createElement('button'); b.className = 'setbtn'; b.innerHTML = `<img src="${IG.A + s.logo}" alt="${s.name}">`; b.title = s.name; b.onclick = () => { b.classList.toggle('on'); F.set.has(s.slug) ? F.set.delete(s.slug) : F.set.add(s.slug); grid(); }; $('fset').append(b); });
+$('q').oninput = (e) => { F.q = e.target.value.toLowerCase(); grid(); };
+$('sort').onchange = grid;
+if (location.hash === '#echospawn') { F.set.add('echospawn'); $('fset').children[1].classList.add('on'); }
+
+function shown() {
+  const q = F.q;
+  let list = CARDS.filter((c) => (!F.type.size || F.type.has(c.type)) && (!F.rar.size || F.rar.has(c.rarity)) && (!F.lvl.size || F.lvl.has(c.level ?? 0)) && (!F.set.size || F.set.has(c.set))
+    && (!q || c.name.toLowerCase().includes(q) || (c.effect || '').toLowerCase().includes(q)));
+  const s = $('sort').value, ri = (c) => RAR.indexOf(c.rarity);
+  const by = { level: (a, b) => (a.level ?? -1) - (b.level ?? -1), name: (a, b) => a.name.localeCompare(b.name), atk: (a, b) => (b.atk ?? -1) - (a.atk ?? -1), hp: (a, b) => (b.hp ?? -1) - (a.hp ?? -1), rarity: (a, b) => ri(b) - ri(a) }[s];
+  if (by) list = [...list].sort((a, b) => by(a, b) || a.name.localeCompare(b.name));
+  return list;
+}
+
+/* ---------- card grid ---------- */
+function grid() {
+  const list = shown(), g = $('grid'); g.innerHTML = '';
+  $('count').innerHTML = `<b>${list.length}</b> of ${CARDS.length} cards`;
+  let lastSet = null;
+  list.forEach((c, i) => {
+    if ($('sort').value === 'set' && c.set !== lastSet) { lastSet = c.set; const s = IG.CAT.sets.find((x) => x.slug === c.set); if (s) g.insertAdjacentHTML('beforeend', `<div class="setlabel"><img src="${IG.A + s.logo}" alt=""><span class="label muted" style="font-size:12px">${s.label} · ${CARDS.filter((x) => x.set === c.set).length} cards</span></div>`); }
+    const cell = document.createElement('div'); cell.className = `cell t-${c.type}`; cell.style.setProperty('--i', Math.min(i, 40)); cell.dataset.name = c.name;
+    cell.append(IG.face(c));
+    cell.insertAdjacentHTML('beforeend', `<div class="qty"><span class="hex ring sparr"><span></span></span></div>${COLLECTION ? '' : '<div class="pips"></div>'}`);
+    cell.onclick = () => add(c.name, cell); cell.oncontextmenu = (e) => { e.preventDefault(); remove(c.name); };
+    cell.onmouseenter = () => peek(c, cell); cell.onmouseleave = () => $('peek').classList.remove('on');
+    g.append(cell);
+  });
+  marks();
+}
+function marks() {
+  document.querySelectorAll('.cell').forEach((cell) => {
+    const c = IG.card(cell.dataset.name), n = deck()[c.name] || 0, lim = limit(c);
+    cell.classList.toggle('in', n > 0); cell.classList.toggle('maxed', !COLLECTION && n >= lim);
+    cell.querySelector('.qty span span').textContent = n;
+    const p = cell.querySelector('.pips'); if (p) p.innerHTML = c.type === 'SPARR' ? `<span class="label muted" style="font-size:10.5px">${n} / 25 Sparr</span>` : Array.from({ length: lim }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('');
+  });
+}
+function peek(c, cell) {
+  if (!IG.img(c)) return;
+  const p = $('peek'), r = cell.getBoundingClientRect();
+  p.innerHTML = `<div class="card"><img src="${IG.img(c, false)}" alt=""></div><div class="panel meta"><div class="kv"><span class="rarity r-${c.rarity}">${IG.cap(c.rarity)}</span><span>${IG.cap(c.type)}</span>${c.level != null ? `<span>Level <b>${c.level}</b></span>` : ''}${c.gy_cost != null ? `<span>GY <b>${c.gy_cost}</b></span>` : ''}${c.seals ? `<span>Seals <b>${c.seals}</b></span>` : ''}</div>
+    ${c.effect ? `<div style="margin-top:6px;color:#d6e4ee">${c.effect}</div>` : ''}${COLLECTION ? '' : '<div class="muted" style="margin-top:6px;font-size:11px">Click to add · right-click to remove</div>'}</div>`;
+  const left = r.right + 316 < innerWidth ? r.right + 14 : r.left - 314;
+  p.style.left = Math.max(8, left) + 'px'; p.style.top = Math.min(Math.max(8, r.top - 60), innerHeight - 560) + 'px';
+  p.classList.add('on');
+}
+
+/* ---------- deck editing ---------- */
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1600); }
+function add(name, cell) {
+  if (COLLECTION) return;
+  const c = IG.card(name), d = deck(), n = d[name] || 0;
+  if (n >= limit(c)) return toast(c.type === 'SPARR' ? 'No more than 25 Sparr' : `${IG.cap(c.rarity)} limit: ${limit(c)} copies`);
+  if (c.rarity === 'ANCIENT' && Object.keys(d).some((k) => k !== name && k !== 'Sparr' && IG.card(k).rarity === 'ANCIENT')) return toast('Only 1 Ancient card per deck');
+  d[name] = n + 1; persist(); deckPanel(name);
+  if (cell) { const f = cell.querySelector('.card'); f.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.1) translateY(-8px)', filter: 'brightness(1.6)' }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' }); }
+}
+function remove(name) { const d = deck(); if (!d[name]) return; if (--d[name] === 0) delete d[name]; persist(); deckPanel(); }
+
+function deckPanel(flash) {
+  const d = deck(), v = validate(d);
+  $('dname').value = decks[cur].name;
+  $('total').textContent = v.n; const ring = $('ring'); ring.classList.toggle('full', v.n === 50); ring.classList.toggle('over', v.n > 50);
+  $('ringfg').style.strokeDashoffset = 169.6 * (1 - Math.min(v.n, 50) / 50);
+  const by = Object.fromEntries(TYPES.map((t) => [t, 0])); Object.entries(d).forEach(([k, n]) => (by[IG.card(k).type] += n));
+  $('comp').innerHTML = TYPES.map((t) => `<i class="t-${t}" style="width:${(by[t] / Math.max(v.n, 50)) * 100}%;background:var(--ts)"></i>`).join('');
+  $('legend').innerHTML = TYPES.filter((t) => by[t]).map((t) => `<span class="t-${t}" style="--t:var(--ts)">${IG.cap(t)} ${by[t]}</span>`).join('');
+  const lv = Array(10).fill(0); let sum = 0, cnt = 0;
+  Object.entries(d).forEach(([k, n]) => { const c = IG.card(k); if (c.level != null && c.type !== 'SYMBIOTE') { lv[c.level] += n; sum += c.level * n; cnt += n; } });
+  const mx = Math.max(...lv, 1);
+  $('curve').innerHTML = lv.map((n, l) => `<div style="height:${(n / mx) * 100}%">${n ? `<b>${n}</b>` : ''}<span>${l}</span></div>`).join('');
+  $('avg').textContent = cnt ? `avg level ${(sum / cnt).toFixed(1)}` : '';
+  const L = $('list'); L.innerHTML = '';
+  TYPES.forEach((t) => {
+    const items = Object.entries(d).filter(([k]) => IG.card(k).type === t).sort(([a], [b]) => (IG.card(a).level ?? 0) - (IG.card(b).level ?? 0) || a.localeCompare(b));
+    if (!items.length) return;
+    L.insertAdjacentHTML('beforeend', `<div class="group t-${t}"><img src="${IG.icon(t)}" alt="">${IG.cap(t)}${t === 'SPARR' ? '' : 's'}<span>${by[t]}</span></div>`);
+    items.forEach(([k, n]) => {
+      const c = IG.card(k), row = document.createElement('div'); row.className = `line t-${t}` + (k === flash ? ' flash' : '');
+      row.innerHTML = `<div class="art" style="background-image:url(${IG.img(c, true)})"></div><span class="hex ring"><span>${c.level ?? ''}</span></span><b>${k}</b><span class="pm"><button data-a="-">−</button><button data-a="+">+</button></span><span class="x">×${n}</span>`;
+      row.querySelector('[data-a="+"]').onclick = (e) => { e.stopPropagation(); add(k); };
+      row.querySelector('[data-a="-"]').onclick = (e) => { e.stopPropagation(); remove(k); };
+      row.onclick = () => remove(k); row.onmouseenter = () => peek(c, row); row.onmouseleave = () => $('peek').classList.remove('on');
+      L.append(row);
+    });
+  });
+  if (!v.n) L.innerHTML = '<div class="muted" style="padding:30px 10px;text-align:center">Click cards in the collection to add them.</div>';
+  $('checks').innerHTML = v.checks.map(([ok, t]) => `<div class="${ok ? 'ok' : 'bad'}">${t}</div>`).join('');
+  $('play').classList.toggle('disabled', !v.ok); $('play').style.opacity = v.ok ? 1 : .45; $('play').style.pointerEvents = v.ok ? '' : 'none';
+  tabs(); marks();
+}
+function tabs() {
+  $('tabs').innerHTML = '';
+  decks.forEach((d, i) => { const b = document.createElement('button'); b.className = 'tab' + (i === cur ? ' on' : ''); b.innerHTML = `<span class="dot ${validate(d.cards).ok ? '' : 'bad'}"></span>${d.name}`; b.onclick = () => { cur = i; deckPanel(); }; $('tabs').append(b); });
+}
+$('dname').oninput = (e) => { decks[cur].name = e.target.value.slice(0, 40) || 'Untitled'; persist(); tabs(); };
+$('newdeck').onclick = () => { decks.push({ name: 'New deck', cards: {} }); cur = decks.length - 1; persist(); deckPanel(); $('dname').select(); };
+$('clear').onclick = () => { decks[cur].cards = {}; persist(); deckPanel(); };
+$('save').onclick = () => { persist(); toast(validate(deck()).ok ? 'Deck saved · ready to play' : 'Saved · not legal yet'); };
+
+/* ---------- import / export ---------- */
+const dlg = $('dlg');
+$('importbtn').onclick = () => { $('dlgtitle').textContent = 'Import decklist'; $('dlgtext').value = ''; $('dlgerr').textContent = ''; $('dlgok').style.display = ''; dlg.showModal(); };
+$('exportbtn').onclick = () => { $('dlgtitle').textContent = 'Export: ' + decks[cur].name; $('dlgtext').value = exportList(deck()); $('dlgerr').textContent = 'Paste this into the playtester, Card Studio or another player\'s client.'; $('dlgok').style.display = 'none'; dlg.showModal(); $('dlgtext').select(); };
+$('dlgcancel').onclick = () => dlg.close();
+$('dlgok').onclick = () => {
+  try { const cards = parseList($('dlgtext').value); decks.push({ name: 'Imported deck', cards }); cur = decks.length - 1; persist(); deckPanel(); dlg.close(); toast(validate(cards).ok ? 'Imported · legal' : 'Imported · check the rules panel'); }
+  catch (e) { $('dlgerr').textContent = e.message; }
+};
+
+grid(); deckPanel();
+</script>
+</body>
+</html>

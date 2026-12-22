@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ignaris Digital · Main Menu</title>
+<link rel="stylesheet" href="ignaris.css">
+<style>
+  .stage { position: fixed; inset: 0; overflow: hidden; background: #000; }
+  /* Sparr Core key art, slowly breathing */
+  .keyart { position: absolute; inset: -4%; background: url('../assets/brand/hero-key-art.webp') 62% 40% / cover no-repeat; animation: breathe 22s ease-in-out infinite alternate; transform-origin: 62% 45%; }
+  @keyframes breathe { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, 1%); } }
+  /* comic speed lines radiating from the Sparr core */
+  .burst {
+    position: absolute; left: 62%; top: 44%; width: 220vmax; height: 220vmax; translate: -50% -50%; mix-blend-mode: screen; opacity: .22;
+    background: repeating-conic-gradient(from 0deg, rgba(190, 240, 255, .9) 0deg .35deg, transparent .35deg 4.2deg);
+    -webkit-mask: radial-gradient(circle, transparent 7%, #000 18%, transparent 52%); mask: radial-gradient(circle, transparent 7%, #000 18%, transparent 52%);
+    animation: spin 160s linear infinite;
+  }
+  @keyframes spin { to { rotate: 360deg; } }
+  .core-glow { position: absolute; left: 62%; top: 44%; width: 46vmin; height: 46vmin; translate: -50% -50%; border-radius: 50%;
+    background: radial-gradient(circle, rgba(143, 227, 255, .55), rgba(30, 160, 210, .18) 45%, transparent 70%); mix-blend-mode: screen; animation: pulse 4.5s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .55; transform: scale(.92); } }
+  .shade { position: absolute; inset: 0; background:
+      linear-gradient(90deg, rgba(0,0,0,.96) 0%, rgba(0,0,0,.82) 26%, rgba(0,0,0,.25) 52%, rgba(0,0,0,.1) 70%, rgba(0,0,0,.55) 100%),
+      linear-gradient(0deg, rgba(0,0,0,.92) 0%, transparent 30%), linear-gradient(180deg, rgba(0,0,0,.7) 0%, transparent 18%); }
+
+  /* ---------- top bar ---------- */
+  .topbar { position: absolute; inset: 0 0 auto; height: 74px; display: flex; align-items: center; gap: 14px; padding: 0 28px; z-index: 5; }
+  .topbar .spacer { flex: 1; }
+  .profile { display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 6px; border-radius: 999px; background: rgba(0,0,0,.6); border: 1.5px solid var(--line); cursor: pointer; transition: .2s; }
+  .profile:hover { border-color: var(--line-strong); box-shadow: var(--sparr-glow); }
+  .avatar { width: 46px; height: 46px; border-radius: 50%; background: url('../assets/brand/arichi.webp') center 35% / 150% no-repeat; box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--beast); }
+  .profile b { font-family: var(--label); text-transform: uppercase; letter-spacing: .06em; font-size: 15px; display: block; line-height: 1.1; }
+  .profile small { color: var(--muted); font-size: 12px; }
+  .icon-btn { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.6); border: 1.5px solid var(--line); cursor: pointer; transition: .2s; }
+  .icon-btn:hover { border-color: var(--sparr); color: var(--sparr); rotate: 30deg; }
+  .icon-btn svg { width: 22px; height: 22px; }
+
+  /* ---------- left: brand + menu ---------- */
+  .left { position: absolute; left: clamp(28px, 5vw, 90px); top: 50%; translate: 0 -50%; width: min(520px, 42vw); z-index: 4; }
+  .logo { width: min(360px, 30vw); margin: 0 0 4px -12px; filter: drop-shadow(0 0 28px rgba(143,227,255,.35)) drop-shadow(0 6px 0 #000); animation: logo-in .9s var(--ease-pop) both; }
+  @keyframes logo-in { from { opacity: 0; transform: translateY(-20px) scale(.92); } }
+  .tagline { font-size: clamp(16px, 1.55vw, 23px); --fill: var(--sparr-hot); margin: 4px 0 30px; letter-spacing: .04em; }
+  .tagline span { color: var(--sparr); -webkit-text-stroke: 0; }
+  .menu { display: grid; gap: 10px; }
+  .mi {
+    --t: var(--sparr); position: relative; display: grid; grid-template-columns: 54px 1fr auto; align-items: center; gap: 14px;
+    padding: 10px 22px 10px 10px; text-decoration: none; color: #fff; border-radius: 12px; overflow: hidden; isolation: isolate;
+    background: linear-gradient(90deg, rgba(0,0,0,.82), rgba(0,0,0,.45)); border: 1.5px solid rgba(255,255,255,.08);
+    transition: transform .22s var(--ease-pop), border-color .2s, background .2s; animation: mi-in .6s var(--ease-pop) both; animation-delay: calc(var(--i) * 70ms + .25s);
+  }
+  @keyframes mi-in { from { opacity: 0; transform: translateX(-40px); } }
+  .mi::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--t); box-shadow: 0 0 18px var(--t); z-index: -1; transition: width .3s var(--ease-pop); }
+  .mi:hover { transform: translateX(10px); border-color: color-mix(in srgb, var(--t) 70%, transparent); }
+  .mi:hover::before { width: 100%; opacity: .2; }
+  .mi .emblem { width: 54px; height: 54px; }
+  .mi .display { font-size: clamp(24px, 2.25vw, 34px); }
+  .mi small { display: block; color: var(--muted); font-size: 12.5px; letter-spacing: .02em; margin-top: 2px; transition: color .2s; }
+  .mi:hover small { color: #dfefff; }
+  .mi .go { font-family: var(--label); font-size: 22px; color: var(--t); opacity: 0; transform: translateX(-10px); transition: .25s; }
+  .mi:hover .go { opacity: 1; transform: none; }
+  .mi.primary { padding-block: 16px; background: linear-gradient(90deg, rgba(10, 80, 105, .9), rgba(0, 0, 0, .5)); border-color: var(--line-strong); box-shadow: inset 0 0 30px rgba(143,227,255,.15); }
+  .mi.primary .display { font-size: clamp(30px, 2.9vw, 44px); --fill: var(--sparr-hot); }
+  .mi.primary .emblem { box-shadow: 0 0 0 2px #000, var(--sparr-glow); animation: pulse 3s infinite; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row2 .mi { grid-template-columns: 42px 1fr; padding-right: 14px; }
+  .row2 .mi .emblem { width: 42px; height: 42px; }
+  .row2 .mi .display { font-size: clamp(19px, 1.65vw, 25px); }
+  .row2 .go { display: none; }
+
+  /* ---------- right: featured creatures ---------- */
+  .fan { position: absolute; right: clamp(20px, 6vw, 120px); top: 50%; width: min(560px, 40vw); height: min(560px, 62vh); translate: 0 -46%; z-index: 3; perspective: 1400px; }
+  .fan .card { position: absolute; width: 46%; left: 27%; top: 6%; transition: transform .5s var(--ease-pop), box-shadow .3s, z-index 0s; cursor: pointer; animation: float 6s ease-in-out infinite; }
+  .fan .card:nth-child(1) { --rot: -14deg; --x: -62%; --y: 8%; animation-delay: -1s; }
+  .fan .card:nth-child(2) { --rot: 0deg; --x: 0%; --y: -4%; z-index: 2; animation-delay: -3s; }
+  .fan .card:nth-child(3) { --rot: 13deg; --x: 62%; --y: 9%; animation-delay: -2s; }
+  .fan .card { transform: translate(var(--x), var(--y)) rotate(var(--rot)) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
+  @keyframes float { 50% { translate: 0 -10px; } }
+  .fan .card:hover { z-index: 5; transform: translate(var(--x), calc(var(--y) - 6%)) rotate(0deg) scale(1.12); box-shadow: 0 0 0 2px #000, 0 0 40px rgba(143,227,255,.5), 0 30px 60px rgba(0,0,0,.7); }
+  .fan .card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.28) 48%, transparent 60%); background-size: 260% 100%; background-position: 120% 0; mix-blend-mode: overlay; transition: background-position .9s; }
+  .fan .card:hover::after { background-position: -40% 0; }
+
+  /* ---------- bottom panels ---------- */
+  .bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: flex-end; gap: 16px; padding: 0 28px 24px; z-index: 4; pointer-events: none; }
+  .bottom > * { pointer-events: auto; }
+  .set-panel { display: flex; align-items: center; gap: 16px; padding: 12px 18px 12px 12px; width: 470px; overflow: hidden; position: relative; }
+  .set-panel .bg { position: absolute; inset: 0; background: url('../assets/brand/volox.webp') 70% 40% / 70% no-repeat; opacity: .35; mask: linear-gradient(90deg, transparent 30%, #000); -webkit-mask: linear-gradient(90deg, transparent 30%, #000); }
+  .set-panel img.set-logo { width: 170px; position: relative; filter: drop-shadow(0 3px 0 #000); }
+  .set-panel .txt { position: relative; }
+  .set-panel .txt b { font-family: var(--label); text-transform: uppercase; letter-spacing: .08em; color: var(--lord-soft); font-size: 12px; }
+  .set-panel .txt p { margin: 2px 0 10px; font-size: 13px; color: #d5e2ec; max-width: 230px; }
+  .deck-panel { padding: 12px 16px; width: 330px; display: grid; gap: 8px; }
+  .deck-panel .row { display: flex; align-items: center; gap: 10px; }
+  .deck-panel .mini { width: 46px; aspect-ratio: var(--card-ratio); border-radius: 4px; background: center / cover; box-shadow: 0 0 0 1.5px #000; }
+  .deck-panel b { font-family: var(--label); text-transform: uppercase; letter-spacing: .05em; }
+  .bar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: #000; }
+  .bar i { display: block; height: 100%; }
+  .ok { color: var(--symbiote-soft); font-size: 12px; font-family: var(--label); letter-spacing: .06em; text-transform: uppercase; }
+
+  .version { position: absolute; left: 28px; bottom: 20px; z-index: 4; color: rgba(255,255,255,.35); font-size: 11px; font-family: var(--label); letter-spacing: .12em; text-transform: uppercase; }
+  .curtain { position: fixed; inset: 0; background: #000; z-index: 50; pointer-events: none; animation: lift 1.2s .15s ease forwards; }
+  @keyframes lift { to { opacity: 0; } }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="keyart" id="keyart"></div>
+  <div class="core-glow"></div>
+  <div class="burst"></div>
+  <div class="shade"></div>
+
+  <header class="topbar">
+    <div class="spacer"></div>
+    <div class="profile" title="Player profile">
+      <div class="avatar"></div>
+      <div><b>Summoner</b><small>Rank · Sparr Adept &nbsp;·&nbsp; 12 decks</small></div>
+    </div>
+    <button class="icon-btn" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <section class="left">
+    <img class="logo" src="../assets/brand/logo.webp" alt="Ignaris Trading Card Game">
+    <h2 class="display tagline">Summon <span>•</span> Mutate <span>•</span> Unleash <span>•</span> Conquer</h2>
+    <nav class="menu">
+      <a class="mi primary" href="#" style="--i:0"><img class="emblem" src="../assets/icons/sparr.png" alt=""><div><div class="display">Play Online</div><small>Public matchmaking · private room with an invite code</small></div><span class="go">➜</span></a>
+      <a class="mi" href="battlefield.html" style="--i:1;--t:var(--beast)"><img class="emblem" src="../assets/icons/beast.png" alt=""><div><div class="display">Play vs AI</div><small>Spike · Careful · Greedy: the playtester's bots, no peeking</small></div><span class="go">➜</span></a>
+      <a class="mi" href="battlefield.html?watch" style="--i:2;--t:var(--lord)"><img class="emblem" src="../assets/icons/lord.png" alt=""><div><div class="display">Watch Bots Battle</div><small>Pick two decks, set the speed, test your strategies</small></div><span class="go">➜</span></a>
+      <div class="row2">
+        <a class="mi" href="deck-builder.html" style="--i:3;--t:var(--symbiote)"><img class="emblem" src="../assets/icons/symbiote.png" alt=""><div><div class="display">Deck Builder</div><small>Build &amp; validate</small></div></a>
+        <a class="mi" href="deck-builder.html#collection" style="--i:4;--t:var(--rune)"><img class="emblem" src="../assets/icons/rune.png" alt=""><div><div class="display">Collection</div><small id="count">Every card</small></div></a>
+      </div>
+    </nav>
+  </section>
+
+  <div class="fan" id="fan"></div>
+
+  <footer class="bottom">
+    <div class="panel deck-panel">
+      <div class="row"><div class="mini" style="background-image:url(../assets/cards/fierce-mutations/009-watunga-sm.webp)"></div>
+        <div style="flex:1"><small class="muted label" style="font-size:11px">Active deck</small><br><b>Beast Stampede</b></div><span class="ok">✔ Legal</span></div>
+      <div class="bar"><i style="width:28%;background:var(--sparr)"></i><i style="width:38%;background:var(--beast)"></i><i style="width:10%;background:var(--warrior)"></i><i style="width:6%;background:var(--lord)"></i><i style="width:10%;background:var(--rune)"></i><i style="width:8%;background:var(--symbiote)"></i></div>
+    </div>
+    <div class="panel set-panel">
+      <div class="bg"></div>
+      <img class="set-logo" src="../assets/brand/ignaris-echospawn-logo.webp" alt="Echospawn">
+      <div class="txt"><b>Set 1 Expansion</b><p>20 Echospawn cards join Fierce Mutations. Every one playable now.</p><a class="btn sm" href="deck-builder.html#echospawn">Browse set</a></div>
+    </div>
+  </footer>
+  <div class="version">Ignaris Digital · prototype A</div>
+</div>
+<div class="curtain"></div>
+<nav class="proto-nav"><a class="on" href="main-menu.html">Main menu</a><a href="battlefield.html">Battlefield</a><a href="deck-builder.html">Deck builder</a></nav>
+
+<script src="../assets/catalog.js"></script>
+<script src="shared.js"></script>
+<script>
+  IG.shards(document.getElementById('stage'), 55);
+  document.getElementById('count').textContent = `All ${IG.CAT.cards.length} cards`;
+  const fan = document.getElementById('fan');
+  for (const n of ['Grillian', 'Watunga', 'Wretch']) fan.append(IG.face(IG.card(n), false));
+  // parallax: the key art and the fanned cards follow the pointer a little
+  const art = document.getElementById('keyart');
+  addEventListener('pointermove', (e) => {
+    const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+    art.style.translate = `${-x * 18}px ${-y * 12}px`;
+    fan.querySelectorAll('.card').forEach((c) => { c.style.setProperty('--ry', `${x * 14}deg`); c.style.setProperty('--rx', `${-y * 10}deg`); });
+  });
+</script>
+</body>
+</html>

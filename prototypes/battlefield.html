@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ignaris Digital · Battlefield</title>
+<link rel="stylesheet" href="ignaris.css">
+<style>
+  body { display: grid; grid-template-columns: clamp(250px, 18.5vw, 330px) 1fr clamp(250px, 18vw, 320px); height: 100vh; background: #000; }
+  :root { --fh: min(20.5vh, 11.2vw); --bh: min(12.5vh, 7vw); --hh: min(23vh, 13vw); }
+
+  /* ================= board ================= */
+  .board { position: relative; overflow: hidden; display: grid; grid-template-rows: 6.5vh var(--bh) var(--fh) 7vh var(--fh) var(--bh) 1fr; row-gap: 1.2vh; padding: 0 2vw; isolation: isolate; }
+  .mat { position: absolute; left: 0; right: 0; z-index: -2; background-size: cover; filter: saturate(1.15); }
+  .mat.opp { top: 0; height: 50%; background-image: linear-gradient(180deg, rgba(0,0,0,.92), rgba(0,0,0,.66)), url('../assets/brand/prologue-illus-4.webp'); background-position: center 60%; }
+  .mat.me { bottom: 0; height: 50%; background-image: linear-gradient(0deg, rgba(0,0,0,.9), rgba(0,0,0,.55)), url('../assets/brand/hero-key-art.webp'); background-position: center 42%; }
+  .mat.me::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, rgba(143,227,255,.14), transparent 60%); }
+  .divider { position: relative; margin: 0 -2vw; z-index: 1; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, transparent, rgba(0,0,0,.85) 30%, rgba(0,0,0,.85) 70%, transparent); }
+  .divider::before { content: ''; position: absolute; left: 3%; right: 3%; top: 50%; height: 2px; background: linear-gradient(90deg, transparent, var(--sparr), transparent); box-shadow: var(--sparr-glow); opacity: .7; }
+
+  /* phase track (rulebook: Resurge · Draw · Main · Strike · Discard) */
+  .phases { position: relative; display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: #000; border: 1.5px solid var(--line-strong); box-shadow: 0 0 0 2px #000, 0 0 30px rgba(143,227,255,.18); }
+  .phase { display: flex; align-items: center; gap: 7px; padding: 6px 14px 6px 8px; border-radius: 999px; font-family: var(--label); text-transform: uppercase; letter-spacing: .1em; font-size: 12px; color: #5f7484; transition: .35s; }
+  .phase svg { width: 18px; height: 18px; fill: currentColor; }
+  .phase.done { color: #9fb5c4; }
+  .phase.now { color: #001018; background: linear-gradient(180deg, #d7f6ff, #63d2f6); box-shadow: var(--sparr-glow); font-weight: 600; }
+  .turnbadge { position: absolute; left: 3%; display: flex; align-items: center; gap: 10px; }
+  .turnbadge .display { font-size: 26px; }
+  .turnbadge small { font-family: var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--sparr); font-size: 11px; display: block; }
+  .timer { position: absolute; right: 3%; font-family: var(--label); font-size: 12px; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .timer i { width: 90px; height: 5px; border-radius: 3px; background: #1d2a35; overflow: hidden; display: block; }
+  .timer i::after { content: ''; display: block; height: 100%; width: 70%; background: var(--sparr); animation: tick 60s linear forwards; }
+  @keyframes tick { to { width: 0; } }
+
+  /* rows */
+  .row { display: flex; align-items: center; gap: 1.3vw; justify-content: center; min-height: 0; }
+  .zone { position: relative; height: 100%; border: 1.5px solid rgba(255,255,255,.55); border-radius: 10px; }
+  .zone > .zl { position: absolute; font-family: var(--label); text-transform: uppercase; letter-spacing: .14em; font-size: 10px; color: rgba(255,255,255,.75); padding: 0 6px; background: #000; border-radius: 4px; white-space: nowrap; }
+  .zl.br { right: 8px; bottom: -8px; } .zl.tr { right: 8px; top: -8px; } .zl.bl { left: 8px; bottom: -8px; } .zl.tl { left: 8px; top: -8px; }
+
+  .field { display: flex; gap: 1.1vw; align-items: center; justify-content: center; padding: 0 1.2vw; height: 100%; width: calc(var(--fh) * .714 * 4 + 6.5vw); }
+  .slot { position: relative; height: calc(var(--fh) - 1.6vh); aspect-ratio: var(--card-ratio); border-radius: 8px; border: 1.5px dashed rgba(255,255,255,.18); display: grid; place-items: center; }
+  .slot .n { position: absolute; font-family: var(--display); font-style: italic; color: rgba(255,255,255,.12); font-size: 40px; }
+
+  /* entity on the field */
+  .ent { position: absolute; inset: 0; cursor: pointer; transition: transform .35s var(--ease-pop), filter .3s; z-index: 2; }
+  .ent .card { height: 100%; width: auto; }
+  .ent > .card { transition: transform .4s var(--ease-pop), filter .3s; }
+  .ent.exerted > .card { transform: rotate(90deg) scale(.74); filter: brightness(.7) saturate(.8); }
+  .ent.exerted .syms { opacity: .5; }
+  .ent .syms { position: absolute; left: 50%; top: -8%; translate: -50% 0; display: flex; gap: 2px; z-index: -1; }
+  .ent .syms .card { height: calc(var(--fh) * .5); box-shadow: 0 0 0 1px #000; margin: 0 -12px; transform: rotate(var(--r)); }
+  .stats { position: absolute; left: -4%; right: -4%; bottom: -7%; display: flex; justify-content: space-between; pointer-events: none; z-index: 3; }
+  .stat { min-width: 44%; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 2px 6px; border-radius: 6px; background: #000; border: 1.5px solid var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent);
+    font-family: var(--display); font-style: italic; font-size: clamp(13px, 1.05vw, 19px); color: #fff; line-height: 1.15; }
+  .stat small { font-family: var(--label); font-style: normal; font-size: 9px; letter-spacing: .1em; color: var(--c); }
+  .stat.hp { --c: #ff5f6d; } .stat.atk { --c: var(--golden); }
+  .stat.up { color: var(--symbiote-soft); } .stat.down { color: #ff9aa5; }
+  .tags { position: absolute; top: 4%; left: 50%; translate: -50% 0; display: flex; gap: 3px; z-index: 3; pointer-events: none; }
+  .tag { font-family: var(--label); text-transform: uppercase; letter-spacing: .1em; font-size: 9px; padding: 1px 6px; border-radius: 4px; background: #000; border: 1px solid; }
+  .tag.weak { color: #ff8090; border-color: #ff3d5e; box-shadow: 0 0 10px rgba(255,61,94,.6); }
+  .tag.ex { color: #aab; border-color: #556; }
+  .ent.weakened .card { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px rgba(255,61,94,.7), 0 0 22px rgba(255,61,94,.55); }
+  .ent.weakened::after { content: ''; position: absolute; inset: 0; border-radius: 5%; pointer-events: none;
+    background: repeating-linear-gradient(115deg, transparent 0 18px, rgba(255,61,94,.12) 18px 20px); mix-blend-mode: screen; }
+  .ent.ready .card { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px var(--sparr), var(--sparr-glow); animation: ready 1.6s ease-in-out infinite; }
+  @keyframes ready { 50% { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px var(--sparr), 0 0 6px rgba(143,227,255,.4); } }
+  .ent.chosen { transform: translateY(-8%) scale(1.04); }
+  .ent.chosen .card { box-shadow: 0 0 0 1.5px #000, 0 0 0 4px var(--golden), 0 0 30px rgba(255,207,58,.7); animation: none; }
+  .ent.target .card, .lifecard.target { box-shadow: 0 0 0 1.5px #000, 0 0 0 4px var(--shatter), 0 0 34px rgba(255,61,94,.8) !important; }
+  .ent:hover:not(.exerted) { transform: translateY(-4%) scale(1.03); }
+
+  /* back row: life cards, charge zone, deck, graveyard */
+  .life { display: flex; gap: .7vw; align-items: center; padding: 0 1vw; height: 100%; }
+  .lifecard { height: calc(var(--bh) - 1.6vh); aspect-ratio: var(--card-ratio); position: relative; border-radius: 6px; transition: transform .3s var(--ease-pop), box-shadow .3s; cursor: pointer; }
+  .lifecard .card { height: 100%; }
+  .lifecard.up::before { content: 'REVEALED'; position: absolute; left: 50%; top: -9px; translate: -50% 0; z-index: 2; font-family: var(--label); font-size: 8px; letter-spacing: .12em; padding: 0 5px; border-radius: 3px; background: #000; color: var(--sparr); border: 1px solid var(--line-strong); }
+  .lifecard.gone { border: 1.5px dashed rgba(255, 61, 94, .35); }
+  .lifecard.gone::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,61,94,.45); font-size: 22px; }
+  .lifecard:hover:not(.gone) { transform: translateY(-6px); }
+
+  .charge { display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 14px 0 10px; min-width: 15vw; }
+  .sparrs { position: relative; height: calc(var(--bh) - 2.2vh); width: calc(var(--bh) * 1.05); }
+  .sparrs .card { position: absolute; height: 100%; top: 0; left: calc(var(--k) * 7%); transition: .4s; }
+  .sparrs .card.ex { transform: rotate(90deg) scale(.8); filter: brightness(.55); }
+  .level { display: flex; align-items: center; gap: 8px; }
+  .level .lbl { font-family: var(--display); font-style: italic; font-size: clamp(14px, 1.15vw, 20px); text-transform: uppercase; line-height: 1; }
+  .level .lbl small { display: block; font-family: var(--label); font-style: normal; font-size: 10px; letter-spacing: .1em; color: var(--muted); margin-top: 3px; }
+  .level .hex { --size: clamp(34px, 2.9vw, 48px); }
+
+  .pile { height: 100%; display: flex; align-items: center; gap: .7vw; }
+  .stack { position: relative; height: calc(var(--bh) - 1.6vh); aspect-ratio: var(--card-ratio); cursor: pointer; }
+  .stack .card { position: absolute; inset: 0; height: 100%; }
+  .stack .card:nth-child(1) { translate: 3px 3px; } .stack .card:nth-child(2) { translate: 1.5px 1.5px; }
+  .stack .count { position: absolute; right: -8px; bottom: -8px; z-index: 3; }
+  .stack .count .hex { --size: 26px; }
+  .stack.gy .card { filter: grayscale(.85) brightness(.7); }
+  .pile .zl { font-size: 9px; }
+
+  /* hands */
+  .hand { position: absolute; left: 50%; translate: -50% 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
+  .hand.me { bottom: calc(var(--hh) * -.42); }
+  .hand.opp { top: calc(var(--hh) * -.36); }
+  .hand .card { height: var(--hh); margin: 0 calc(var(--hh) * -.1); transform-origin: 50% 160%; transform: rotate(var(--rot)) translateY(var(--dy)); transition: transform .3s var(--ease-pop), box-shadow .3s; pointer-events: auto; cursor: pointer; }
+  .hand.opp .card { height: calc(var(--hh) * .72); transform-origin: 50% -60%; cursor: default; }
+  .hand.me .card:hover { transform: rotate(0deg) translateY(-44%) scale(1.22); z-index: 30; box-shadow: 0 0 0 2px #000, 0 0 30px rgba(143,227,255,.6); }
+  .hand .card.playable { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px var(--sparr), var(--sparr-glow); }
+
+  .runes { position: absolute; right: 1.4vw; display: flex; gap: 6px; }
+  .runes .card { height: calc(var(--fh) * .55); box-shadow: 0 0 0 1.5px #000, 0 0 18px rgba(24,182,164,.7); }
+
+  /* ================= rails ================= */
+  .rail { position: relative; z-index: 30; display: flex; flex-direction: column; gap: 12px; padding: 14px; min-height: 0; background: linear-gradient(180deg, #071017, #020507); border-color: var(--line); border-style: solid; border-width: 0; }
+  .rail.left { border-right-width: 1.5px; }
+  .rail.right { border-left-width: 1.5px; }
+  .plate { display: flex; align-items: center; gap: 10px; padding: 10px; }
+  .plate .ava { width: 52px; height: 52px; border-radius: 50%; flex: none; background: center 30% / 150% no-repeat; box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--pc, var(--sparr)); }
+  .plate.active .ava { box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--sparr), var(--sparr-glow); }
+  .plate b { font-family: var(--label); text-transform: uppercase; letter-spacing: .06em; font-size: 15px; display: block; }
+  .plate small { color: var(--muted); font-size: 11.5px; }
+  .lifegems { display: flex; gap: 4px; margin-top: 5px; }
+  .lifegems i { width: 13px; height: 13px; transform: rotate(45deg); border: 1.5px solid #000; background: linear-gradient(135deg, #e0faff, #49c6ef); box-shadow: 0 0 8px var(--sparr); }
+  .lifegems i.lost { background: #1b2229; box-shadow: none; border-color: #33404b; }
+  .inspector { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+  .inspector .big { width: 100%; max-width: 270px; margin: 0 auto; transition: opacity .2s; }
+  .inspector .info { padding: 10px 12px; font-size: 12.5px; display: grid; gap: 6px; overflow: auto; }
+  .inspector .info h3 { margin: 0; font-family: var(--display); font-style: italic; font-size: 22px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .inspector .kv { display: flex; gap: 12px; flex-wrap: wrap; font-family: var(--label); text-transform: uppercase; letter-spacing: .06em; font-size: 11.5px; color: var(--muted); }
+  .inspector .kv b { color: #fff; font-weight: 600; }
+  .inspector p { margin: 0; color: #cfdde8; }
+  .hint { font-size: 11.5px; color: var(--muted); text-align: center; }
+
+  .actions { padding: 0; display: flex; flex-direction: column; min-height: 0; }
+  .actions .list { display: grid; gap: 6px; padding: 10px; overflow: auto; }
+  .act { display: flex; align-items: center; gap: 9px; text-align: left; padding: 8px 10px; border-radius: 9px; cursor: pointer; background: rgba(143,227,255,.05); border: 1.5px solid rgba(143,227,255,.18); font-size: 13px; transition: .15s; }
+  .act:hover { background: rgba(143,227,255,.15); border-color: var(--sparr); transform: translateX(3px); }
+  .act img { width: 24px; height: 24px; border-radius: 50%; }
+  .log { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .log .lines { overflow: auto; padding: 8px 12px; font-size: 12px; display: grid; gap: 3px; align-content: start; }
+  .log .lines div { color: #b9c9d6; }
+  .log .lines .turn { font-family: var(--label); text-transform: uppercase; letter-spacing: .1em; color: var(--sparr); font-size: 10.5px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 6px; }
+  .log .lines b { color: #fff; font-weight: 600; }
+  .log .lines .you { color: var(--sparr); } .log .lines .them { color: #ff9aa5; }
+  .endbtn { width: 100%; padding: 14px; font-size: 18px; }
+  .preview { padding: 10px 12px; font-size: 12.5px; display: none; border-color: var(--golden); }
+  .preview.on { display: grid; gap: 6px; }
+  .preview .big { font-family: var(--display); font-style: italic; font-size: 22px; text-transform: uppercase; }
+
+  /* ================= effects ================= */
+  .fxlayer { position: fixed; inset: 0; pointer-events: none; z-index: 100; }
+  .arrow path { fill: none; stroke: var(--golden); stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 8px rgba(255,207,58,.9)); stroke-dasharray: 14 10; animation: dash .6s linear infinite; }
+  @keyframes dash { to { stroke-dashoffset: -24; } }
+  .boom { position: fixed; width: 260px; height: 260px; translate: -50% -50%; pointer-events: none; z-index: 101;
+    background: conic-gradient(from 0deg, #fff 0 8deg, transparent 8deg 22deg, #fff 22deg 30deg, transparent 30deg 47deg, #fff 47deg 54deg, transparent 54deg 72deg, #fff 72deg 80deg, transparent 80deg 101deg, #fff 101deg 108deg, transparent 108deg 128deg, #fff 128deg 136deg, transparent 136deg 160deg, #fff 160deg 167deg, transparent 167deg 190deg, #fff 190deg 199deg, transparent 199deg 220deg, #fff 220deg 228deg, transparent 228deg 251deg, #fff 251deg 258deg, transparent 258deg 280deg, #fff 280deg 289deg, transparent 289deg 311deg, #fff 311deg 318deg, transparent 318deg 338deg, #fff 338deg 346deg, transparent 346deg);
+    -webkit-mask: radial-gradient(circle, transparent 12%, #000 14%, #000 34%, transparent 62%); mask: radial-gradient(circle, transparent 12%, #000 14%, #000 34%, transparent 62%); filter: drop-shadow(0 0 12px var(--golden)); }
+  .dmg { position: fixed; translate: -50% -50%; z-index: 102; font-size: 54px; --fill: var(--golden); pointer-events: none; }
+  .shard { position: fixed; width: 18px; height: 30px; background: linear-gradient(135deg, #fff, var(--sparr) 60%, #1c93bf); clip-path: polygon(50% 0, 100% 35%, 70% 100%, 0 70%); z-index: 103; pointer-events: none; filter: drop-shadow(0 0 6px var(--sparr)); }
+  .banner { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: radial-gradient(circle, rgba(10,60,80,.75), rgba(0,0,0,.94) 70%); opacity: 0; pointer-events: none; transition: opacity .6s; }
+  .banner.on { opacity: 1; pointer-events: auto; }
+  .banner .inner { text-align: center; display: grid; justify-items: center; gap: 18px; }
+  .banner .display { font-size: clamp(70px, 11vw, 170px); --fill: var(--sparr-hot); text-shadow: .07em .08em 0 #000, 0 0 .4em rgba(143,227,255,.8); }
+  .banner.on .display { animation: slam .7s var(--ease-pop) both; }
+  @keyframes slam { from { transform: scale(2.4) rotate(-6deg); opacity: 0; } }
+  .banner .sub { font-family: var(--label); letter-spacing: .14em; text-transform: uppercase; color: #cfe; }
+
+  /* bot-battle playback bar */
+  .playback { position: absolute; left: 50%; bottom: 12px; translate: -50% 0; z-index: 40; display: none; align-items: center; gap: 8px; padding: 8px 12px; }
+  .watch .playback { display: flex; }
+  .playback .btn { padding: .45em .9em; }
+  .seg { display: flex; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--line-strong); }
+  .seg button { background: #000; border: 0; padding: 6px 11px; font-family: var(--label); font-size: 12px; letter-spacing: .06em; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--sparr); color: #000; }
+  .scrub { width: 220px; accent-color: var(--sparr); }
+  .rail .playback { position: static; translate: none; flex-wrap: wrap; justify-content: center; }
+  .rail .playback .scrub { width: 100%; }
+  .rail .playback .title { width: 100%; text-align: center; font-size: 12px; }
+</style>
+</head>
+<body>
+<!-- ================= LEFT RAIL: players + card inspector ================= -->
+<aside class="rail left">
+  <div class="panel plate" id="plate1" style="--pc: var(--lord)"><div class="ava" style="background-image:url(../assets/brand/kerugel.webp)"></div>
+    <div style="flex:1"><b id="name1">Spike</b><small id="sub1">AI · plays to win fast</small><div class="lifegems" id="gems1"></div></div></div>
+  <div class="inspector">
+    <div class="card big" id="bigcard"></div>
+    <div class="panel info" id="info"><div class="hint">Hover any card to inspect it</div></div>
+  </div>
+  <div class="panel plate active" id="plate0" style="--pc: var(--sparr)"><div class="ava" style="background-image:url(../assets/brand/arichi.webp)"></div>
+    <div style="flex:1"><b id="name0">You</b><small id="sub0">Beast Stampede</small><div class="lifegems" id="gems0"></div></div></div>
+</aside>
+
+<!-- ================= BOARD ================= -->
+<main class="board" id="board">
+  <div class="mat opp"></div><div class="mat me"></div>
+  <div></div>
+  <div class="row" id="back1"></div>
+  <div class="row" style="position:relative"><div class="zone field" id="field1"><span class="zl tl">Field</span></div><div class="runes" id="runes1"></div></div>
+  <div class="divider">
+    <div class="turnbadge"><div class="hex ring sparr" style="--size:44px"><span id="turnno">12</span></div><div><small>Turn</small><div class="display" id="whose">Your turn</div></div></div>
+    <div class="phases" id="phases"></div>
+    <div class="timer">Turn timer <i></i></div>
+  </div>
+  <div class="row" style="position:relative"><div class="zone field" id="field0"><span class="zl bl">Field</span></div><div class="runes" id="runes0"></div></div>
+  <div class="row" id="back0"></div>
+  <div></div>
+  <div class="hand opp" id="hand1"></div>
+  <div class="hand me" id="hand0"></div>
+  <div class="panel playback" id="playback">
+    <button class="btn sm ghost" id="pp">❚❚ Pause</button><button class="btn sm ghost">⟲ Restart</button><button class="btn sm ghost">Step ▸</button>
+    <div class="seg"><button>½×</button><button class="on">1×</button><button>2×</button><button>4×</button></div>
+    <input class="scrub" type="range" min="0" max="100" value="64" aria-label="Match progress">
+  </div>
+</main>
+
+<!-- ================= RIGHT RAIL: actions + log ================= -->
+<aside class="rail right">
+  <div class="panel actions" id="actpanel">
+    <div class="panel-head"><span class="label" style="font-size:12px" id="acttitle">Main Phase · your options</span></div>
+    <div class="list" id="acts"></div>
+  </div>
+  <div class="panel preview" id="preview"></div>
+  <div class="panel log"><div class="panel-head"><span class="label" style="font-size:12px">Match log</span></div><div class="lines" id="log"></div></div>
+  <button class="btn sparr endbtn" id="endbtn">End Main Phase ➜</button>
+</aside>
+
+<div class="fxlayer"><svg class="arrow" id="arrow" width="100%" height="100%"></svg></div>
+<div class="banner" id="banner"><div class="inner"><div class="display">Victory</div><div class="sub">Spike's last Life Card is shattered</div>
+  <div style="display:flex;gap:12px"><a class="btn sparr" href="battlefield.html">Rematch</a><a class="btn ghost" href="main-menu.html">Main menu</a></div></div></div>
+<nav class="proto-nav"><a href="main-menu.html">Main menu</a><a class="on" href="battlefield.html">Battlefield</a><a href="battlefield.html?watch">Bot battle</a><a href="deck-builder.html">Deck builder</a></nav>
+
+<script src="../assets/catalog.js"></script>
+<script src="data/demo-match.js"></script>
+<script src="shared.js"></script>
+<script>
+const M = window.IGNARIS_DEMO_MATCH, V = M.view, $ = (id) => document.getElementById(id);
+const WATCH = location.search.includes('watch');
+if (WATCH) { document.body.classList.add('watch'); M.names = ['Careful (AI)', 'Spike (AI)']; }
+const PHASES = [['Resurge', 'M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-6-6V3zm0 0 4 3-4 3z'], ['Draw', 'M4 6h11v14H4zM8 3h12v14h-2V5H8z'], ['Main', 'M12 2l2.5 5.5L20 6l-2.5 5.5L22 14l-5.6 1L15 21l-3-4.5L9 21l-1.4-6L2 14l4.5-2.5L4 6l5.5 1.5z'], ['Strike', 'M13 2 4 14h6l-2 8 10-13h-6z'], ['Discard', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z']];
+let phase = 2;
+function drawPhases() {
+  $('phases').innerHTML = PHASES.map(([n, d], i) => `<div class="phase ${i < phase ? 'done' : i === phase ? 'now' : ''}"><svg viewBox="0 0 24 24"><path d="${d}"/></svg>${n}</div>`).join('');
+}
+
+/* ---------- inspector ---------- */
+function inspect(c, ent) {
+  const big = $('bigcard'); big.innerHTML = ''; big.style.backgroundImage = '';
+  if (!c) return;
+  const src = IG.img(c, false); if (src) big.innerHTML = `<img src="${src}" alt="">`;
+  const stat = ent ? `<div class="kv"><span>ATK <b>${ent.atk}</b>${ent.atk !== ent.baseAtk ? ` <small>(printed ${ent.baseAtk})</small>` : ''}</span><span>HP <b>${ent.hp}</b>${ent.weakened ? ' <small style="color:#ff8090">weakened</small>' : ''}</span></div>` +
+    (ent.symbiotes.length ? `<div class="kv">Symbiotes <b>${ent.symbiotes.map((s) => s.name).join(', ')}</b></div>` : '') : '';
+  $('info').innerHTML = `<h3 class="t-${c.type}"><img class="emblem" style="width:26px;height:26px" src="${IG.icon(c.type)}">${c.name}</h3>
+    <div class="kv"><span class="rarity r-${c.rarity}">${IG.cap(c.rarity)}</span><span>${IG.cap(c.type)}</span>${c.level != null ? `<span>Level <b>${c.level}</b></span>` : ''}${c.gy_cost != null ? `<span>GY cost <b>${c.gy_cost}</b></span>` : ''}</div>
+    ${stat}<p>${c.effect || '<span class="muted">No effect.</span>'}</p>`;
+}
+function hoverable(el, name, ent) { el.addEventListener('mouseenter', () => inspect(IG.card(name), ent)); }
+
+/* ---------- board ---------- */
+function backCard() { const d = document.createElement('div'); d.className = 'card card-back'; return d; }
+function entityEl(e, seat) {
+  const c = IG.card(e.name); const w = document.createElement('div');
+  w.className = 'ent' + (e.exerted ? ' exerted' : '') + (e.weakened ? ' weakened' : '') + (seat === 0 && e.canAttack && !WATCH ? ' ready' : '');
+  w.dataset.seat = seat; w.dataset.slot = e.slot;
+  if (e.symbiotes.length) { const s = document.createElement('div'); s.className = 'syms'; e.symbiotes.forEach((y, k) => { const f = IG.face(IG.card(y.name)); f.style.setProperty('--r', (k - (e.symbiotes.length - 1) / 2) * 14 + 'deg'); hoverable(f, y.name); s.append(f); }); w.append(s); }
+  w.append(IG.face(c));
+  const cls = (v, b) => (v > b ? 'up' : v < b ? 'down' : '');
+  w.insertAdjacentHTML('beforeend', `<div class="stats"><span class="stat atk ${cls(e.atk, e.baseAtk)}"><small>ATK</small>${e.atk}</span><span class="stat hp ${e.weakened ? 'down' : cls(e.hp, e.baseHp)}"><small>HP</small>${e.hp}</span></div>
+    <div class="tags">${e.weakened ? '<span class="tag weak">Weakened</span>' : ''}${e.exerted ? '<span class="tag ex">Exerted</span>' : ''}</div>`);
+  hoverable(w, e.name, e); return w;
+}
+function render() {
+  for (const seat of [0, 1]) {
+    const P = V.players[seat];
+    const field = $('field' + seat); field.querySelectorAll('.slot').forEach((n) => n.remove());
+    for (let k = 0; k < 4; k++) {
+      const s = document.createElement('div'); s.className = 'slot'; s.innerHTML = `<span class="n">${k + 1}</span>`;
+      const e = P.field.find((x) => x.slot === k); if (e) s.append(entityEl(e, seat)); field.append(s);
+    }
+    // back row, in playmat order: Life Cards · Charge Zone · Deck · Graveyard
+    const back = $('back' + seat); back.innerHTML = '';
+    const life = document.createElement('div'); life.className = 'zone life'; life.innerHTML = `<span class="zl ${seat ? 'tl' : 'bl'}">Life Cards</span>`;
+    for (let k = 0; k < 4; k++) {
+      const sl = P.life[k]; const lc = document.createElement('div'); lc.className = 'lifecard';
+      if (!sl) lc.classList.add('gone');
+      else if (sl.up) { lc.classList.add('up'); lc.append(IG.face(IG.card(sl.card.name))); hoverable(lc, sl.card.name); }
+      else lc.append(backCard());
+      if (sl) { lc.dataset.seat = seat; lc.dataset.life = sl.index; }
+      life.append(lc);
+    }
+    const ch = document.createElement('div'); ch.className = 'zone charge'; ch.innerHTML = `<span class="zl ${seat ? 'tr' : 'br'}">Charge Zone</span>`;
+    const sp = document.createElement('div'); sp.className = 'sparrs';
+    for (let k = 0; k < P.sparr.charged; k++) { const f = IG.face(IG.card('Sparr')); f.style.setProperty('--k', k); if (k >= P.sparr.charged - P.sparr.exerted) f.classList.add('ex'); sp.append(f); }
+    hoverable(sp, 'Sparr');
+    ch.append(sp);
+    ch.insertAdjacentHTML('beforeend', `<div class="level"><div class="lbl">Sparr Level<small>${P.sparr.charged} charged · ${P.sparr.exerted} exerted</small></div><div class="hex ring sparr"><span>${P.sparr.level}</span></div></div>`);
+    const pile = document.createElement('div'); pile.className = 'pile';
+    const deck = document.createElement('div'); deck.className = 'stack'; deck.append(backCard(), backCard(), backCard());
+    deck.insertAdjacentHTML('beforeend', `<div class="count"><div class="hex ring"><span>${P.deck}</span></div></div>`); deck.title = `Deck · ${P.deck} cards`;
+    const gy = document.createElement('div'); gy.className = 'stack gy';
+    P.graveyard.slice(-3).forEach((g) => gy.append(IG.face(IG.card(g.name))));
+    if (P.graveyard.length) hoverable(gy, P.graveyard[P.graveyard.length - 1].name);
+    gy.insertAdjacentHTML('beforeend', `<div class="count"><div class="hex ring"><span>${P.graveyard.length}</span></div></div>`); gy.title = `Graveyard · ${P.graveyard.length} cards`;
+    const lab = (t) => `<span class="zl ${seat ? 'tl' : 'bl'}" style="position:static;align-self:${seat ? 'flex-start' : 'flex-end'}">${t}</span>`;
+    pile.append(deck); pile.insertAdjacentHTML('beforeend', lab('Deck')); pile.append(gy); pile.insertAdjacentHTML('beforeend', lab('Graveyard'));
+    back.append(life, ch, pile);
+    // runes in play
+    $('runes' + seat).innerHTML = ''; P.runes.forEach((r) => { const f = IG.face(IG.card(r.card.name)); hoverable(f, r.card.name); $('runes' + seat).append(f); });
+    // hands: yours face up (fanned), theirs as card backs (the server never sends their cards)
+    const hand = $('hand' + seat); hand.innerHTML = '';
+    const cards = seat === 0 || WATCH ? (P.hand || []).map((h) => IG.face(IG.card(h.name), false)) : Array.from({ length: P.handCount }, backCard);
+    if (WATCH && seat === 1) for (let k = 0; k < P.handCount; k++) cards.push(backCard());
+    cards.forEach((f, k) => {
+      const mid = (cards.length - 1) / 2, off = k - mid;
+      f.style.setProperty('--rot', (seat ? -1 : 1) * off * 4.5 + 'deg'); f.style.setProperty('--dy', Math.abs(off) * Math.abs(off) * (seat ? -3 : 3) + 'px');
+      if (seat === 0 && !WATCH) { const n = P.hand[k].name; hoverable(f, n); if (M.actions.some((a) => a.label.endsWith(n))) f.classList.add('playable'); }
+      hand.append(f);
+    });
+    // plate
+    $('name' + seat).textContent = M.names[seat];
+    $('gems' + seat).innerHTML = Array.from({ length: 4 }, (_, k) => `<i class="${k < P.life.length ? '' : 'lost'}"></i>`).join('');
+    $('sub' + seat).textContent = seat === 1 ? `${P.handCount} in hand · ${P.deck} in deck` : `${P.handCount} in hand · ${P.deck} in deck`;
+  }
+}
+
+/* ---------- log (the engine's own event log, worded for players) ---------- */
+function logLine(l) {
+  const who = (p) => `<span class="${p === '0' ? 'you' : 'them'}">${M.names[+p]}</span>`;
+  if (l.startsWith('---')) { const m = l.match(/Turn (\d+): Player (\d)/); return `<div class="turn">Turn ${m[1]} · ${M.names[+m[2]]}</div>`; }
+  l = l.trim().replace(/\['?([^\]]*?)'?\]/g, (_, s) => s.split("', '").join(' + ')).replace('attacks ent with', 'attacks an Entity with').replace('attacks life with', 'attacks a Life Card with');
+  const poss = (p) => (p === '0' && M.names[0] === 'You' ? '<span class="you">Your</span>' : who(p) + "'s");
+  return '<div>' + l.replace(/^P(\d) (summons|mutates|attacks|plays Rune|uses ability|responds with) ?(.*)$/, (_, p, v, rest) => `${who(p)} ${p === '0' && M.names[0] === 'You' ? v.replace(/s\b/, '') : v} <b>${rest.replace(/^(an Entity|a Life Card) with/, '</b>$1 with<b>')}</b>`)
+    .replace(/^P(\d) (.*) slain$/, (_, p, n) => `${poss(p)} <b>${n}</b> is slain`)
+    .replace(/^P(\d) life card shattered: (.*)$/, (_, p, n) => `${poss(p)} Life Card <b>${n}</b> is shattered`)
+    + '</div>';
+}
+function renderLog(lines) { $('log').innerHTML = lines.map(logLine).join(''); $('log').scrollTop = 1e6; }
+
+/* ---------- actions: exactly the options the engine offered at this moment ---------- */
+function renderActions(list) {
+  $('acts').innerHTML = '';
+  list.forEach((a) => {
+    const b = document.createElement('button'); b.className = 'act';
+    const n = a.label.replace(/^(Cast|Summon|Revive) /, '').replace(/'s effect$/, '').replace(/^Mount (\w+) onto (\w+)$/, '$2');
+    const c = IG.card(n);
+    b.innerHTML = `${c ? `<img src="${IG.icon(c.type)}" alt="">` : ''}<span>${a.label}</span>`;
+    if (c) b.addEventListener('mouseenter', () => inspect(c));
+    b.addEventListener('click', () => a.kind === 'end' ? toStrike() : flash(b));
+    $('acts').append(b);
+  });
+}
+function flash(b) { b.animate([{ background: 'rgba(143,227,255,.5)' }, { background: 'rgba(143,227,255,.05)' }], 500); }
+
+/* ---------- Strike Phase demo: pick attackers, pick a target, see the engine's battle preview ---------- */
+let chosen = [], busy = false;
+function toStrike() {
+  if (phase !== 2) return;
+  phase = 3; drawPhases(); $('acttitle').textContent = 'Strike Phase · choose attackers'; $('whose').textContent = 'Strike!';
+  $('endbtn').textContent = 'End turn ➜';
+  const me = V.players[0], opp = V.players[1];
+  $('acts').innerHTML = `<div class="hint" style="text-align:left">Click your glowing Entities to choose attackers, then click a target.<br><br>
+    All of ${M.names[1]}'s Entities are exerted, so nothing defends: you may attack their Life Cards directly.</div>`;
+  document.querySelectorAll('.ent[data-seat="0"]').forEach((el) => {
+    const e = me.field.find((x) => x.slot === +el.dataset.slot);
+    if (!e.canAttack) return;
+    el.classList.add('ready');
+    el.onclick = () => { el.classList.toggle('chosen'); chosen = [...document.querySelectorAll('.ent.chosen')].map((n) => me.field.find((x) => x.slot === +n.dataset.slot)); showPreview(); };
+  });
+  document.querySelectorAll('.lifecard[data-seat="1"]').forEach((el) => {
+    el.onmouseenter = () => { if (chosen.length && !busy) { el.classList.add('target'); showPreview(opp.life[+el.dataset.life]); aim(el); } };
+    el.onmouseleave = () => { el.classList.remove('target'); $('arrow').innerHTML = ''; showPreview(); };
+    el.onclick = () => chosen.length && !busy && attackLife(el, opp.life[+el.dataset.life]);
+  });
+}
+function lifeEntity(slot) { const c = IG.card(slot.card.name); return c && IG.ENTITY.includes(c.type) ? { name: c.name, atk: c.atk, hp: c.hp } : null; }
+// display copy of engine.attack_life for a face-up Life Card (the real client gets this from the server's Game.preview)
+function previewLife(slot) {
+  const total = chosen.reduce((s, a) => s + a.atk, 0), d = lifeEntity(slot);
+  if (!d) return { total, kills: true, lost: [], d };
+  return { total, kills: total >= d.hp, lost: chosen.filter((a) => d.atk >= a.hp), d };
+}
+function showPreview(slot) {
+  const p = $('preview');
+  if (!chosen.length) { p.classList.remove('on'); return; }
+  p.classList.add('on');
+  const total = chosen.reduce((s, a) => s + a.atk, 0);
+  if (!slot) { p.innerHTML = `<div class="label" style="font-size:11px;color:var(--golden)">Attack preview</div><div class="big">${total} ATK</div><div class="muted">${chosen.map((a) => a.name).join(' + ')} · now pick a target</div>`; return; }
+  const r = previewLife(slot);
+  p.innerHTML = `<div class="label" style="font-size:11px;color:var(--golden)">Attack preview</div>
+    <div class="big">${r.total} ATK <span style="color:var(--muted)">vs</span> ${r.d ? r.d.name + ' ' + r.d.hp + ' HP' : 'Life Card'}</div>
+    <div>${r.kills ? '<b style="color:var(--sparr)">Life Card shatters.</b>' : '<b style="color:#ff8090">Not enough ATK: it holds.</b>'}</div>
+    ${r.d ? `<div class="muted">${r.d.name} strikes back with ${r.d.atk} ATK${r.lost.length ? `: <b style="color:#ff8090">${r.lost.map((a) => a.name).join(', ')} slain</b>` : ': no losses'}.</div>` : ''}`;
+}
+function center(el) { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+function aim(target) {
+  const [tx, ty] = center(target);
+  $('arrow').innerHTML = [...document.querySelectorAll('.ent.chosen')].map((el) => { const [x, y] = center(el); const mx = (x + tx) / 2, my = Math.min(y, ty) - 80; return `<path d="M${x},${y} Q${mx},${my} ${tx},${ty}"/>`; }).join('');
+}
+function boom(x, y, txt) {
+  const b = document.createElement('div'); b.className = 'boom'; b.style.left = x + 'px'; b.style.top = y + 'px'; document.body.append(b);
+  b.animate([{ transform: 'scale(.2) rotate(0)', opacity: 1 }, { transform: 'scale(1.3) rotate(25deg)', opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => b.remove();
+  if (txt) { const d = document.createElement('div'); d.className = 'display dmg'; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.append(d);
+    d.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.15)', opacity: 1, offset: .25 }, { transform: 'translateY(-70px) scale(1)', opacity: 0 }], { duration: 1300, easing: 'ease-out' }).onfinish = () => d.remove(); }
+}
+function shatterAt(el) {
+  const [x, y] = center(el);
+  for (let k = 0; k < 26; k++) {
+    const s = document.createElement('div'); s.className = 'shard'; s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.append(s);
+    const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 260;
+    s.animate([{ transform: 'translate(-50%,-50%) rotate(0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 120}px) rotate(${Math.random() * 720}deg) scale(.3)`, opacity: 0 }], { duration: 900 + Math.random() * 600, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => s.remove();
+  }
+  el.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.2)', filter: 'brightness(3)', offset: .3 }, { transform: 'scale(.2)', opacity: 0 }], { duration: 600, fill: 'forwards' });
+}
+async function attackLife(target, slot) {
+  busy = true; const r = previewLife(slot); $('arrow').innerHTML = '';
+  const atts = [...document.querySelectorAll('.ent.chosen')], [tx, ty] = center(target);
+  await Promise.all(atts.map((el, k) => { const [x, y] = center(el); return el.animate([{ translate: '0 0' }, { translate: `${(tx - x) * .82}px ${(ty - y) * .82}px`, offset: .45 }, { translate: '0 0' }], { duration: 700, delay: k * 90, easing: 'cubic-bezier(.5,0,.2,1)' }).finished; }));
+  boom(tx, ty, '-' + r.total);
+  document.body.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-7px,4px)' }, { transform: 'translate(6px,-3px)' }, { transform: 'translate(0,0)' }], { duration: 260 });
+  atts.forEach((el) => { el.classList.remove('chosen', 'ready'); el.classList.add('exerted'); });
+  await new Promise((res) => setTimeout(res, 420));
+  r.lost.forEach((a) => { const el = document.querySelector(`.ent[data-seat="0"][data-slot="${a.slot}"]`); boom(...center(el)); el.animate([{ opacity: 1 }, { opacity: 0, transform: 'rotate(90deg) scale(.5) translateY(60px)' }], { duration: 700, fill: 'forwards' }); });
+  if (r.kills) {
+    shatterAt(target);
+    $('log').insertAdjacentHTML('beforeend', logLine(`  P0 attacks life with ['${chosen.map((a) => a.name).join("', '")}']`) + r.lost.map((a) => logLine(`  P0 ${a.name} slain`)).join('') + logLine(`  P1 life card shattered: ${slot.card.name}`));
+    $('log').scrollTop = 1e6; $('gems1').innerHTML = Array.from({ length: 4 }, () => '<i class="lost"></i>').join('');
+    setTimeout(() => $('banner').classList.add('on'), 1500);
+  }
+  chosen = []; showPreview();
+}
+
+/* ---------- boot ---------- */
+$('endbtn').onclick = () => { if (phase === 2) toStrike(); };
+drawPhases(); render(); renderLog(V.log.slice(-26)); renderActions(WATCH ? [] : M.actions);
+inspect(IG.card('Wendimort'), V.players[0].field.find((e) => e.name === 'Wendimort'));
+if (WATCH) {
+  $('actpanel').style.display = 'none'; $('endbtn').style.display = 'none';
+  document.querySelector('.rail.right').prepend($('playback')); $('playback').insertAdjacentHTML('afterbegin', '<div class="label title">Bot battle · playback</div>');
+  $('whose').textContent = M.names[0]; $('sub0').textContent = 'Beast Stampede · Careful'; $('sub1').textContent = 'Lord Control · Spike';
+  // replay the engine log line by line, as Watch Bots Battle will
+  const all = V.log; let k = Math.max(0, all.length - 40), playing = true; renderLog(all.slice(0, k));
+  const step = () => { if (k < all.length) { $('log').insertAdjacentHTML('beforeend', logLine(all[k++])); $('log').scrollTop = 1e6; } };
+  setInterval(() => playing && step(), 700);
+  $('pp').onclick = () => { playing = !playing; $('pp').textContent = playing ? '❚❚ Pause' : '▶ Play'; };
+  document.querySelectorAll('.seg button').forEach((b) => b.onclick = () => { document.querySelectorAll('.seg button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); });
+}
+</script>
+</body>
+</html>
