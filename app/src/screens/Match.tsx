@@ -174,7 +174,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     return {
       field: (
         <div className="row" style={{ position: 'relative' }}>
-          <div className="zone field"><span className={`zl ${top ? 'tl' : 'bl'}`}>Field</span>
+          <div className={`zone field ${top ? 'theirs' : 'mine'}`}><span className="in-l">Field</span>
             {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k}><span className="n">{k + 1}</span>{e && entity(e, seat)}</div>; })}
             {S.field.slice(4).map((e) => <div className="slot" key={'x' + e.slot}>{entity(e, seat)}</div>)}
           </div>
@@ -185,23 +185,22 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       // below the deck. The opponent's side is the same, mirrored top to bottom.
       back: (
         <div className={`backs ${top ? 'top' : 'bottom'}`}>
-          <div className="zone life"><span className="side-l">Life<br />Cards</span>
+          <div className="life">
             {[0, 1, 2, 3].map((k) => {
               const l = S.life[k];
-              if (!l) return <div className="lifecard gone" key={k} />;
+              if (!l) return <div className="zone lslot" key={k}><span className="in-l">Life Card</span><div className="lifecard gone" /></div>;
               const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
               return (
-                <div key={k} className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''}`} onClick={() => top && clickOppLife(l)}
+                <div key={k} className="zone lslot"><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''}`} onClick={() => top && clickOppLife(l)}
                   onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
                   {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
                   {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
-                </div>
+                </div></div>
               );
             })}
           </div>
-          <div className="deckspot">
+          <div className="zone deckspot"><span className="in-l">Deck</span>
             <div className="stack" title={`Deck · ${S.deck} cards`}><CardBack /><CardBack /><CardBack /><div className="count"><div className="hex ring"><span>{S.deck}</span></div></div></div>
-            <span className="pl">Deck</span>
           </div>
           <div className="zone charge"><span className="in-l">Charge Zone</span>
             <div className="sparrs" onMouseEnter={() => show('Sparr')}>
