@@ -208,13 +208,13 @@
    Card size follows the column width, capped by the window height. ---------- */
 .match-screen { --tg: .7vw;
   --bw: calc(100vw - clamp(250px, 18.5vw, 330px) - clamp(260px, 19vw, 330px) - 4vw);
-  --col: calc((var(--bw) - 7 * var(--tg)) / 8);
+  --lg: 1.8vw; --col: calc((var(--bw) - 9 * var(--tg) - 2 * var(--lg)) / 8);
   --ch: min(15vh, calc((var(--col) - .9vw) / .714));
   --fh: calc(var(--ch) * 1.12 + 2.4vh); --bh: calc(var(--ch) + 1.4vh); }
 .match-screen .board { grid-template-rows: minmax(0, 1fr) auto 5.5vh auto minmax(0, 1fr); row-gap: .8vh; padding: 0 2vw calc(var(--hh) * .5); }
 .match-screen .mat.opp { height: calc(50% - var(--hh) * .25); }
 .match-screen .mat.me { height: calc(50% + var(--hh) * .25); }
-.match-screen .tbl { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .9vh var(--tg); }
+.match-screen .tbl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) var(--lg) repeat(4, minmax(0, 1fr)) var(--lg) repeat(2, minmax(0, 1fr)); gap: .9vh var(--tg); }
 .match-screen .tbl.bottom { grid-template-rows: var(--fh) var(--bh); }
 .match-screen .tbl.top { grid-template-rows: var(--bh) var(--fh); }
 .match-screen .tbl .field { grid-column: 1 / -1; width: auto; height: auto; padding: 0; gap: 0 var(--tg); display: grid; grid-template-columns: subgrid; align-items: center; justify-items: center; }
@@ -240,3 +240,11 @@
 .match-screen .tbl .field > .in-l { left: auto; right: 10px; } .match-screen .tbl .field.mine > .in-l { top: 7px; bottom: auto; } .match-screen .tbl .field.theirs > .in-l { bottom: 7px; top: auto; }
 .match-screen .tbl .charge > .in-l { left: auto; right: 9px; } .match-screen .tbl.bottom .charge > .in-l { top: 7px; bottom: auto; } .match-screen .tbl.top .charge > .in-l { bottom: 7px; top: auto; }
 .match-screen .tbl .level { padding-top: 1.4vh; } .match-screen .tbl.top .level { padding: 0 0 1.4vh; }
+/* the Life Cards stand apart: a gap on each side of the four (mirrored by the Charge Zone's), and a soft glowing band behind them */
+.match-screen .tbl .deckspot { grid-column: 9; } .match-screen .tbl .gyzone { grid-column: 10; }
+.match-screen .tbl .lifeband { grid-column: 4 / 8; margin: -.6vh -.6vw; border-radius: 16px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(143,227,255,.16), rgba(143,227,255,.04) 70%);
+  box-shadow: 0 0 0 1.5px rgba(143,227,255,.45), 0 0 26px rgba(143,227,255,.32), inset 0 0 22px rgba(143,227,255,.14); }
+.match-screen .tbl.bottom .lifeband { grid-row: 2; } .match-screen .tbl.top .lifeband { grid-row: 1; }
+.match-screen .tbl .lslot { border-color: rgba(190,240,255,.75); box-shadow: 0 0 12px rgba(143,227,255,.28), inset 0 0 12px rgba(143,227,255,.1); }
+.match-screen .tbl .lslot .in-l { color: rgba(190,240,255,.85); }

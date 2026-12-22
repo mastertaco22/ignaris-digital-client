@@ -158,8 +158,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         {e.symbiotes.length > 0 && <div className="syms">{e.symbiotes.map((y, k) =>
           <CardFace key={y.uid} name={y.rulesName} style={{ ['--r' as string]: `${(k - (e.symbiotes.length - 1) / 2) * 14}deg` }} onMouseEnter={(ev) => { ev.stopPropagation(); show(y.rulesName); }} />)}</div>}
         <CardFace name={e.token && !lookup(e.rulesName) ? undefined : e.rulesName} />
-        <div className="stats"><span className={`stat atk ${ud(e.atk, e.baseAtk)}`}><small>ATK</small>{e.atk}</span>
-          <span className={`stat hp ${e.weakened ? 'down' : ud(e.hp, e.baseHp)}`}><small>HP</small>{e.hp}</span></div>
+        <div className="stats"><span className={`stat hp ${e.weakened ? 'down' : ud(e.hp, e.baseHp)}`}><small>HP</small>{e.hp}</span>
+          <span className={`stat atk ${ud(e.atk, e.baseAtk)}`}><small>ATK</small>{e.atk}</span></div>
         <div className="tags">{e.weakened && <span className="tag weak">Weakened</span>}{e.exerted && <span className="tag ex">Exerted</span>}</div>
         <div className="marks">{e.mount && <span className="tag info">+{e.mount.name}</span>}{e.paralysed && <span className="tag info">Paralysed</span>}
           {e.blinded && <span className="tag info">Blind</span>}{e.protected && <span className="tag info">Forcefield</span>}{e.negated && <span className="tag ex">Negated</span>}
@@ -177,8 +177,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       <div className={`tbl ${top ? 'top' : 'bottom'}`}>
         <div className={`zone field ${top ? 'theirs' : 'mine'}`}><span className="in-l">Field</span>
           <div className="runes">{S.runes.map((r) => <CardFace key={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
-          {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k} style={{ gridColumn: k + 3 }}><span className="n">{k + 1}</span>{e && entity(e, seat)}</div>; })}
-          {S.field.slice(4).map((e, i) => <div className="slot" key={'x' + e.slot} style={{ gridColumn: 7 + (i % 2) }}>{entity(e, seat)}</div>)}
+          {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k} style={{ gridColumn: k + 4 }}><span className="n">{k + 1}</span>{e && entity(e, seat)}</div>; })}
+          {S.field.slice(4).map((e, i) => <div className="slot" key={'x' + e.slot} style={{ gridColumn: 9 + (i % 2) }}>{entity(e, seat)}</div>)}
         </div>
         <div className="zone charge"><span className="in-l">Charge Zone</span>
           <div className="sparrs" onMouseEnter={() => show('Sparr')}>
@@ -187,12 +187,13 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           <div className="level"><div className="hex ring sparr"><span>{S.sparr.effectiveLevel}</span></div>
             <div className="lbl">Sparr Level<small>{S.sparr.charged} charged<br />{S.sparr.exerted} exerted{S.sparr.mirror ? <><br />Mirror {S.sparr.mirror}</> : null}</small></div></div>
         </div>
+        <div className="lifeband" />
         {[0, 1, 2, 3].map((k) => {
           const l = S.life[k];
-          if (!l) return <div className="zone lslot" key={k}><span className="in-l">Life Card</span><div className="lifecard gone" /></div>;
+          if (!l) return <div className="zone lslot" key={k} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className="lifecard gone" /></div>;
           const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
           return (
-            <div key={k} className="zone lslot"><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''}`} onClick={() => top && clickOppLife(l)}
+            <div key={k} className="zone lslot" style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''}`} onClick={() => top && clickOppLife(l)}
               onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
               {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
               {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
@@ -250,10 +251,10 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
               <div className="kv"><span className={`rarity r-${inspect.def.rarity}`}>{cap(inspect.def.rarity)}</span><span>{cap(inspect.def.type)}</span>
                 {inspect.def.level != null && <span>Level <b>{inspect.def.level}</b></span>}{inspect.def.gy_cost != null && <span>GY cost <b>{inspect.def.gy_cost}</b></span>}
                 {inspect.def.summon && <span>{cap(inspect.def.summon)}</span>}</div>
-              {inspect.ent && <div className="kv"><span>ATK <b>{inspect.ent.atk}</b>{inspect.ent.atk !== inspect.ent.baseAtk && <small> (printed {inspect.ent.baseAtk})</small>}</span>
-                <span>HP <b>{inspect.ent.hp}</b>{inspect.ent.weakened && <small style={{ color: '#ff8090' }}> weakened</small>}</span>
+              {inspect.ent && <div className="kv"><span>HP <b>{inspect.ent.hp}</b>{inspect.ent.weakened && <small style={{ color: '#ff8090' }}> weakened</small>}</span>
+                <span>ATK <b>{inspect.ent.atk}</b>{inspect.ent.atk !== inspect.ent.baseAtk && <small> (printed {inspect.ent.baseAtk})</small>}</span>
                 {inspect.ent.symbiotes.length > 0 && <span>Symbiotes <b>{inspect.ent.symbiotes.map((s) => s.name).join(', ')}</b></span>}</div>}
-              {!inspect.ent && inspect.def.hp != null && <div className="kv"><span>ATK <b>{inspect.def.atk}</b></span><span>HP <b>{inspect.def.hp}</b> / weak <b>{inspect.def.hp_weak}</b></span></div>}
+              {!inspect.ent && inspect.def.hp != null && <div className="kv"><span>HP <b>{inspect.def.hp}</b> / weak <b>{inspect.def.hp_weak}</b></span><span>ATK <b>{inspect.def.atk}</b></span></div>}
               <p>{inspect.def.effect || <span className="muted">No effect.</span>}</p>
             </div></> : <div className="panel info"><div className="hint">Point at any card to read it</div></div>}
         </div>
