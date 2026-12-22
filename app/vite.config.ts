@@ -9,7 +9,10 @@ export default defineConfig({
   root: 'src',
   base: '/',
   plugins: [react()],
-  define: { __BUILD__: JSON.stringify((process.env.GITHUB_SHA || 'dev').slice(0, 7)) },
+  define: {
+    __BUILD__: JSON.stringify((process.env.GITHUB_SHA || 'dev').slice(0, 7)),
+    __ONLINE_URL__: JSON.stringify(process.env.IGNARIS_ONLINE_URL || ''),      // the online server the app connects to by default
+  },
   // the match server serves card art under /assets, so the app's own bundle goes elsewhere
   build: { outDir: '../dist', emptyOutDir: true, assetsDir: 'ui-bundle', chunkSizeWarningLimit: 2000 },
   server: { port: 5174, strictPort: true, proxy: { '/api': server, '/assets': server } },

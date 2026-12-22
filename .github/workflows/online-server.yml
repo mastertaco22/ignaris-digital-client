@@ -1,0 +1,32 @@
+name: Online server image
+
+on:
+  push:
+    branches: ['**']
+    paths: ['engine/**', 'server/**', 'Dockerfile', '.dockerignore', '.github/workflows/online-server.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Online play checks
+        run: python server/tests/test_online.py
+      - name: Build the image
+        run: docker build -t ignaris-online .
+      - name: Check the image serves online play
+        run: |
+          docker run -d --name ignaris -p 8080:8080 ignaris-online
+          for i in $(seq 1 30); do curl -sf localhost:8080/api/info && break; sleep 1; done; echo
+          curl -sf localhost:8080/api/info | grep -q '"public": true'
+          token=$(curl -sf -X POST localhost:8080/api/online/register -H 'Content-Type: application/json' -d '{"name":"CI Check"}' | python -c "import sys,json;print(json.load(sys.stdin)['token'])")
+          curl -sf -H "Authorization: Bearer $token" localhost:8080/api/online/status | grep -q 'CI Check'
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST localhost:8080/api/match -d '{}')" = 403
+          docker logs ignaris

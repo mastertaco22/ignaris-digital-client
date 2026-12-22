@@ -1,0 +1,6 @@
+*
+!engine/playtester/**
+!server/**
+**/__pycache__
+engine/playtester/assets.py
+server/tests

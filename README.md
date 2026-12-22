@@ -24,7 +24,9 @@ What you can do in it now:
   and the full log.
 - **Deck Builder and Collection**: all 124 cards with filters, live deck rules, import and export in the playtester's
   decklist format. Your decks are saved in `%APPDATA%\Ignaris Digital\decks.json`.
-- **Play Online** is shown as coming soon (Phase 7).
+- **Play Online**: ranked matchmaking with ratings, private rooms with invite codes for playing a friend, a lobby with your
+  profile, match history and a leaderboard. Online matches run on an Ignaris online server: see
+  **[docs/ONLINE.md](docs/ONLINE.md)** for what it does and how to host it (`Dockerfile`).
 
 How it fits together: the window (`app/electron/main.ts`) starts the match server (`server/`, packaged with PyInstaller as
 `ignaris-server.exe`, with the rules engine inside) on `127.0.0.1` and shows the app's screens (`app/src`, React). The server
@@ -50,10 +52,12 @@ with `pyinstaller build/ignaris-server.spec --distpath build/server-dist --workp
 | Path | What |
 |---|---|
 | `app/` | The desktop app: Electron window (`electron/`), screens (`src/`: main menu, match setup, battlefield, deck builder, collection), and the packaging recipes (`build/`). |
+| `server/ignaris_server/online.py` | Online play: guest profiles, matchmaking, private rooms, ratings and match history. |
+| `Dockerfile` | The online server image (online play only, profiles on a `/data` volume). |
 | `server/ignaris_server/app.py`, `match.py` | The match server: HTTP + server-sent events on 127.0.0.1. One match thread per game runs the engine; people answer the engine's choices, bots are paced for watching. |
 | `prototypes/` | The Phase 2 UI prototypes (main menu, battlefield, deck builder) and the shared design system `ignaris.css`. Open `prototypes/index.html` in a browser. No build or server needed. |
 | `server/ignaris_server/` | `engine.py` loads the Card Studio playtester and its card data, `view.py` builds what each seat may see, and `seat.py` lets a person or a remote player take a seat. |
-| `server/tests/` | `test_seat.py`: full games through the seat protocol with no hidden-information leaks. `test_server.py`: full games over HTTP against every difficulty, and a bot battle with pause and resume (`IGNARIS_SERVER_EXE` runs it against the packaged server). |
+| `server/tests/` | `test_seat.py`: full games through the seat protocol with no hidden-information leaks. `test_server.py`: full games over HTTP against every difficulty, and a bot battle with pause and resume (`IGNARIS_SERVER_EXE` runs it against the packaged server). `test_online.py`: two players over HTTP through matchmaking, a private room, a concession and a player who leaves, with ratings, and that neither ever receives the other's hidden cards. |
 | `server/data/master_sheet.json` | Snapshot of The Ultimate Ignaris Master Sheet, used only on a computer without Card Studio. |
 | `engine/playtester/` | The rules engine, effects and bots from Card Studio, shipped inside the client so it runs as its own app (see `engine/README.md`). |
 | `engine-patches/` | The engine change the client needs (a person makes the choices the rules give a player; optional Sparr charging; Grimly fix), for the Card Studio playtester. |
@@ -82,6 +86,7 @@ Run the tests:
 ```bash
 python server/tests/test_seat.py
 python server/tests/test_server.py
+python server/tests/test_online.py
 ```
 
 `IGNARIS_ENGINE` points at another playtester folder. `IGNARIS_DATA` points at another Card Studio data folder (the default is

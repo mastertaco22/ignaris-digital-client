@@ -51,8 +51,8 @@ export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckSt
             <img className="emblem" src={icon('beast')} alt="" /><div><div className="display">Play vs AI</div><small>Easy · Normal · Hard: the playtester's bots, no peeking</small></div><span className="go">➜</span></button>
           <button className="mi" style={{ ['--i' as string]: 1, ['--t' as string]: 'var(--lord)' }} onClick={() => go({ name: 'setup', mode: 'watch' })}>
             <img className="emblem" src={icon('lord')} alt="" /><div><div className="display">Watch Bots Battle</div><small>Pick two decks and two bots, set the speed</small></div><span className="go">➜</span></button>
-          <button className="mi locked" style={{ ['--i' as string]: 2 }} title="Coming in the online update" disabled>
-            <img className="emblem" src={icon('sparr')} alt="" /><div><div className="display">Play Online</div><small>Matchmaking and private rooms: coming soon</small></div><span className="soon label">Soon</span></button>
+          <button className="mi" style={{ ['--i' as string]: 2, ['--t' as string]: 'var(--sparr)' }} onClick={() => go({ name: 'online' })}>
+            <img className="emblem" src={icon('sparr')} alt="" /><div><div className="display">Play Online</div><small>Ranked matchmaking, or a private room with a friend</small></div><span className="go">➜</span></button>
           <div className="row2">
             <button className="mi" style={{ ['--i' as string]: 3, ['--t' as string]: 'var(--symbiote)' }} onClick={() => go({ name: 'decks' })}>
               <img className="emblem" src={icon('symbiote')} alt="" /><div><div className="display">Deck Builder</div><small>Build &amp; validate</small></div></button>

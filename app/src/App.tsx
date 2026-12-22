@@ -4,10 +4,11 @@ import { MainMenu } from './screens/MainMenu';
 import { MatchSetup, type MatchConfig } from './screens/MatchSetup';
 import { MatchScreen } from './screens/Match';
 import { DeckBuilder } from './screens/DeckBuilder';
+import { Online } from './screens/Online';
 
 export type Screen =
   | { name: 'menu' } | { name: 'setup'; mode: 'solo' | 'watch' } | { name: 'match'; config: MatchConfig }
-  | { name: 'decks' } | { name: 'collection' };
+  | { name: 'decks' } | { name: 'collection' } | { name: 'online' };
 
 export interface Settings { playerName: string; manualCharge: boolean; speed: string }
 const SETTINGS_KEY = 'ignaris.settings.v1';
@@ -49,6 +50,7 @@ export function App() {
     case 'match': return <MatchScreen key={screen.config.nonce} config={screen.config} go={go} />;
     case 'decks': return <DeckBuilder go={go} store={store} collection={false} />;
     case 'collection': return <DeckBuilder go={go} store={store} collection />;
+    case 'online': return <Online go={go} store={store} />;
   }
 }
 

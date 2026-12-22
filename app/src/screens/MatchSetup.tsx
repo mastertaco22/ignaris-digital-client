@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { card, validate, icon, type Deck } from '../api';
+import { card, validate, icon, type Deck, type OnlineMatch, type Remote } from '../api';
 import { CardFace } from '../ui/Card';
 import { findDeck, loadSettings, type DeckStore, type Screen } from '../App';
 import './setup.css';
 
 export interface MatchConfig {
-  nonce: number; mode: 'solo' | 'watch'; decks: [Deck | null, Deck | null];
+  nonce: number; mode: 'solo' | 'watch' | 'online'; decks: [Deck | null, Deck | null];
+  online?: OnlineMatch & { remote: Remote; rating?: number };      // an online match: already made by the server
   difficulty?: string; bots?: [string, string]; speed: string; first: number | null; manualCharge: boolean; name: string;
 }
 

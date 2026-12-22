@@ -3,15 +3,17 @@
 Every mode uses the same engine and this same class (one rules implementation for all modes):
   solo     a person (seat 0) against a bot (seat 1)
   watch    a bot against a bot, watched (pause, resume, speed, restart)
-  online   (Phase 7) two people, each through a RemoteSeat on a network connection
+  online   two people, each through a RemoteSeat on a network connection, with a time limit on each decision
 
-Messages (plain JSON, numbered by `seq`) go to subscribers, each of which sees the table from one seat (or 'all' when watching):
+Messages (plain JSON, numbered by `seq`) go to subscribers, each of which sees the table from one seat (or 'all' when watching).
+A message with `to` set goes only to that seat: online, each player gets their own view and only their own decisions, so a
+client never receives the other player's hand or face-down Life Cards.
   {type:'state', view, action?}        the table changed (action: what a bot just chose, in words)
   {type:'decision', decision}           a person must choose: the engine's legal options and their view
   {type:'over', view}                   the game ended
   {type:'error', message}
 """
-import copy, itertools, random, threading, time, traceback
+import copy, itertools, os, random, secrets, threading, time, traceback
 
 from .engine import Game, BOTS, engine
 from .seat import RemoteSeat, Abort, describe
@@ -20,7 +22,12 @@ from .view import view
 DIFFICULTY = {'easy': 'greedy', 'normal': 'careful', 'hard': 'spike'}       # the playtester's bots, weakest to strongest
 SPEEDS = {'slow': 1.6, 'normal': 0.9, 'fast': 0.35, 'instant': 0.0}           # seconds a bot's choice stays on screen
 
-_ids = itertools.count(1)
+DECISION_SECONDS = float(os.environ.get('IGNARIS_DECISION_SECONDS') or 90)         # online: time for each decision; when it runs out the server makes the safe choice for you
+STRIKES_TO_FORFEIT = 3         # online: decisions timed out in a row before a player forfeits (they have left)
+
+
+class Forfeit(Exception):
+    """Raised inside the game thread when a player concedes or leaves an online match."""
 
 
 class Paced:
@@ -62,21 +69,25 @@ class Person(RemoteSeat):
 
 class Match:
     def __init__(s, mode, decks, bots=('careful', 'careful'), names=('Player 1', 'Player 2'), seed=None, first=None,
-                 speed='normal', manual_charge=False):
-        s.id = f'm{next(_ids)}'; s.mode = mode; s.decks = [list(d) for d in decks]; s.bot_names = list(bots); s.names = list(names)
+                 speed='normal', manual_charge=False, on_over=None, decision_seconds=DECISION_SECONDS):
+        s.id = secrets.token_urlsafe(9).replace('-', 'x').replace('_', 'y'); s.mode = mode; s.decks = [list(d) for d in decks]; s.bot_names = list(bots); s.names = list(names)
         s.seed = seed if seed is not None else random.randrange(1 << 30); s.first = first; s.manual_charge = manual_charge
         s.speed = speed; s.paused = threading.Event(); s.paused.set()          # set = running
         s.cond = threading.Condition(); s.msgs = []; s.seq = 0; s.closed = False
         s.pending = None; s.answers = {}; s.thread = None; s.g = None; s.started = time.time()
+        if not isinstance(manual_charge, (list, tuple)): manual_charge = (manual_charge, manual_charge)
+        s.manual_charge = list(manual_charge)
+        s.on_over = on_over; s.decision_seconds = decision_seconds
+        s.forfeit = None; s.strikes = [0, 0]; s.result = None          # result: dict(winner, reason) once the game ends
 
     # ---------- seats ----------
-    def people(s): return [0] if s.mode == 'solo' else []
+    def people(s): return {'solo': [0], 'online': [0, 1]}.get(s.mode, [])
 
     def _seats(s):
         seats = []
         for p in (0, 1):
             if p in s.people():
-                seats.append(Person(ask=lambda dec, p=p: s._ask(p, dec), manual_charge=s.manual_charge))
+                seats.append(Person(ask=lambda dec, p=p: s._ask(p, dec), manual_charge=s.manual_charge[p]))
             else:
                 seats.append(Paced(BOTS[s.bot_names[p]](), s, p))
         return seats
@@ -88,19 +99,40 @@ class Match:
     def _run(s):
         try:
             g = s.g = Game(s.decks, s._seats(), seed=s.seed, first=s.first, trace=True, max_turns=200)
-            s._publish('state', view=s._view(g), action=None)
-            g.play()
-            s._publish('over', view=s._view(g), winner=g.winner, reason=g.reason)
+            s._state(g)
+            try:
+                g.play(); winner, reason = g.winner, g.reason
+            except Forfeit:
+                winner, reason = 1 - s.forfeit[0], s.forfeit[1]
+                g.winner, g.reason = winner, reason
+                g.log.append(f'P{s.forfeit[0]} ' + ('concedes' if reason == 'concede' else 'left the match'))
+            s.result = dict(winner=winner, reason=reason, turns=g.turn_count)
+            if s.on_over:
+                try: s.on_over(s)
+                except Exception: traceback.print_exc()          # noqa: BLE001  (recording results must not break the match)
+            for to in s._audience():
+                s._publish('over', to=to, view=s._view(g, to), winner=winner, reason=reason, ratings=getattr(s, 'ratings', None))
         except Abort: pass
         except Exception as e:                       # noqa: BLE001  (report anything to the client rather than hang)
             traceback.print_exc(); s._publish('error', message=f'{type(e).__name__}: {e}')
+        finally:
+            if s.mode == 'online': s.closed_at = time.time()
 
-    def _view(s, g): return dict(view(g, 'all' if s.mode == 'watch' else 0), names=s.names, mode=s.mode)
+    # ---------- what each seat sees ----------
+    def _audience(s): return [0, 1] if s.mode == 'online' else [None]      # None: one stream for everyone (solo, watch)
+
+    def _view(s, g, to=None):
+        seat = 'all' if s.mode == 'watch' else (0 if to is None else to)
+        return dict(view(g, seat), names=s.names, mode=s.mode)
+
+    def _state(s, g, action=None, only=None):
+        for to in s._audience():
+            if only is None or to == only: s._publish('state', to=to, view=s._view(g, to), action=action)
 
     def after_bot(s, g, p, label, what):
         """A bot chose something: show the table and the choice, then wait so it can be seen (and honour pause)."""
         if s.closed: raise Abort()
-        s._publish('state', view=s._view(g), action=dict(seat=p, label=label, what=what))
+        s._state(g, action=dict(seat=p, label=label, what=what))
         delay = SPEEDS.get(s.speed, 0.9) * (1.0 if s.mode == 'watch' else 0.8)
         end = time.time() + delay
         while True:
@@ -111,23 +143,54 @@ class Match:
             time.sleep(min(left, 0.1))
 
     def _ask(s, p, dec):
-        """A person must decide: publish the decision and wait for their answer."""
+        """A person must decide: publish the decision (to them alone, online) and wait for their answer."""
+        online = s.mode == 'online'
+        if online:
+            if s.forfeit: raise Forfeit()
+            s._state(s.g, only=1 - p)                                  # the other player sees the table as it is now
         with s.cond:
             dec['view'] = dict(dec['view'], names=s.names, mode=s.mode)
             s.pending = dict(dec, id=s.seq + 1, names=s.names, mode=s.mode); s.answers.pop(p, None)
-        s._publish('decision', decision=s.pending)
+            if online: s.pending['seconds'] = s.decision_seconds
+        s._publish('decision', to=p if online else None, decision=s.pending)
+        deadline = time.time() + s.decision_seconds if online else None
         with s.cond:
             while p not in s.answers:
                 if s.closed: raise Abort()
+                if s.forfeit: raise Forfeit()
+                if deadline and time.time() > deadline:               # out of time: the safe choice, and a strike
+                    s.strikes[p] += 1
+                    if s.strikes[p] >= STRIKES_TO_FORFEIT: s.forfeit = (p, 'timeout'); raise Forfeit()
+                    s.answers[p] = s._default(dec); break
                 s.cond.wait(0.5)
+            else:
+                s.strikes[p] = 0
             s.pending = None
-            return s.answers.pop(p)
+            i = s.answers.pop(p)
+        if online and dec['what'] in ('main', 'strike', 'respond', 'counter'):   # public plays: show the other player what happened
+            o = dec['options'][i]
+            if o.get('kind') not in ('end', 'pass'): s._state(s.g, action=dict(seat=p, label=o['label'], what=dec['what']), only=1 - p)
+        return i
+
+    @staticmethod
+    def _default(dec):
+        """The choice made for a player who ran out of time: keep the hand, end the phase, pass, or the first option."""
+        opts = dec['options']; kinds = [o.get('kind') for o in opts]
+        if 'end' in kinds: return kinds.index('end')
+        if 'pass' in kinds: return kinds.index('pass')
+        return 0
 
     def answer(s, p, decision_id, index):
         with s.cond:
-            if s.pending is None or s.pending['id'] != decision_id: return False
+            if s.pending is None or s.pending['id'] != decision_id or s.pending.get('seat') != p: return False
             if not isinstance(index, int) or not 0 <= index < len(s.pending['options']): return False
             s.answers[p] = index; s.cond.notify_all(); return True
+
+    def concede(s, p, reason='concede'):
+        """Online: player p gives up (or left). The game thread ends the match at once with the other player as the winner."""
+        with s.cond:
+            if s.result is None and s.forfeit is None: s.forfeit = (p, reason)
+            s.cond.notify_all()
 
     # ---------- controls ----------
     def pause(s): s.paused.clear(); s._publish('control', paused=True, speed=s.speed)
@@ -140,22 +203,26 @@ class Match:
         s.paused.set()
 
     # ---------- messages ----------
-    def _publish(s, kind, **body):
+    def _publish(s, kind, to=None, **body):
         with s.cond:
-            s.seq += 1; s.msgs.append(dict(body, type=kind, seq=s.seq))
+            s.seq += 1; s.msgs.append(dict(body, type=kind, seq=s.seq, to=to))
             if len(s.msgs) > 400: s.msgs = s.msgs[-200:]          # subscribers only ever need the latest state
             s.cond.notify_all()
 
-    def since(s, seq, timeout=15.0):
-        """Messages after `seq`, waiting up to `timeout` for one. A late subscriber gets the latest state first."""
+    def since(s, seq, timeout=15.0, seat=None):
+        """Messages for `seat` after `seq`, waiting up to `timeout` for one. A late subscriber gets the latest state first.
+        Online, `seat` must be the subscriber's own seat: messages addressed to the other seat are never returned."""
+        mine = lambda m: m.get('to') is None or m.get('to') == seat
         with s.cond:
-            if not any(m['seq'] > seq for m in s.msgs) and not s.closed: s.cond.wait(timeout)
-            out = [m for m in s.msgs if m['seq'] > seq]
+            end = time.time() + timeout
+            while not any(m['seq'] > seq and mine(m) for m in s.msgs) and not s.closed and time.time() < end:
+                s.cond.wait(max(0.05, end - time.time()))
+            out = [m for m in s.msgs if m['seq'] > seq and mine(m)]
             if seq == 0 and out:                           # joining: the newest state (and a pending decision) is enough
                 last = [m for m in out if m['type'] in ('state', 'over')][-1:]
                 dec = [m for m in out if m['type'] == 'decision' and s.pending is not None and m['decision']['id'] == s.pending['id']]
                 out = sorted(last + dec, key=lambda m: m['seq'])
-            return out
+            return [{k: v for k, v in m.items() if k != 'to'} for m in out]
 
 
 class Registry:
@@ -163,7 +230,10 @@ class Registry:
 
     def add(s, m):
         with s.lock:
-            for old in [x for x in s.matches.values() if x.closed or time.time() - x.started > 6 * 3600]: s.matches.pop(old.id, None)
+            now = time.time()
+            for old in [x for x in s.matches.values() if x.closed or now - x.started > 6 * 3600
+                        or (getattr(x, 'closed_at', None) and now - x.closed_at > 600)]:    # finished online matches stay 10 min
+                s.matches.pop(old.id, None); old.close()
             s.matches[m.id] = m
         return m.start()
 

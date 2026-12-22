@@ -41,6 +41,7 @@ jobs:
         run: |
           python server/tests/test_seat.py 20
           python server/tests/test_server.py
+          python server/tests/test_online.py
 
       # The match server ships inside the installer as its own program (no Python needed on the player's PC).
       - name: Build the match server
@@ -59,6 +60,7 @@ jobs:
         working-directory: app
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          IGNARIS_ONLINE_URL: ${{ vars.IGNARIS_ONLINE_URL }}    # the online server players connect to by default (repository variable)
         run: |
           npm ci
           npm run dist:win

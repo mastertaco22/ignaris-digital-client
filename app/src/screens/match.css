@@ -195,3 +195,10 @@
 .match-screen .controls .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .match-screen .menu-btn { font-size: 12px; }
 .match-screen .left-tools { display: flex; gap: 8px; justify-content: center; }
+.match-screen .timer { margin-left: auto; font-family: var(--display); font-style: italic; font-size: 20px; color: var(--sparr); min-width: 42px; text-align: right; }
+.match-screen .timer.low { color: #ff5d74; animation: pulse 1s ease-in-out infinite; }
+.match-screen .panel-head { display: flex; align-items: center; }
+.match-screen .choice .tools .timer { margin: 0 12px 0 auto; }
+.match-screen .rating-change { font-family: var(--label); letter-spacing: .08em; text-transform: uppercase; font-size: 18px; }
+.match-screen .rating-change b { margin-left: 6px; font-size: 22px; }
+.match-screen .rating-change.up b { color: var(--symbiote); } .match-screen .rating-change.down b { color: #ff8090; }

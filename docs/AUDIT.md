@@ -153,9 +153,14 @@ Phases 3 to 6 are built as a first playable desktop app (`app/`), installed on W
    electron-builder makes the NSIS installer. CI runs the engine's 65 rule checks, the seat and server tests, and the server
    tests again against the packaged server before it builds the installer.
 
+6. **Online play (Phase 7)**: `Match(mode='online')` seats two people, and each player's message stream carries only their
+   own seat's view and decisions. Guest profiles, ranked matchmaking (Elo), private rooms with invite codes, a lobby with
+   history and a leaderboard, 90-second decisions with a safe default and forfeit after three timeouts, concession,
+   reconnection. The online server is the same program in online-only mode, packaged as a container image (`Dockerfile`).
+   See `docs/ONLINE.md`.
+
 Next:
 
-- **Phase 7, online play**: accounts and profiles, a hosted match server (the same `match.py` behind a public address),
-  private rooms with invite codes, and matchmaking.
+- **Online, step 2**: host the online server, then sign-in so a profile can move between PCs, a friends list, spectating.
 - **Polish (Phase 8)**: card images rendered by Card Studio in place of the website stand-ins, more animation (attacks,
   shatters, Symbiote mutation), sound, and code signing for the installer.
