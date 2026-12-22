@@ -1,7 +1,7 @@
 // The battlefield: one match, drawn from what the server sends for your seat. Every move you make is one of the options the
 // engine offered (clicked on the board or in the options list); the server checks it again.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, gameServer, card as lookup, icon, cap, ENTITY, type Decision, type Msg, type Option, type VEnt, type View, type CardDef, type VLife } from '../api';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
+import { api, gameServer, card as lookup, icon, cap, ENTITY, type Action, type Decision, type Msg, type Option, type VEnt, type View, type CardDef, type VLife } from '../api';
 import { CardBack, CardFace } from '../ui/Card';
 import type { Screen } from '../App';
 import type { MatchConfig } from './MatchSetup';
@@ -21,6 +21,28 @@ const REASON: Record<string, string> = {
 const sameSet = (a: number[], b: number[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 type Inspect = { def: CardDef; ent?: VEnt } | null;
+
+// Pacing: each change of the table stays on screen at least this long (ms), so a move and what it causes can be followed.
+const GAP: Record<string, number> = { slow: 1300, normal: 850, fast: 380, instant: 0 };
+const FX_MS = 1050;                                   // deaths, shattered Life Cards and damage numbers play this long
+type Dying = { k: number; seat: number; slot: number; ent: VEnt; slain: boolean };
+type Shatter = { k: number; seat: number; index: number };
+type Float = { k: number; delta: number };
+
+/** What changed between two tables: Entities that left (slain: they went to a Graveyard), HP changes, Life Cards lost. */
+function diff(a: View, b: View, k: number) {
+  const dying: Dying[] = [], shat: Shatter[] = [], floats: Record<number, Float> = {};
+  const after = new Map<number, VEnt>(); b.players.forEach((p) => p.field.forEach((e) => e.uid != null && after.set(e.uid, e)));
+  const inGy = new Set<number>(); b.players.forEach((p) => p.graveyard.forEach((g) => inGy.add(g.uid)));
+  a.players.forEach((p, seat) => p.field.forEach((e, slot) => {
+    if (e.uid == null) return;
+    const n = after.get(e.uid);
+    if (!n) dying.push({ k, seat, slot, ent: e, slain: inGy.has(e.uid) });
+    else if (n.hp !== e.hp) floats[e.uid] = { k, delta: n.hp - e.hp };
+  }));
+  a.players.forEach((p, seat) => { for (let i = b.players[seat].life.length; i < p.life.length; i++) shat.push({ k, seat, index: i }); });
+  return { dying, shat, floats };
+}
 
 export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Screen) => void }) {
   const watch = config.mode === 'watch';
@@ -45,6 +67,14 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const [hideChoice, setHideChoice] = useState(false);
   const [banner, setBanner] = useState(false);
   const prevUids = useRef<Set<number>>(new Set());
+  const [dying, setDying] = useState<Dying[]>([]);
+  const [shattered, setShattered] = useState<Shatter[]>([]);
+  const [floats, setFloats] = useState<Record<number, Float>>({});
+  const [acting, setActing] = useState<Action | null>(null);
+  const [drag, setDrag] = useState<{ k: number; x: number; y: number; over: string | null } | null>(null);
+  const dragStart = useRef<{ k: number; x: number; y: number; moved: boolean } | null>(null);
+  const queue = useRef<Msg[]>([]); const busy = useRef(false); const shown = useRef<View | null>(null);
+  const speedRef = useRef(config.speed || 'normal'); const fxK = useRef(0);
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const lastTurn = useRef(0);
   const logRef = useRef<HTMLDivElement>(null);
@@ -54,12 +84,43 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     let stop = () => {}; let alive = true;
     const listen = (id: string) => {
       setId(id);
+      // Messages are played one after another: each new table stays up long enough to see the move and what it caused.
+      const show = (v: View) => {
+        const prev = shown.current; shown.current = v; setView(v);
+        if (!prev || speedRef.current === 'instant') return 0;
+        const k = ++fxK.current, d = diff(prev, v, k);
+        if (d.dying.length) setDying((x) => [...x, ...d.dying]);
+        if (d.shat.length) setShattered((x) => [...x, ...d.shat]);
+        if (Object.keys(d.floats).length) setFloats((x) => ({ ...x, ...d.floats }));
+        const any = d.dying.length + d.shat.length + Object.keys(d.floats).length;
+        if (any) setTimeout(() => { setDying((x) => x.filter((y) => y.k !== k)); setShattered((x) => x.filter((y) => y.k !== k));
+          setFloats((x) => Object.fromEntries(Object.entries(x).filter(([, f]) => f.k !== k))); }, FX_MS);
+        return any ? FX_MS * (d.dying.length || d.shat.length ? 0.95 : 0.7) : 0;
+      };
+      const play = (m: Msg) => {
+        if (m.type === 'state') {
+          const fx = show(m.view);
+          if (m.action) { setToast({ ...m.action, k: m.seq }); setPhase(PHASE_OF[m.action.what] ?? 2); setActing(m.action); }
+          return speedRef.current === 'instant' ? 0 : Math.max(GAP[speedRef.current] ?? 850, fx);
+        }
+        setActing(null);
+        if (m.type === 'decision') { show(m.decision.view); setDecision(m.decision); setDecAt(Date.now()); setHideChoice(false); setPhase(PHASE_OF[m.decision.what] ?? 2); }
+        else if (m.type === 'over') { show(m.view); setOver({ winner: m.winner, reason: m.reason, ratings: m.ratings }); setDecision(null); setTimeout(() => setBanner(true), FX_MS + 400); }
+        return 0;
+      };
+      const pump = async () => {
+        if (busy.current) return; busy.current = true;
+        while (queue.current.length && alive) {
+          const wait = play(queue.current.shift()!);
+          if (wait) await new Promise((r) => setTimeout(r, wait));
+        }
+        busy.current = false;
+      };
       stop = api.follow(id, (m: Msg) => {
-        if (m.type === 'state') { setView(m.view); if (m.action) { setToast({ ...m.action, k: m.seq }); setPhase(PHASE_OF[m.action.what] ?? 2); } }
-        else if (m.type === 'decision') { setView(m.decision.view); setDecision(m.decision); setDecAt(Date.now()); setHideChoice(false); setPhase(PHASE_OF[m.decision.what] ?? 2); }
-        else if (m.type === 'over') { setView(m.view); setOver({ winner: m.winner, reason: m.reason, ratings: m.ratings }); setDecision(null); setTimeout(() => setBanner(true), 900); stop(); }
-        else if (m.type === 'control') { setPaused(m.paused); setSpeed(m.speed); }
-        else if (m.type === 'error') setError(m.message);
+        if (m.type === 'control') { setPaused(m.paused); setSpeed(m.speed); speedRef.current = m.speed; return; }
+        if (m.type === 'error') { setError(m.message); return; }
+        if (m.type === 'over') stop();
+        queue.current.push(m); pump();
       }, remote, setDropped);
     };
     if (net) listen(net.id);
@@ -129,6 +190,39 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     if (other.length === 1 && !muts.length) return answer(other[0]);
     setMenu({ title: P.hand?.[k]?.name || 'Card', opts: os });
   };
+  // Drag a card from your hand: onto your Field to summon it (or cast a Rune), onto one of your Entities to mutate it,
+  // onto your Charge Zone to charge it. Only options the engine offered are possible; a click still works as before.
+  const dropOpts = (k: number, where: string): Option[] => {
+    const os = handOpts(k);
+    if (where === 'charge') return os.filter((o) => o.kind === 'charge');
+    if (where.startsWith('ent:')) { const m = os.filter((o) => o.kind === 'mutate' && o.slot === +where.slice(4)); if (m.length) return m; }
+    return os.filter((o) => o.kind === 'summon' || o.kind === 'rune');
+  };
+  const dropAt = (x: number, y: number) => {
+    const el = document.elementFromPoint(x, y)?.closest('[data-drop]') as HTMLElement | null;
+    return el?.dataset.drop ?? null;
+  };
+  const startDrag = (k: number, ev: RPointerEvent) => {
+    if (ev.button !== 0 || !handOpts(k).length) return;
+    dragStart.current = { k, x: ev.clientX, y: ev.clientY, moved: false };
+    const move = (e: PointerEvent) => {
+      const d = dragStart.current; if (!d) return;
+      if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      d.moved = true; setDrag({ k: d.k, x: e.clientX, y: e.clientY, over: dropAt(e.clientX, e.clientY) });
+    };
+    const up = (e: PointerEvent) => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      const d = dragStart.current; setDrag(null);
+      if (!d?.moved) { dragStart.current = null; return; }                    // a plain click: onClick handles it
+      setTimeout(() => { dragStart.current = null; }, 0);                     // swallow the click that follows the drop
+      const where = dropAt(e.clientX, e.clientY); if (!where) return;
+      const os = dropOpts(d.k, where);
+      if (os.length === 1) answer(os[0]); else if (os.length > 1) setMenu({ title: P.hand?.[d.k]?.name || 'Card', opts: os });
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+  const dropCls = (where: string) => (drag ? (dropOpts(drag.k, where).length ? (drag.over === where ? 'drop-ok drop-over' : 'drop-ok') : '') : '');
+
   const clickOwnEnt = (e: VEnt) => {
     if (handSel != null) { const m = mutateOpts.find((o) => o.slot === e.slot); if (m) return answer(m); }
     if (attackers.length) { const t = targetOpt(['own', e.slot]); if (t && !attackers.includes(e.slot)) return answer(t); }
@@ -151,10 +245,16 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       mine && board?.what === 'strike' && canAttackWith.has(e.slot) && 'ready', mine && attackers.includes(e.slot) && 'chosen',
       mine && handSel != null && mutateOpts.some((o) => o.slot === e.slot) && 'mutable',
       mine && !attackers.length && handSel == null && abilityOpts(e.slot).length > 0 && 'has-ability',
-      seat !== me && !!targetOpt(['ent', e.slot]) && 'can-target', mine && attackers.length > 0 && !!targetOpt(['own', e.slot]) && 'can-target'].filter(Boolean).join(' ');
+      seat !== me && !!targetOpt(['ent', e.slot]) && 'can-target', mine && attackers.length > 0 && !!targetOpt(['own', e.slot]) && 'can-target',
+      acting && acting.seat === seat && (acting.attackers?.includes(e.slot) || (acting.slot === e.slot && acting.kind !== 'summon')) && 'acting',
+      acting && acting.target && ((acting.target[0] === 'ent' && seat === 1 - acting.seat) || (acting.target[0] === 'own' && seat === acting.seat)) && acting.target[1] === e.slot && 'targeted',
+    ].filter(Boolean).join(' ');
+    const fl = e.uid != null ? floats[e.uid] : undefined;
+    const dz = mine && drag ? dropCls('ent:' + e.slot) : '';
     const ud = (v: number, b: number) => (v > b ? 'up' : v < b ? 'down' : '');
     return (
-      <div className={cls} onMouseEnter={() => show(e.rulesName, e)} onClick={() => (mine ? clickOwnEnt(e) : clickOppEnt(e))}>
+      <div className={`${cls} ${dz.includes('drop-over') && drag && dropOpts(drag.k, 'ent:' + e.slot).some((o) => o.kind === 'mutate') ? 'drop-over' : ''}`}
+        data-drop={mine ? 'ent:' + e.slot : undefined} onMouseEnter={() => show(e.rulesName, e)} onClick={() => (mine ? clickOwnEnt(e) : clickOppEnt(e))}>
         {e.symbiotes.length > 0 && <div className="syms">{e.symbiotes.map((y, k) =>
           <CardFace key={y.uid} name={y.rulesName} style={{ ['--r' as string]: `${(k - (e.symbiotes.length - 1) / 2) * 14}deg` }} onMouseEnter={(ev) => { ev.stopPropagation(); show(y.rulesName); }} />)}</div>}
         <CardFace name={e.token && !lookup(e.rulesName) ? undefined : e.rulesName} />
@@ -164,6 +264,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         <div className="marks">{e.mount && <span className="tag info">+{e.mount.name}</span>}{e.paralysed && <span className="tag info">Paralysed</span>}
           {e.blinded && <span className="tag info">Blind</span>}{e.protected && <span className="tag info">Forcefield</span>}{e.negated && <span className="tag ex">Negated</span>}
           {e.seals > 0 && <span className="tag info">{e.seals} seal{e.seals > 1 ? 's' : ''}</span>}</div>
+        {fl && <span key={fl.k} className={`float ${fl.delta > 0 ? 'up' : 'down'}`}>{fl.delta > 0 ? '+' : ''}{fl.delta}</span>}
       </div>
     );
   };
@@ -175,12 +276,13 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     const S = view.players[seat], top = seat !== me;
     return (
       <div className={`tbl ${top ? 'top' : 'bottom'}`}>
-        <div className={`zone field ${top ? 'theirs' : 'mine'}`}><span className="in-l">Field</span>
+        <div className={`zone field ${top ? 'theirs' : 'mine'} ${!top && !watch ? dropCls('field') : ''}`} data-drop={!top && !watch ? 'field' : undefined}><span className="in-l">Field</span>
           <div className="runes">{S.runes.map((r) => <CardFace key={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
-          {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k} style={{ gridColumn: k + 4 }}><span className="n">{k + 1}</span>{e && entity(e, seat)}</div>; })}
+          {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k} style={{ gridColumn: k + 4 }}><span className="n">{k + 1}</span>{e && entity(e, seat)}
+            {dying.filter((d) => d.seat === seat && d.slot === k).map((d) => <div key={d.k + ':' + d.ent.uid} className={`fx-dying ${d.slain ? 'slain' : 'left'}`}><CardFace name={d.ent.rulesName} />{d.slain && <span className="rip">Slain</span>}</div>)}</div>; })}
           {S.field.slice(4).map((e, i) => <div className="slot" key={'x' + e.slot} style={{ gridColumn: 9 + (i % 2) }}>{entity(e, seat)}</div>)}
         </div>
-        <div className="zone charge"><span className="in-l">Charge Zone</span>
+        <div className={`zone charge ${!top && !watch ? dropCls('charge') : ''}`} data-drop={!top && !watch ? 'charge' : undefined}><span className="in-l">Charge Zone</span>
           <div className="sparrs" onMouseEnter={() => show('Sparr')}>
             {Array.from({ length: Math.min(S.sparr.charged, 14) }, (_, k) => <CardFace key={k} name="Sparr" className={k >= S.sparr.charged - S.sparr.exerted ? 'ex' : ''} style={{ ['--k' as string]: k }} />)}
           </div>
@@ -190,10 +292,13 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         <div className="lifeband" />
         {[0, 1, 2, 3].map((k) => {
           const l = S.life[k];
-          if (!l) return <div className="zone lslot" key={k} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className="lifecard gone" /></div>;
+          const sh = shattered.find((x) => x.seat === seat && x.index === k);
+          const aimed = acting?.target?.[0] === 'life' && seat === 1 - acting.seat && (acting.target[1] === k || (acting.target[1] === 'down' && l && !l.up));
+          if (!l) return <div className="zone lslot" key={k} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className="lifecard gone" />
+            {sh && <div key={sh.k} className="shatter"><i /><i /></div>}</div>;
           const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
           return (
-            <div key={k} className="zone lslot" style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''}`} onClick={() => top && clickOppLife(l)}
+            <div key={k} className="zone lslot" style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''} ${aimed ? 'targeted' : ''}`} onClick={() => top && clickOppLife(l)}
               onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
               {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
               {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
@@ -224,8 +329,10 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           const style = { ['--rot' as string]: `${(bottom ? 1 : -1) * off * 4.5}deg`, ['--dy' as string]: `${off * off * (bottom ? 3 : -3)}px` };
           if (!open) return <CardBack key={k} style={style} />;
           const c = S.hand![k]; const playable = bottom && !watch && handOpts(k).length > 0;
-          return <CardFace key={c.uid} name={c.rulesName} small={!bottom} style={style} className={`${playable ? 'playable' : ''} ${handSel === k ? 'selected' : ''}`}
-            onMouseEnter={() => show(c.rulesName)} onClick={() => bottom && !watch && clickHand(k)} />;
+          return <CardFace key={c.uid} name={c.rulesName} small={!bottom} style={style}
+            className={`${playable ? 'playable' : ''} ${handSel === k ? 'selected' : ''} ${drag?.k === k && bottom ? 'lifted' : ''}`}
+            onMouseEnter={() => show(c.rulesName)} onPointerDown={(ev) => bottom && !watch && startDrag(k, ev)}
+            onClick={() => bottom && !watch && !dragStart.current && clickHand(k)} />;
         })}
       </div>
     );
@@ -276,6 +383,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         <div />
         {hand(1 - me)}
         {hand(me)}
+        {drag && P.hand?.[drag.k] && <div className="drag-card" style={{ left: drag.x, top: drag.y }}><CardFace name={P.hand[drag.k].rulesName} /></div>}
         {toast && !over && <div key={toast.k} className="toast" style={{ ['--c' as string]: toast.seat === me && !watch ? 'var(--sparr)' : '#ff9aa5' }}><b>{names[toast.seat]}</b>{toast.label}</div>}
         {decision && !board && <ChoiceDialog d={decision} hidden={hideChoice} setHidden={setHideChoice} answer={answer} names={names} me={me} onInspect={show} left={left} />}
         {menu && <div className="panel choice">

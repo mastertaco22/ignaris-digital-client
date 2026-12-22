@@ -1,9 +1,9 @@
-import type { CSSProperties, MouseEventHandler } from 'react';
+import type { CSSProperties, MouseEventHandler, PointerEventHandler } from 'react';
 import { card as lookup, img, icon, type CardDef } from '../api';
 
 interface FaceProps {
   name?: string; def?: CardDef; small?: boolean; className?: string; style?: CSSProperties; title?: string;
-  onClick?: MouseEventHandler; onMouseEnter?: MouseEventHandler; onContextMenu?: MouseEventHandler;
+  onClick?: MouseEventHandler; onMouseEnter?: MouseEventHandler; onContextMenu?: MouseEventHandler; onPointerDown?: PointerEventHandler;
 }
 
 /** A card face: the card image from Card Studio (or its stand-in), or, for a card without an image yet, a frame drawn from its data. */

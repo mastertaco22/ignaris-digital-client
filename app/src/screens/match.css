@@ -1,6 +1,6 @@
 .match-screen { position: fixed; inset: 0; display: grid; grid-template-columns: clamp(250px, 18.5vw, 330px) 1fr clamp(260px, 19vw, 330px); height: 100vh; background: #000; }
 .match-screen { --fh: min(16vh, 8.8vw); --bh: min(10.6vh, 5.9vw); --hh: min(23vh, 13vw); --bk: calc(var(--bh) * 2 + .9vh); }
-.match-screen .board { position: relative; overflow: hidden; display: grid; grid-template-rows: 3vh var(--bk) var(--fh) 5vh var(--fh) var(--bk) 1fr; row-gap: .7vh; padding: 0 2vw; isolation: isolate; }
+.match-screen .board { position: relative; overflow: clip; display: grid; grid-template-rows: 3vh var(--bk) var(--fh) 5vh var(--fh) var(--bk) 1fr; row-gap: .7vh; padding: 0 2vw; isolation: isolate; }
 .match-screen .mat { position: absolute; left: 0; right: 0; z-index: -2; background-size: cover; filter: saturate(1.15); }
 .match-screen .mat.opp { top: 0; height: 50%; background-image: linear-gradient(180deg, rgba(0,0,0,.92), rgba(0,0,0,.66)), url('/assets/brand/art/prologue-4.webp'); background-position: center 60%; }
 .match-screen .mat.me { bottom: 0; height: 50%; background-image: linear-gradient(0deg, rgba(0,0,0,.9), rgba(0,0,0,.55)), url('/assets/brand/art/prologue-2.webp'); background-position: center 42%; }
@@ -248,3 +248,47 @@
 .match-screen .tbl.bottom .lifeband { grid-row: 2; } .match-screen .tbl.top .lifeband { grid-row: 1; }
 .match-screen .tbl .lslot { border-color: rgba(190,240,255,.75); box-shadow: 0 0 12px rgba(143,227,255,.28), inset 0 0 12px rgba(143,227,255,.1); }
 .match-screen .tbl .lslot .in-l { color: rgba(190,240,255,.85); }
+
+/* ---------- following the action: the acting card, its target, damage, deaths and shattered Life Cards ---------- */
+.match-screen .ent.acting { z-index: 6; }
+.match-screen .ent.acting > .card { transform: translateY(-7%) scale(1.06); box-shadow: 0 0 0 1.5px #000, 0 0 0 4px var(--golden), 0 0 34px rgba(255,207,58,.85) !important; }
+.match-screen .ent.exerted.acting > .card { transform: rotate(90deg) scale(.78); }
+.match-screen .ent.targeted > .card, .match-screen .lifecard.targeted { animation: aimed .5s ease-in-out infinite alternate; }
+@keyframes aimed { from { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px rgba(255,61,94,.7), 0 0 14px rgba(255,61,94,.5); }
+  to { box-shadow: 0 0 0 1.5px #000, 0 0 0 5px var(--shatter), 0 0 38px rgba(255,61,94,.95); } }
+.match-screen .float { position: absolute; left: 50%; top: 30%; z-index: 9; translate: -50% 0; pointer-events: none; font-family: var(--display);
+  font-style: italic; font-size: clamp(22px, 2.2vw, 34px); line-height: 1; -webkit-text-stroke: 1.5px #000; paint-order: stroke fill;
+  text-shadow: 0 3px 0 #000, 0 0 18px currentColor; animation: float-up 1.05s ease-out forwards; }
+.match-screen .float.down { color: #ff4d64; } .match-screen .float.up { color: #6dff8a; }
+@keyframes float-up { 0% { opacity: 0; transform: translateY(20%) scale(.6); } 15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  70% { opacity: 1; transform: translateY(-55%) scale(1); } 100% { opacity: 0; transform: translateY(-90%) scale(.95); } }
+.match-screen .fx-dying { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: grid; place-items: center; }
+.match-screen .fx-dying .card { height: 100%; }
+.match-screen .fx-dying.slain .card { animation: slain 1.05s ease-in forwards; }
+.match-screen .fx-dying.left .card { animation: leave .8s ease-in forwards; }
+@keyframes slain {
+  0% { transform: none; filter: none; }
+  12% { transform: translateX(-5%) rotate(-3deg); filter: brightness(1.9) saturate(2) hue-rotate(-20deg); box-shadow: 0 0 0 4px var(--shatter), 0 0 40px rgba(255,61,94,.95); }
+  24% { transform: translateX(5%) rotate(3deg); }
+  36% { transform: translateX(-3%) rotate(-1deg); filter: brightness(1.2) grayscale(.4); }
+  60% { transform: scale(.96); filter: grayscale(1) brightness(.6); opacity: 1; }
+  100% { transform: scale(.82) translateY(12%); filter: grayscale(1) brightness(.3) blur(3px); opacity: 0; } }
+@keyframes leave { to { transform: translateY(-30%) scale(.9); opacity: 0; } }
+.match-screen .fx-dying .rip { position: absolute; z-index: 2; font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: clamp(16px, 1.5vw, 24px);
+  color: #fff; background: var(--shatter); padding: 2px 12px; border-radius: 6px; box-shadow: 0 0 0 2px #000, 0 0 22px rgba(255,61,94,.8);
+  transform: rotate(-8deg); animation: rip 1.05s ease-out forwards; }
+@keyframes rip { 0% { opacity: 0; transform: rotate(-8deg) scale(1.8); } 15% { opacity: 1; transform: rotate(-8deg) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+.match-screen .shatter { position: absolute; inset: 4px; z-index: 6; pointer-events: none; }
+.match-screen .shatter i { position: absolute; inset: 0; border-radius: 6px; background: url('/assets/brand/card-back.webp') center / contain no-repeat; }
+.match-screen .shatter i:first-child { clip-path: polygon(0 0, 62% 0, 38% 48%, 55% 100%, 0 100%); animation: shard-l 1.05s ease-in forwards; }
+.match-screen .shatter i:last-child { clip-path: polygon(62% 0, 100% 0, 100% 100%, 55% 100%, 38% 48%); animation: shard-r 1.05s ease-in forwards; }
+@keyframes shard-l { 0%, 18% { transform: none; filter: brightness(2) drop-shadow(0 0 12px var(--shatter)); } 100% { transform: translate(-30%, 25%) rotate(-24deg); opacity: 0; } }
+@keyframes shard-r { 0%, 18% { transform: none; filter: brightness(2) drop-shadow(0 0 12px var(--shatter)); } 100% { transform: translate(30%, 30%) rotate(20deg); opacity: 0; } }
+
+/* ---------- dragging a card from your hand ---------- */
+.match-screen .drag-card { position: fixed; z-index: 100; pointer-events: none; translate: -50% -50%; rotate: -4deg; }
+.match-screen .drag-card .card { height: calc(var(--hh) * 1.02); box-shadow: 0 0 0 1.5px #000, 0 0 0 3px var(--sparr), 0 18px 40px rgba(0,0,0,.7), var(--sparr-glow); }
+.match-screen .hand .card.lifted { opacity: .25; }
+.match-screen .zone.drop-ok { border-color: var(--sparr) !important; box-shadow: inset 0 0 26px rgba(78,201,255,.22), 0 0 16px rgba(78,201,255,.35); }
+.match-screen .zone.drop-over { border-color: var(--golden) !important; box-shadow: inset 0 0 40px rgba(255,207,58,.28), 0 0 26px rgba(255,207,58,.6); }
+.match-screen .ent.drop-over > .card { box-shadow: 0 0 0 1.5px #000, 0 0 0 4px var(--golden), 0 0 30px rgba(255,207,58,.8) !important; }

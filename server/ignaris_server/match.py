@@ -30,6 +30,14 @@ class Forfeit(Exception):
     """Raised inside the game thread when a player concedes or leaves an online match."""
 
 
+def action(p, label, what, info=None):
+    """What the client shows for a move: who made it, in words, and the cards involved (for highlighting)."""
+    a = dict(seat=p, label=label, what=what)
+    for k in ('kind', 'attackers', 'target', 'slot', 'uid'):
+        if info and info.get(k) is not None: a[k] = info[k]
+    return a
+
+
 class Paced:
     """Wraps a playtester bot: it decides exactly as it would on its own, and the match shows each choice before it happens."""
 
@@ -42,7 +50,7 @@ class Paced:
 
     def _show(s, g, p, choice, what):
         if choice is None or (isinstance(choice, tuple) and choice and choice[0] == 'end'): return
-        s.match.after_bot(g, p, describe(g, p, choice)['label'], what)
+        d = describe(g, p, choice); s.match.after_bot(g, p, d['label'], what, d)
 
     def mulligan(s, g, p): return s.bot.mulligan(g, p)
     def discard(s, g, p): return s.bot.discard(g, p)
@@ -129,10 +137,11 @@ class Match:
         for to in s._audience():
             if only is None or to == only: s._publish('state', to=to, view=s._view(g, to), action=action)
 
-    def after_bot(s, g, p, label, what):
-        """A bot chose something: show the table and the choice, then wait so it can be seen (and honour pause)."""
+    def after_bot(s, g, p, label, what, info=None):
+        """A bot chose something: show the table and the choice, then wait so it can be seen (and honour pause).
+        info (the chosen option, described) tells the client which cards act: attackers, target, slot."""
         if s.closed: raise Abort()
-        s._state(g, action=dict(seat=p, label=label, what=what))
+        s._state(g, action=action(p, label, what, info))
         delay = SPEEDS.get(s.speed, 0.9) * (1.0 if s.mode == 'watch' else 0.8)
         end = time.time() + delay
         while True:
@@ -169,7 +178,7 @@ class Match:
             i = s.answers.pop(p)
         if online and dec['what'] in ('main', 'strike', 'respond', 'counter'):   # public plays: show the other player what happened
             o = dec['options'][i]
-            if o.get('kind') not in ('end', 'pass'): s._state(s.g, action=dict(seat=p, label=o['label'], what=dec['what']), only=1 - p)
+            if o.get('kind') not in ('end', 'pass'): s._state(s.g, action=action(p, o['label'], dec['what'], o), only=1 - p)
         return i
 
     @staticmethod
