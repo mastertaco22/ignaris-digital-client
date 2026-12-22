@@ -1,9 +1,9 @@
 .match-screen { position: fixed; inset: 0; display: grid; grid-template-columns: clamp(250px, 18.5vw, 330px) 1fr clamp(260px, 19vw, 330px); height: 100vh; background: #000; }
-.match-screen { --fh: min(20.5vh, 11.2vw); --bh: min(12.5vh, 7vw); --hh: min(23vh, 13vw); }
-.match-screen .board { position: relative; overflow: hidden; display: grid; grid-template-rows: 6.5vh var(--bh) var(--fh) 7vh var(--fh) var(--bh) 1fr; row-gap: 1.2vh; padding: 0 2vw; isolation: isolate; }
+.match-screen { --fh: min(16vh, 8.8vw); --bh: min(10.6vh, 5.9vw); --hh: min(23vh, 13vw); --bk: calc(var(--bh) * 2 + .9vh); }
+.match-screen .board { position: relative; overflow: hidden; display: grid; grid-template-rows: 3vh var(--bk) var(--fh) 5vh var(--fh) var(--bk) 1fr; row-gap: .7vh; padding: 0 2vw; isolation: isolate; }
 .match-screen .mat { position: absolute; left: 0; right: 0; z-index: -2; background-size: cover; filter: saturate(1.15); }
-.match-screen .mat.opp { top: 0; height: 50%; background-image: linear-gradient(180deg, rgba(0,0,0,.92), rgba(0,0,0,.66)), url('/assets/brand/prologue-illus-4.webp'); background-position: center 60%; }
-.match-screen .mat.me { bottom: 0; height: 50%; background-image: linear-gradient(0deg, rgba(0,0,0,.9), rgba(0,0,0,.55)), url('/assets/brand/hero-key-art.webp'); background-position: center 42%; }
+.match-screen .mat.opp { top: 0; height: 50%; background-image: linear-gradient(180deg, rgba(0,0,0,.92), rgba(0,0,0,.66)), url('/assets/brand/art/prologue-4.webp'); background-position: center 60%; }
+.match-screen .mat.me { bottom: 0; height: 50%; background-image: linear-gradient(0deg, rgba(0,0,0,.9), rgba(0,0,0,.55)), url('/assets/brand/art/prologue-2.webp'); background-position: center 42%; }
 .match-screen .mat.me::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, rgba(143,227,255,.14), transparent 60%); }
 .match-screen .divider { position: relative; margin: 0 -2vw; z-index: 1; display: flex; align-items: center; justify-content: center;
     background: linear-gradient(180deg, transparent, rgba(0,0,0,.85) 30%, rgba(0,0,0,.85) 70%, transparent); }
@@ -83,8 +83,8 @@
 .match-screen .stack.gy .card { filter: grayscale(.85) brightness(.7); }
 .match-screen .pile .zl { font-size: 9px; }
 .match-screen .hand { position: absolute; left: 50%; translate: -50% 0; display: flex; justify-content: center; z-index: 20; pointer-events: none; }
-.match-screen .hand.me { bottom: calc(var(--hh) * -.42); }
-.match-screen .hand.opp { top: calc(var(--hh) * -.36); }
+.match-screen .hand.me { bottom: calc(var(--hh) * -.47); }
+.match-screen .hand.opp { top: calc(var(--hh) * -.6); }
 .match-screen .hand .card { height: var(--hh); margin: 0 calc(var(--hh) * -.1); transform-origin: 50% 160%; transform: rotate(var(--rot)) translateY(var(--dy)); transition: transform .3s var(--ease-pop), box-shadow .3s; pointer-events: auto; cursor: pointer; }
 .match-screen .hand.opp .card { height: calc(var(--hh) * .72); transform-origin: 50% -60%; cursor: default; }
 .match-screen .hand.me .card:hover { transform: rotate(0deg) translateY(-44%) scale(1.22); z-index: 30; box-shadow: 0 0 0 2px #000, 0 0 30px rgba(143,227,255,.6); }
@@ -202,3 +202,30 @@
 .match-screen .rating-change { font-family: var(--label); letter-spacing: .08em; text-transform: uppercase; font-size: 18px; }
 .match-screen .rating-change b { margin-left: 6px; font-size: 22px; }
 .match-screen .rating-change.up b { color: var(--symbiote); } .match-screen .rating-change.down b { color: #ff8090; }
+
+/* ---------- the official table layout: life cards + deck on one row, charge zone + graveyard on the next ---------- */
+.match-screen .backs { justify-self: center; height: 100%; display: grid; gap: .9vh .8vw;
+  grid-template-columns: auto auto; grid-template-rows: var(--bh) var(--bh); }
+.match-screen .backs.bottom { grid-template-areas: 'life deck' 'charge gy'; }
+.match-screen .backs.top { grid-template-areas: 'charge gy' 'life deck'; }
+.match-screen .backs .life { grid-area: life; justify-content: flex-end; gap: .45vw; padding: 0 .9vw; }
+.match-screen .backs .charge { grid-area: charge; min-width: 0; justify-content: space-between; }
+.match-screen .backs .deckspot { grid-area: deck; display: flex; align-items: center; gap: .5vw; }
+.match-screen .backs .gyzone { grid-area: gy; display: grid; place-items: center; padding: 0 .6vw; }
+.match-screen .backs .pl { font-family: var(--label); text-transform: uppercase; letter-spacing: .14em; font-size: 9px; color: rgba(255,255,255,.75); }
+.match-screen .backs .stack { height: calc(var(--bh) - .9vh); }
+.match-screen .backs .lifecard { height: calc(var(--bh) - .9vh); }
+.match-screen .backs .sparrs { height: calc(var(--bh) - 1.8vh); width: calc(var(--bh) * 1.6); }
+.match-screen .backs .level .hex { --size: clamp(30px, 2.5vw, 42px); }
+.match-screen .backs .stack .count .hex { --size: 22px; }
+/* zone names where the rulebook's table diagram puts them */
+.match-screen .backs .side-l { position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; text-align: right; line-height: 1.25;
+  font-family: var(--label); text-transform: uppercase; letter-spacing: .14em; font-size: 10px; color: rgba(255,255,255,.75); }
+.match-screen .backs .in-l { position: absolute; right: 9px; font-family: var(--label); text-transform: uppercase; letter-spacing: .14em; font-size: 9.5px; color: rgba(255,255,255,.7); }
+.match-screen .backs.bottom .in-l { bottom: 6px; } .match-screen .backs.top .in-l { top: 6px; }
+.match-screen .backs .gyzone .in-l { right: 50%; translate: 50% 0; font-size: 8.5px; }
+.match-screen .backs .gyzone { padding: 0 1vw; }
+.match-screen .backs .gyzone .stack { height: calc(var(--bh) - 3.6vh); }
+.match-screen .backs.bottom .gyzone .stack { margin-bottom: 2.3vh; } .match-screen .backs.top .gyzone .stack { margin-top: 2.3vh; }
+.match-screen .backs .charge { gap: 1.2vw; padding-right: 7vw; }
+.match-screen .backs .life { justify-self: end; width: max-content; }

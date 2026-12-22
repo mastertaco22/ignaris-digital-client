@@ -8,13 +8,15 @@
    "slug": "fierce-mutations",
    "name": "Fierce Mutations",
    "label": "Set 1",
-   "logo": "brand/ignaris-fiercemutations-logo.webp"
+   "logo": "brand/logos/fierce-mutations.webp",
+   "logoPlain": "brand/logos/fierce-mutations-plain.webp"
   },
   {
    "slug": "echospawn",
    "name": "EchoSpawn",
    "label": "Set 1 Expansion",
-   "logo": "brand/ignaris-echospawn-logo.webp"
+   "logo": "brand/logos/echospawn.webp",
+   "logoPlain": "brand/logos/echospawn-plain.webp"
   }
  ],
  "cards": [

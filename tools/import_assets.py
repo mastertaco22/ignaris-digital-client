@@ -119,10 +119,15 @@ def main():
     catalog.sort(key=lambda c: (set_order.index(c['setName']) if c['setName'] in set_order else 99, str(c['number'] or '999').zfill(3)))
 
     site_sets = {s['name'].lower(): s for s in sets}
+
+    def set_logos(out, n, site_sets):
+        """The official set logos (assets/brand/logos/, from the IGNARIS TCG folder) when present, else the website's."""
+        own = os.path.join(out, 'brand', 'logos', slug(n) + '.webp')
+        if os.path.exists(own): return dict(logo=f'brand/logos/{slug(n)}.webp', logoPlain=f'brand/logos/{slug(n)}-plain.webp')
+        return dict(logo='brand/' + os.path.basename((site_sets.get(n.lower()) or {}).get('logo', 'logo.webp')))
     meta_out = dict(
         source=dict(cards=SOURCE.get('kind'), names='The Ultimate Ignaris Master Sheet'),
-        sets=[dict(slug=slug(n), name=n, label=(site_sets.get(n.lower()) or {}).get('label', n),
-                   logo='brand/' + os.path.basename((site_sets.get(n.lower()) or {}).get('logo', 'logo.webp'))) for n in set_order],
+        sets=[dict(slug=slug(n), name=n, label=(site_sets.get(n.lower()) or {}).get('label', n), **set_logos(out, n, site_sets)) for n in set_order],
         cards=catalog)
     json.dump(meta_out, open(os.path.join(out, 'catalog.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     # Same data as a script, so pages opened straight from disk (file://, where fetch() is blocked) can read it

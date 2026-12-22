@@ -181,9 +181,11 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           <div className="runes">{S.runes.map((r) => <CardFace key={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
         </div>
       ),
+      // the official table: life cards in a row with the deck at its end; the charge zone below them, the graveyard
+      // below the deck. The opponent's side is the same, mirrored top to bottom.
       back: (
-        <div className="row">
-          <div className="zone life">{zl('Life Cards')}
+        <div className={`backs ${top ? 'top' : 'bottom'}`}>
+          <div className="zone life"><span className="side-l">Life<br />Cards</span>
             {[0, 1, 2, 3].map((k) => {
               const l = S.life[k];
               if (!l) return <div className="lifecard gone" key={k} />;
@@ -197,22 +199,23 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
               );
             })}
           </div>
-          <div className="zone charge"><span className={`zl ${top ? 'tr' : 'br'}`}>Charge Zone</span>
+          <div className="deckspot">
+            <div className="stack" title={`Deck · ${S.deck} cards`}><CardBack /><CardBack /><CardBack /><div className="count"><div className="hex ring"><span>{S.deck}</span></div></div></div>
+            <span className="pl">Deck</span>
+          </div>
+          <div className="zone charge"><span className="in-l">Charge Zone</span>
             <div className="sparrs" onMouseEnter={() => show('Sparr')}>
               {Array.from({ length: Math.min(S.sparr.charged, 14) }, (_, k) => <CardFace key={k} name="Sparr" className={k >= S.sparr.charged - S.sparr.exerted ? 'ex' : ''} style={{ ['--k' as string]: k }} />)}
             </div>
             <div className="level"><div className="lbl">Sparr Level<small>{S.sparr.charged} charged · {S.sparr.exerted} exerted{S.sparr.mirror ? ` · Mirror ${S.sparr.mirror}` : ''}</small></div>
               <div className="hex ring sparr"><span>{S.sparr.effectiveLevel}</span></div></div>
           </div>
-          <div className="pile">
-            <div className="stack" title={`Deck · ${S.deck} cards`}><CardBack /><CardBack /><CardBack /><div className="count"><div className="hex ring"><span>{S.deck}</span></div></div></div>
-            <span className={`zl ${top ? 'tl' : 'bl'}`} style={{ position: 'static', alignSelf: top ? 'flex-start' : 'flex-end' }}>Deck</span>
+          <div className="zone gyzone"><span className="in-l">Graveyard</span>
             <div className={`stack gy ${seat === me && reviveOpts.length ? 'clickable' : ''}`} title={`Graveyard · ${S.graveyard.length} cards`}
               onMouseEnter={() => S.graveyard.length && show(S.graveyard[S.graveyard.length - 1].rulesName)}
               onClick={() => (seat === me && reviveOpts.length ? setMenu({ title: 'Revive from your Graveyard', opts: reviveOpts }) : setMenu({ title: `${names[seat]}'s Graveyard`, opts: [] }))}>
               {S.graveyard.slice(-3).map((g) => <CardFace key={g.uid} name={g.rulesName} />)}
               <div className="count"><div className="hex ring"><span>{S.graveyard.length}</span></div></div></div>
-            <span className={`zl ${top ? 'tl' : 'bl'}`} style={{ position: 'static', alignSelf: top ? 'flex-start' : 'flex-end' }}>Graveyard</span>
           </div>
         </div>
       ),

@@ -44,7 +44,7 @@ export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckSt
       </header>
 
       <section className="left">
-        <img className="logo" src="/assets/brand/logo.webp" alt="Ignaris Trading Card Game" />
+        <img className="logo" src="/assets/brand/logos/ignaris.webp" alt="Ignaris Trading Card Game" />
         <h2 className="display tagline">Summon <span>•</span> Mutate <span>•</span> Unleash <span>•</span> Conquer</h2>
         <nav className="menu">
           <button className="mi primary" style={{ ['--i' as string]: 0, ['--t' as string]: 'var(--beast)' }} onClick={() => go({ name: 'setup', mode: 'solo' })}>
@@ -78,7 +78,7 @@ export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckSt
             <button className="btn sm" onClick={() => go({ name: 'collection' })}>Browse cards</button></div>
         </div>}
       </footer>
-      <div className="version">Ignaris Digital · build {__BUILD__}</div>
+      <div className="version"><img className="htcg" src="/assets/brand/logos/htcg-tag.webp" alt="HTCG" />Ignaris Digital · build {__BUILD__}</div>
       <div className="curtain" />
 
       {showSettings && <div className="modal-bg" onClick={() => setShowSettings(false)}>

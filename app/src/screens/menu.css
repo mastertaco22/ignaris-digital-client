@@ -1,5 +1,5 @@
 .menu-screen.stage { position: fixed; inset: 0; overflow: hidden; background: #000; }
-.menu-screen .keyart { position: absolute; inset: -4%; background: url('/assets/brand/hero-key-art.webp') 62% 40% / cover no-repeat; animation: breathe 22s ease-in-out infinite alternate; transform-origin: 62% 45%; }
+.menu-screen .keyart { position: absolute; inset: -4%; background: url('/assets/brand/art/prologue-2.webp') 62% 40% / cover no-repeat; animation: breathe 22s ease-in-out infinite alternate; transform-origin: 62% 45%; }
 @keyframes breathe { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, 1%); } }
 .menu-screen .burst {
     position: absolute; left: 62%; top: 44%; width: 220vmax; height: 220vmax; translate: -50% -50%; mix-blend-mode: screen; opacity: .22;
@@ -96,3 +96,5 @@
 .menu-screen .field-row.check { grid-template-columns: auto 1fr; align-items: start; gap: 10px; font-size: 14px; }
 .menu-screen .field-row.check small { display: block; }
 .menu-screen .input { background: #000; border: 1.5px solid var(--line-strong); border-radius: 10px; color: #fff; padding: 10px 12px; font: inherit; }
+.menu-screen .version { display: flex; align-items: center; gap: 10px; }
+.menu-screen .version .htcg { width: 34px; opacity: .8; filter: drop-shadow(0 2px 0 #000); }

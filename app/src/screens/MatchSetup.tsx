@@ -59,7 +59,7 @@ export function MatchSetup({ mode, go, store }: { mode: 'solo' | 'watch'; go: (s
 
   return (
     <div className="setup-screen">
-      <div className="setup-bg" />
+      <div className={`setup-bg ${mode}`} />
       <header className="screen-top">
         <button className="btn sm ghost back-btn" onClick={() => go({ name: 'menu' })}>← Main menu</button>
         <div className="display title">{mode === 'solo' ? 'Play vs AI' : 'Watch Bots Battle'}</div>

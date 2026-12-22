@@ -114,7 +114,7 @@ export function DeckBuilder({ go, store, collection }: { go: (s: Screen) => void
           <div className="fgroup"><h4>Level</h4><div className="levels">{Array.from({ length: 10 }, (_, l) =>
             <button key={l} className={fLvl.has(l) ? 'on' : ''} title={`Level ${l}`} onClick={() => toggle(fLvl, l, setFLvl)}><span className="hex ring"><span>{l}</span></span></button>)}</div></div>
           <div className="fgroup"><h4>Set</h4><div className="sets">{catalog().sets.map((s) =>
-            <button key={s.slug} className={`setbtn ${fSet.has(s.slug) ? 'on' : ''}`} title={s.name} onClick={() => toggle(fSet, s.slug, setFSet)}><img src={'/assets/' + s.logo} alt={s.name} /></button>)}</div></div>
+            <button key={s.slug} className={`setbtn ${fSet.has(s.slug) ? 'on' : ''}`} title={s.name} onClick={() => toggle(fSet, s.slug, setFSet)}><img src={'/assets/' + (s.logoPlain || s.logo)} alt={s.name} /></button>)}</div></div>
         </aside>
 
         <section className="browse">

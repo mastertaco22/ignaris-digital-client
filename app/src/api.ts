@@ -7,7 +7,7 @@ export interface CardDef {
   hp: number | null; hp_weak: number | null; atk: number | null; effect: string | null;
   image: string | null; thumb: string | null; imageSource: string | null;
 }
-export interface SetDef { slug: string; name: string; label: string; logo: string }
+export interface SetDef { slug: string; name: string; label: string; logo: string; logoPlain?: string }
 export interface Catalog { sets: SetDef[]; cards: CardDef[] }
 export interface Deck { id?: string; name: string; cards: Record<string, number> }
 

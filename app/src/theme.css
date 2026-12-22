@@ -92,6 +92,10 @@ button { font: inherit; color: inherit; }
 .rarity { display: inline-flex; align-items: center; gap: 6px; font-family: var(--label); text-transform: uppercase; font-size: 11px; letter-spacing: .1em; }
 .rarity::before { content: ''; width: 9px; height: 9px; transform: rotate(45deg); background: var(--c); box-shadow: 0 0 8px var(--c); border: 1px solid #000; }
 .r-COMMON { --c: var(--common); } .r-PRIME { --c: var(--prime); } .r-GOLDEN { --c: var(--golden); } .r-ANCIENT { --c: var(--ancient); }
+/* the official rarity symbols (Ancient has none yet, so it keeps the diamond) */
+.r-COMMON::before, .r-PRIME::before, .r-GOLDEN::before { width: 15px; height: 15px; transform: none; border: 0; box-shadow: none; border-radius: 50%;
+  background: var(--icon) center / contain no-repeat; filter: drop-shadow(0 0 5px var(--c)); }
+.r-COMMON { --icon: url('/assets/brand/rarity/common.webp'); } .r-PRIME { --icon: url('/assets/brand/rarity/prime.webp'); } .r-GOLDEN { --icon: url('/assets/brand/rarity/golden.webp'); }
 .t-BEAST { --t: var(--beast); --ts: var(--beast-soft); }
 .t-WARRIOR { --t: var(--warrior); --ts: var(--warrior-soft); }
 .t-LORD { --t: var(--lord); --ts: var(--lord-soft); }
