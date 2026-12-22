@@ -13,8 +13,9 @@
     "build": "npm run typecheck && npm run build:renderer && npm run build:main",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "electron .",
-    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never",
-    "dist:dir": "npm run build && electron-builder --dir --publish never"
+    "dist:win": "node scripts/get-cloudflared.mjs && npm run build && electron-builder --win nsis --x64 --publish never",
+    "dist:dir": "node scripts/get-cloudflared.mjs && npm run build && electron-builder --dir --publish never",
+    "get:cloudflared": "node scripts/get-cloudflared.mjs"
   },
   "build": {
     "appId": "com.ignaris.digital",
@@ -48,6 +49,13 @@
         "to": "server",
         "filter": [
           "**/*"
+        ]
+      },
+      {
+        "from": "build/cloudflared",
+        "to": "cloudflared",
+        "filter": [
+          "cloudflared*"
         ]
       }
     ],

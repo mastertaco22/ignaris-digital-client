@@ -71,47 +71,75 @@ export const api = {
     j<{ ok: boolean }>(`${at(r)}/api/match/${id}/answer`, { method: 'POST', headers: auth(r), body: JSON.stringify({ decision, index }) }),
   control: (id: string, action: string, extra: Record<string, unknown> = {}, r?: Remote) =>
     j<{ ok: boolean }>(`${at(r)}/api/match/${id}/control`, { method: 'POST', headers: auth(r), body: JSON.stringify({ action, ...extra }) }),
-  /** Follow a match's messages. Returns a function that stops listening. The browser reconnects by itself if the line drops. */
+  /** Follow a match's messages. Returns a function that stops listening. A local match is a live stream; a friend's game
+   *  is polled, because Cloudflare's free tunnel can't carry a live stream. Either way a dropped line is picked up again. */
   follow(id: string, on: (m: Msg) => void, r?: Remote, onDrop?: (down: boolean) => void): () => void {
-    const es = new EventSource(`${at(r)}/api/match/${id}/events?after=0${r ? `&token=${encodeURIComponent(r.token)}` : ''}`);
-    es.onmessage = (e) => { onDrop?.(false); on(JSON.parse(e.data)); };
-    es.onerror = () => onDrop?.(true);
-    return () => es.close();
+    if (!r) {
+      const es = new EventSource(`/api/match/${id}/events?after=0`);
+      es.onmessage = (e) => { onDrop?.(false); on(JSON.parse(e.data)); };
+      es.onerror = () => onDrop?.(true);
+      return () => es.close();
+    }
+    let alive = true, seq = 0;
+    (async () => {
+      while (alive) {
+        try {
+          const res = await j<{ messages: (Msg & { seq: number })[]; closed: boolean }>(
+            `${r.base}/api/match/${id}/poll?after=${seq}&token=${encodeURIComponent(r.token)}`);
+          if (!alive) return;
+          onDrop?.(false);
+          for (const m of res.messages) { seq = Math.max(seq, m.seq); on(m); }
+          if (res.closed) return;
+        } catch {
+          if (!alive) return;
+          onDrop?.(true); await new Promise((ok) => setTimeout(ok, 1500));
+        }
+      }
+    })();
+    return () => { alive = false; };
   },
 };
 
-// ---------- online play (server/ignaris_server/online.py) ----------
-export interface Profile {
-  id: string; name: string; tag: string; handle: string; rating: number; wins: number; losses: number; draws: number; created: string;
-  history: { when: string; result: 'win' | 'loss' | 'draw'; opponent: string; deck: string; opponentDeck: string; turns: number; reason: string; rating: number; change: number; private: boolean }[];
+// ---------- playing a friend (a game server on the host's PC: server/ignaris_server/online.py) ----------
+export interface Profile { id: string; name: string; tag: string; handle: string }
+export interface OnlineMatch { id: string; seat: number; opponent: { handle: string; rating: number; deck: string }; over: boolean }
+export interface GameStatus {
+  profile: Profile; room: { code: string; deck: string; expires: number } | null; match: OnlineMatch | null;
 }
-export interface OnlineMatch { id: string; seat: number; opponent: { handle: string; rating: number; deck: string } }
-export interface OnlineStatus {
-  profile: Profile; queue: { since: number; waited: number; deck: string } | null; room: { code: string; deck: string; expires: number } | null;
-  match: OnlineMatch | null; online: number; searching: number; playing: number;
+
+/** Talk to one game server: the one this PC hosts, or a friend's. Remembers the profile made there for this address. */
+export function gameServer(base: string) {
+  base = base.replace(/\/$/, '');
+  const key = `ignaris.friend.token:${base}`;
+  const token = () => localStorage.getItem(key) || '';
+  const headers = () => ({ Authorization: `Bearer ${token()}` });
+  return {
+    base, token,
+    remote: (): Remote => ({ base, token: token() }),
+    info: () => j<{ app: string; public: boolean; protocol: number }>(`${base}/api/info`),
+    async signIn(name: string) {
+      if (token()) {
+        try { return await j<GameStatus>(`${base}/api/online/status`, { headers: headers() }); }
+        catch (e) { if (!(e instanceof ApiError && e.status === 401)) throw e; }
+      }
+      const r = await j<{ token: string }>(`${base}/api/online/register`, { method: 'POST', body: JSON.stringify({ name }) });
+      localStorage.setItem(key, r.token);
+      return j<GameStatus>(`${base}/api/online/status`, { headers: headers() });
+    },
+    status: () => j<GameStatus>(`${base}/api/online/status`, { headers: headers() }),
+    post: (what: string, body: Record<string, unknown> = {}) =>
+      j<GameStatus>(`${base}/api/online/${what}`, { method: 'POST', headers: headers(), body: JSON.stringify(body) }),
+  };
 }
-const DEFAULT_SERVER = (typeof __ONLINE_URL__ === 'string' ? __ONLINE_URL__ : '').replace(/\/$/, '');
-const SERVER_KEY = 'ignaris.online.server', TOKEN_KEY = (base: string) => `ignaris.online.token:${base}`;
+export type GameServer = ReturnType<typeof gameServer>;
 
-const server = (): string => (localStorage.getItem(SERVER_KEY) ?? DEFAULT_SERVER).replace(/\/$/, '');
-const token = (base: string = server()): string => localStorage.getItem(TOKEN_KEY(base)) || '';
-
-export const online = {
-  server, token, defaultServer: DEFAULT_SERVER,
-  setServer: (base: string) => localStorage.setItem(SERVER_KEY, base.trim().replace(/\/$/, '')),
-  remote: (): Remote => ({ base: server(), token: token() }),
-  info: (base: string = server()) => j<{ app: string; public: boolean; protocol: number }>(`${base}/api/info`),
-  async register(name: string): Promise<Profile> {
-    const base = server();
-    const r = await j<{ token: string; profile: Profile }>(`${base}/api/online/register`, { method: 'POST', body: JSON.stringify({ name }) });
-    localStorage.setItem(TOKEN_KEY(base), r.token); return r.profile;
-  },
-  signOut: () => localStorage.removeItem(TOKEN_KEY(server())),
-  status: () => j<OnlineStatus>(`${server()}/api/online/status`, { headers: auth({ base: server(), token: token() }) }),
-  leaderboard: () => j<{ players: { handle: string; rating: number; wins: number; losses: number }[] }>(`${server()}/api/online/leaderboard`),
-  post: (what: string, body: Record<string, unknown> = {}) =>
-    j<any>(`${server()}/api/online/${what}`, { method: 'POST', headers: auth({ base: server(), token: token() }), body: JSON.stringify(body) }),
-};
+/** The share code is the random name of the host's free Cloudflare address (fancy-moon-river-cat.trycloudflare.com). */
+export function codeToAddress(code: string): string | null {
+  const c = code.trim();
+  if (/^https?:\/\/\S+$/i.test(c)) return c.replace(/\/$/, '');                    // a full address works too
+  const w = c.toLowerCase().replace(/\.trycloudflare\.com.*$/, '').replace(/[^a-z0-9-]/g, '');
+  return /^[a-z0-9]+(-[a-z0-9]+)+$/.test(w) ? `https://${w}.trycloudflare.com` : null;
+}
 
 // ---------- catalogue lookups ----------
 let CAT: Catalog = { sets: [], cards: [] };

@@ -9,6 +9,8 @@ It prints `IGNARIS_PORT <port>` when it is ready.
   PUT  /api/decks                     save your decks  {decks:[{id,name,cards:{name:count}}]}
   POST /api/match                     start a match    {mode:'solo'|'watch', decks:[{cards}...], difficulty|bots, speed, first, manualCharge}
   GET  /api/match/<id>/events?after=N Server-Sent Events: the match's messages (see match.py)
+  GET  /api/match/<id>/poll?after=N   the same messages as one JSON answer (waits up to 20 s for one): for connections
+                                      that can't carry a live stream, such as Cloudflare's free tunnels
   POST /api/match/<id>/answer         {decision, index}   a person's choice
   POST /api/match/<id>/control        {action:'pause'|'resume'|'speed'|'concede'|'close', speed}
   GET  /assets/...                    card images, brand art and fonts
@@ -152,11 +154,11 @@ class H(BaseHTTPRequestHandler):
             try: mine = json.load(open(decks_path(), encoding='utf-8'))
             except (OSError, ValueError): mine = []
             return s._json(dict(starters=starters(), decks=mine))
-        m = re.fullmatch(r'/api/match/(\w+)/events', path)
+        m = re.fullmatch(r'/api/match/(\w+)/(events|poll)', path)
         if m:
             try: after = int((q.get('after') or ['0'])[0])
             except ValueError: after = 0
-            return s._events(m.group(1), after)
+            return s._events(m.group(1), after) if m.group(2) == 'events' else s._poll(m.group(1), after)
         if path.startswith('/assets/'): return s._file(ASSETS, path[len('/assets/'):])
         if not path.startswith('/api/'):                      # the app's screens (index.html for every screen path)
             rel = path.lstrip('/') or 'index.html'
@@ -171,15 +173,26 @@ class H(BaseHTTPRequestHandler):
         s.send_response(200); s.send_header('Content-Type', TYPES.get(os.path.splitext(f)[1].lower(), 'application/octet-stream'))
         s.send_header('Content-Length', str(len(b))); s.send_header('Cache-Control', 'max-age=3600' if cache else 'no-cache'); s._cors(); s.end_headers(); s.wfile.write(b)
 
-    def _events(s, mid, after):
+    def _viewer(s, mid):
+        """The match and the seat this request may see (None: one stream for everyone, as in solo). False: refused."""
         match = REG.get(mid)
-        if match is None: return s._json(dict(error='no such match'), 404)
-        seat = None
-        if match.mode == 'online':
-            pid = s._me()
-            if pid is None: return
-            seat = ONLINE.seat_of(pid, match)
-            if seat is None: return s._json(dict(error='not your match'), 403)
+        if match is None: s._json(dict(error='no such match'), 404); return None, False
+        if match.mode != 'online': return match, None
+        pid = s._me()
+        if pid is None: return None, False
+        seat = ONLINE.seat_of(pid, match)
+        if seat is None: s._json(dict(error='not your match'), 403); return None, False
+        return match, seat
+
+    def _poll(s, mid, after):
+        match, seat = s._viewer(mid)
+        if seat is False: return
+        msgs = match.since(after, timeout=20, seat=seat)
+        s._json(dict(messages=msgs, closed=match.closed))
+
+    def _events(s, mid, after):
+        match, seat = s._viewer(mid)
+        if seat is False: return
         s.send_response(200); s.send_header('Content-Type', 'text/event-stream'); s.send_header('Cache-Control', 'no-cache')
         s.send_header('Connection', 'keep-alive'); s._cors(); s.end_headers()
         seq = after
@@ -294,7 +307,8 @@ class H(BaseHTTPRequestHandler):
 
 
 def serve(port=0):
-    srv = ThreadingHTTPServer(('0.0.0.0' if PUBLIC else '127.0.0.1', port), H); srv.daemon_threads = True
+    bind = os.environ.get('IGNARIS_BIND') or ('0.0.0.0' if PUBLIC else '127.0.0.1')     # a friend host stays on 127.0.0.1: the tunnel reaches it
+    srv = ThreadingHTTPServer((bind, port), H); srv.daemon_threads = True
     print(f'IGNARIS_PORT {srv.server_address[1]}', flush=True)
     try: srv.serve_forever()
     except KeyboardInterrupt: pass

@@ -3,6 +3,7 @@
 import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron';
 import { spawn, type ChildProcess } from 'node:child_process';
 import * as path from 'node:path';
+import { registerHosting, stopHosting } from './host';
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
 let win: BrowserWindow | null = null;
@@ -12,11 +13,11 @@ const SPLASH = `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype htm
   background:radial-gradient(circle at 50% 45%,#0b4a5e,#000 70%);color:#8fe3ff;font:600 15px/1.4 'Segoe UI',sans-serif;letter-spacing:.2em;text-transform:uppercase">
   <div style="text-align:center"><div style="font-size:42px;letter-spacing:.12em;color:#d9f7ff;text-shadow:0 0 24px #8fe3ff">IGNARIS</div>Summoning…</div></body></html>`)}`;
 
-function startServer(): Promise<number> {
-  if (process.env.IGNARIS_DEV_PORT) return Promise.resolve(Number(process.env.IGNARIS_DEV_PORT));   // npm run dev started one
+/** Start a match server process. It prints IGNARIS_PORT <port> when ready. extraEnv: e.g. the friend-host settings. */
+export function spawnServer(extraEnv: NodeJS.ProcessEnv = {}, onExit?: (code: number | null, err: string) => void): Promise<{ port: number; proc: ChildProcess }> {
   return new Promise((resolve, reject) => {
     let cmd: string, args: string[];
-    const env: NodeJS.ProcessEnv = { ...process.env, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8' };
+    const env: NodeJS.ProcessEnv = { ...process.env, PYTHONUNBUFFERED: '1', PYTHONIOENCODING: 'utf-8', ...extraEnv };
     if (app.isPackaged) {
       const dir = path.join(process.resourcesPath, 'server');
       cmd = path.join(dir, process.platform === 'win32' ? 'ignaris-server.exe' : 'ignaris-server'); args = ['0'];
@@ -26,21 +27,29 @@ function startServer(): Promise<number> {
       cmd = process.env.IGNARIS_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
       args = [path.join(app.getAppPath(), '..', 'server', 'run_server.py'), '0'];
     }
-    let err = '';
+    let err = '', ready = false;
     const p = spawn(cmd, args, { windowsHide: true, env, stdio: ['ignore', 'pipe', 'pipe'] });
     const timer = setTimeout(() => reject(new Error('The game server did not start within 90 seconds.\n' + err.slice(-800))), 90000);
     p.on('error', (e) => { clearTimeout(timer); reject(e); });
     p.stderr?.on('data', (d) => { err = (err + String(d)).slice(-8000); });
     p.stdout?.on('data', (d) => {
       const m = /IGNARIS_PORT (\d+)/.exec(String(d));
-      if (m) { clearTimeout(timer); server = p; resolve(Number(m[1])); }
+      if (m && !ready) { ready = true; clearTimeout(timer); resolve({ port: Number(m[1]), proc: p }); }
     });
     p.on('exit', (code) => {
       clearTimeout(timer);
-      if (server === p && !quitting) dialog.showErrorBox('Ignaris Digital', `The game server stopped (code ${code}).\n\n${err.slice(-1500)}`);
-      if (server !== p) reject(new Error(`The game server stopped (code ${code}).\n${err.slice(-800)}`));
+      if (ready) onExit?.(code, err);
+      else reject(new Error(`The game server stopped (code ${code}).\n${err.slice(-800)}`));
     });
   });
+}
+
+async function startServer(): Promise<number> {
+  if (process.env.IGNARIS_DEV_PORT) return Number(process.env.IGNARIS_DEV_PORT);       // npm run dev started one
+  const { port, proc } = await spawnServer({}, (code, err) => {
+    if (!quitting) dialog.showErrorBox('Ignaris Digital', `The game server stopped (code ${code}).\n\n${err.slice(-1500)}`);
+  });
+  server = proc; return port;
 }
 
 let quitting = false;
@@ -71,11 +80,12 @@ async function createWindow() {
 ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:fullscreen', () => win?.setFullScreen(!win.isFullScreen()));
 ipcMain.handle('app:quit', () => app.quit());
+registerHosting(spawnServer);
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(createWindow);
-  app.on('before-quit', () => { quitting = true; server?.kill(); });
+  app.on('before-quit', () => { quitting = true; server?.kill(); stopHosting(); });
   app.on('window-all-closed', () => app.quit());
 }

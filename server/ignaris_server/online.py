@@ -19,6 +19,7 @@ HISTORY = 30                   # results kept per profile
 ROOM_MINUTES = 30              # an unjoined room closes after this
 ONLINE_SECONDS = 45            # seen within this long = online
 MAX_LIVE_MATCHES = int(os.environ.get('IGNARIS_MAX_MATCHES') or 200)
+FRIEND_HOST = os.environ.get('IGNARIS_FRIEND_HOST', '') not in ('', '0', 'false')   # a player's PC hosting a game for a friend
 
 
 def data_path():
@@ -96,7 +97,7 @@ class Online:
                 profile=s.public(pid),
                 queue=dict(since=q['since'], waited=round(now - q['since']), deck=q['name']) if q else None,
                 room=dict(code=room['code'], deck=room['name'], expires=round(room['created'] + ROOM_MINUTES * 60 - now)) if room else None,
-                match=dict(id=play['match'].id, seat=play['seat'], opponent=play['opponent']) if play else None,
+                match=dict(id=play['match'].id, seat=play['seat'], opponent=play['opponent'], over=play['match'].result is not None) if play else None,
                 online=sum(1 for t in s.seen.values() if now - t < ONLINE_SECONDS),
                 searching=len(s.queue), playing=len({id(v['match']) for v in s.playing.values() if v['match'].result is None}))
 
@@ -160,6 +161,10 @@ class Online:
         code = re.sub(r'[^A-Z0-9]', '', str(code or '').upper())
         with s.lock:
             s._busy(pid)
+            if not code and FRIEND_HOST:                 # a friend's game: the share code already named this server
+                open_rooms = [c for c, x in s.rooms.items() if x['host'] != pid]
+                if not open_rooms: raise LookupError("Your friend isn't hosting a game right now. Ask them to click Host again.")
+                code = open_rooms[0]
             r = s.rooms.get(code)
             if r is None: raise LookupError('No open room has that code. Check it, or ask your friend for a new one.')
             if r['host'] == pid: raise ValueError('That is your own room: send the code to a friend.')

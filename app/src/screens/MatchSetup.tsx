@@ -6,7 +6,7 @@ import './setup.css';
 
 export interface MatchConfig {
   nonce: number; mode: 'solo' | 'watch' | 'online'; decks: [Deck | null, Deck | null];
-  online?: OnlineMatch & { remote: Remote; rating?: number };      // an online match: already made by the server
+  online?: OnlineMatch & { remote: Remote };      // a friend's game: already made by the host's game server
   difficulty?: string; bots?: [string, string]; speed: string; first: number | null; manualCharge: boolean; name: string;
 }
 

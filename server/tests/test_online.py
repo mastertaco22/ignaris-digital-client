@@ -25,6 +25,16 @@ def events(port, mid, token):
             if line.startswith('data: '): yield json.loads(line[6:])
 
 
+def polled(port, mid, token):
+    """The same messages through the polling endpoint (what a player behind Cloudflare's free tunnel uses)."""
+    seq = 0
+    while True:
+        code, r = call(port, f'/api/match/{mid}/poll?after={seq}&token={token}')
+        assert code == 200, (code, r)
+        for m in r['messages']:
+            seq = max(seq, m['seq']); yield m
+
+
 def start_server(extra_env):
     env = dict(os.environ, **extra_env)
     p = subprocess.Popen([sys.executable, os.path.join(HERE, '..', 'run_server.py'), '0'], stdout=subprocess.PIPE, text=True, env=env)
@@ -34,8 +44,8 @@ def start_server(extra_env):
 class Player:
     """One person at their own computer: plays random legal choices, and checks everything they receive."""
 
-    def __init__(s, port, name, deck, behaviour='play', seed=0):
-        s.port = port; s.deck = deck; s.behaviour = behaviour; s.rng = random.Random(seed)
+    def __init__(s, port, name, deck, behaviour='play', seed=0, poll=False):
+        s.poll = poll; s.port = port; s.deck = deck; s.behaviour = behaviour; s.rng = random.Random(seed)
         code, r = call(port, '/api/online/register', dict(name=name)); assert code == 200, r
         s.token = r['token']; s.profile = r['profile']; s.result = None; s.decisions = 0; s.states = 0; s.err = None
 
@@ -43,7 +53,7 @@ class Player:
 
     def play(s, mid, seat):
         try:
-            for m in events(s.port, mid, s.token):
+            for m in (polled if s.poll else events)(s.port, mid, s.token):
                 v = m.get('view') or (m.get('decision') or {}).get('view')
                 if v:
                     assert v['you'] == seat, 'a view for the wrong seat'
@@ -152,6 +162,22 @@ def main():
         assert call(port, '/api/decks')[0] == 403 and call(port, '/api/decks', dict(decks=[]), method='PUT')[0] == 404
         info = call(port, '/api/info')[1]; assert info['public'] and 'engine' not in info
         assert call(port, '/api/online/status', token=a.token)[1]['profile']['handle'] == pa['handle'], 'profiles did not persist'
+    finally:
+        proc.terminate()
+    # a player's PC hosting a game for a friend (the share-code mode): online-only, on 127.0.0.1, joined without a room code
+    tmp2 = tempfile.mkdtemp(prefix='ignaris-friend-')
+    proc, port = start_server(dict(IGNARIS_ONLINE_DATA=tmp2, IGNARIS_PUBLIC='1', IGNARIS_BIND='127.0.0.1', IGNARIS_FRIEND_HOST='1', PORT='0'))
+    try:
+        OUTSIDER = Player(port, 'Outsider', None)
+        h = Player(port, 'Host', STARTERS[0], seed=7, poll=True); g = Player(port, 'Guest', STARTERS[1], seed=8, poll=True)
+        assert call(port, '/api/online/rooms/join', dict(deck=g.deck), g.token)[0] == 404, 'joined before the host opened a room'
+        call(port, '/api/online/rooms', dict(deck=h.deck), h.token)
+        assert call(port, '/api/online/rooms/join', dict(deck=g.deck), g.token)[0] == 200
+        run_match([h, g], wait_match([h, g]), 'friend host, polled')
+        assert call(port, '/api/match', dict(mode='solo'))[0] == 403, 'a hosted game exposed solo play'
+        # the host plays again on the same server (the share code stays the same while hosting)
+        call(port, '/api/online/rooms', dict(deck=h.deck), h.token); assert call(port, '/api/online/rooms/join', dict(deck=g.deck), g.token)[0] == 200
+        run_match([h, g], wait_match([h, g]), 'friend host, second game')
     finally:
         proc.terminate()
     print('all online checks passed')

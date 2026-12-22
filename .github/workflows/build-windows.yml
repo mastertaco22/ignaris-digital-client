@@ -60,10 +60,15 @@ jobs:
         working-directory: app
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-          IGNARIS_ONLINE_URL: ${{ vars.IGNARIS_ONLINE_URL }}    # the online server players connect to by default (repository variable)
         run: |
           npm ci
           npm run dist:win
+
+      - name: Check the installer includes the friend-game tunnel (cloudflared)
+        shell: bash
+        run: |
+          test -f app/release/win-unpacked/resources/cloudflared/cloudflared.exe
+          app/release/win-unpacked/resources/cloudflared/cloudflared.exe --version
 
       # Published as a release (not a workflow artifact) so downloads don't count against the artifact storage quota.
       # Each build replaces the last.

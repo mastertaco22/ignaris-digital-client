@@ -69,3 +69,15 @@
 @keyframes slide-l { from { opacity: 0; transform: translateX(-60px); } }
 @keyframes slide-r { from { opacity: 0; transform: translateX(60px); } }
 @keyframes vs-pop { from { opacity: 0; transform: scale(2.4); } }
+/* ---------- Play a Friend ---------- */
+.online-screen .you { display: flex; align-items: center; gap: 10px; }
+.online-screen .you .label { font-size: 12px; color: var(--muted); }
+.online-screen .you .input { width: 210px; padding: 8px 12px; }
+.online-screen .friend { width: min(1100px, 94vw); justify-self: center; display: flex; flex-direction: column; gap: 16px; padding: 10px 0 22px; min-height: 0; overflow: auto; }
+.online-screen .mode.host { --t: var(--sparr); }
+.online-screen .mode.join-mode { --t: var(--rune); }
+.online-screen .friend .mode { min-height: 290px; }
+.online-screen .friend .code { font-size: clamp(26px, 2.8vw, 40px); letter-spacing: .04em; word-break: break-all; line-height: 1.1; }
+.online-screen .row-l { display: flex; gap: 14px; align-items: center; }
+.online-screen .note { font-size: 12.5px; margin: 0; text-align: center; }
+.online-screen .join .input { text-transform: none; letter-spacing: .04em; }

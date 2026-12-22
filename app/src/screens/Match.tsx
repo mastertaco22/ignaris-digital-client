@@ -1,7 +1,7 @@
 // The battlefield: one match, drawn from what the server sends for your seat. Every move you make is one of the options the
 // engine offered (clicked on the board or in the options list); the server checks it again.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, online as onlineApi, card as lookup, icon, cap, ENTITY, type Decision, type Msg, type Option, type VEnt, type View, type CardDef, type VLife } from '../api';
+import { api, gameServer, card as lookup, icon, cap, ENTITY, type Decision, type Msg, type Option, type VEnt, type View, type CardDef, type VLife } from '../api';
 import { CardBack, CardFace } from '../ui/Card';
 import type { Screen } from '../App';
 import type { MatchConfig } from './MatchSetup';
@@ -24,7 +24,7 @@ type Inspect = { def: CardDef; ent?: VEnt } | null;
 
 export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Screen) => void }) {
   const watch = config.mode === 'watch';
-  const net = config.online;                     // online: the match lives on the online server, and we hold one seat
+  const net = config.online;                     // a friend's game: the match lives on the host's game server, and we hold one seat
   const remote = net?.remote;
   const [id, setId] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
@@ -96,12 +96,12 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   };
   const control = (action: string, extra: Record<string, unknown> = {}) => id && api.control(id, action, extra, remote).catch(() => {});
   const leave = () => {                                  // leaving closes a local match (the effect above)
-    if (net) { if (over) onlineApi.post('finished').catch(() => {}); go({ name: 'online' }); } else go({ name: 'menu' });
+    if (net) { if (over) gameServer(net.remote.base).post('finished').catch(() => {}); go({ name: 'online' }); } else go({ name: 'menu' });
   };
   const rematch = () => (net ? leave() : go({ name: 'match', config: { ...config, nonce: Date.now() } }));
   const concede = () => { if (!confirm('Concede this match?')) return; if (net) control('concede'); else leave(); };
 
-  if (error) return <div className="boot"><div className="display">Something went wrong</div><p>{error}</p><button className="btn sparr" onClick={leave}>{net ? 'Back to the lobby' : 'Main menu'}</button></div>;
+  if (error) return <div className="boot"><div className="display">Something went wrong</div><p>{error}</p><button className="btn sparr" onClick={leave}>{net ? 'Back' : 'Main menu'}</button></div>;
   if (!view) return <div className="boot"><div className="display glow">{net ? 'Connecting…' : 'Shuffling…'}</div><p className="label">{watch ? 'Setting up the bot battle' : net ? `Your match against ${net.opponent.handle}` : 'Dealing your hand'}</p></div>;
 
   const me = watch ? 0 : (view.you ?? 0);
@@ -242,13 +242,12 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const whose = view.turn === 0 ? 'Opening hands' : view.current == null ? '' : watch ? names[view.current] : view.current === me ? 'Your turn' : `${names[view.current]}'s turn`;
   const won = over && over.winner === me;
   const left = net && decision ? Math.max(0, (decision.seconds || 0) - (now - decAt) / 1000) : null;     // online: time left to decide
-  const myRating = over?.ratings?.[me];
 
   return (
     <div className={`match-screen ${watch ? 'watch' : ''}`}>
       {/* ================= LEFT RAIL: players + card inspector ================= */}
       <aside className="rail left">
-        <Plate name={names[1 - me]} p={O} active={view.current === 1 - me} art="kerugel" color="var(--lord)" sub={watch ? (config.bots?.[1 - me] || '') : ''} deck={net ? `${net.opponent.deck} · ${net.opponent.rating}` : undefined} />
+        <Plate name={names[1 - me]} p={O} active={view.current === 1 - me} art="kerugel" color="var(--lord)" sub={watch ? (config.bots?.[1 - me] || '') : ''} deck={net ? net.opponent.deck : undefined} />
         <div className="inspector">
           {inspect ? <>
             <CardFace def={inspect.def} small={false} className="big" />
@@ -264,7 +263,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
               <p>{inspect.def.effect || <span className="muted">No effect.</span>}</p>
             </div></> : <div className="panel info"><div className="hint">Point at any card to read it</div></div>}
         </div>
-        <Plate name={names[me]} p={P} active={view.current === me} art="arichi" color="var(--sparr)" sub={watch ? (config.bots?.[me] || '') : ''} deck={watch ? undefined : `${config.decks[0]?.name || ''}${net?.rating != null ? ` · ${net.rating}` : ''}`} />
+        <Plate name={names[me]} p={P} active={view.current === me} art="arichi" color="var(--sparr)" sub={watch ? (config.bots?.[me] || '') : ''} deck={watch ? undefined : config.decks[0]?.name || ''} />
       </aside>
 
       {/* ================= BOARD ================= */}
@@ -338,10 +337,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         {over && <div className="inner">
           <div className={`display ${watch || won ? '' : 'lose'}`}>{watch ? (over.winner == null ? 'Draw' : `${names[over.winner]} wins`) : over.winner == null ? 'Draw' : won ? 'Victory' : 'Defeat'}</div>
           <div className="sub">{REASON[over.reason || ''] || over.reason}</div>
-          {myRating && <div className={`rating-change ${myRating.change >= 0 ? 'up' : 'down'}`}>Rating {myRating.rating} <b>{myRating.change >= 0 ? '+' : ''}{myRating.change}</b></div>}
-          {net && over.ratings && !myRating?.change && <div className="stats">Friendly match: ratings unchanged</div>}
           <div className="stats">Turn {view.turn} · {view.players[me].life.length} of your Life Cards left · {view.players[1 - me].life.length} of theirs</div>
-          <div style={{ display: 'flex', gap: 12 }}><button className="btn sparr" onClick={rematch}>{watch ? 'Run again' : net ? 'Back to the lobby' : 'Rematch'}</button>
+          <div style={{ display: 'flex', gap: 12 }}><button className="btn sparr" onClick={rematch}>{watch ? 'Run again' : net ? 'Play again' : 'Rematch'}</button>
             <button className="btn ghost" onClick={() => setBanner(false)}>See the board</button>{!net && <button className="btn ghost" onClick={leave}>Main menu</button>}</div>
         </div>}
       </div>

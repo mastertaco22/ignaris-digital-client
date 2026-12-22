@@ -158,9 +158,12 @@ Phases 3 to 6 are built as a first playable desktop app (`app/`), installed on W
    history and a leaderboard, 90-second decisions with a safe default and forfeit after three timeouts, concession,
    reconnection. The online server is the same program in online-only mode, packaged as a container image (`Dockerfile`).
    See `docs/ONLINE.md`.
+7. **Play a Friend**: for now, online play is host-and-share-a-code. The host's PC runs the game server and a free
+   Cloudflare Quick Tunnel gives it an address; the tunnel's name is the code. Ranked matchmaking is switched off until
+   there is a hosted server.
 
 Next:
 
-- **Online, step 2**: host the online server, then sign-in so a profile can move between PCs, a friends list, spectating.
+- **Online, step 2**: a hosted server for ranked play, sign-in so a profile can move between PCs, a friends list, spectating.
 - **Polish (Phase 8)**: card images rendered by Card Studio in place of the website stand-ins, more animation (attacks,
   shatters, Symbiote mutation), sound, and code signing for the installer.

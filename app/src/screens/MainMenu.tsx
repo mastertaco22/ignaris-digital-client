@@ -52,7 +52,7 @@ export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckSt
           <button className="mi" style={{ ['--i' as string]: 1, ['--t' as string]: 'var(--lord)' }} onClick={() => go({ name: 'setup', mode: 'watch' })}>
             <img className="emblem" src={icon('lord')} alt="" /><div><div className="display">Watch Bots Battle</div><small>Pick two decks and two bots, set the speed</small></div><span className="go">➜</span></button>
           <button className="mi" style={{ ['--i' as string]: 2, ['--t' as string]: 'var(--sparr)' }} onClick={() => go({ name: 'online' })}>
-            <img className="emblem" src={icon('sparr')} alt="" /><div><div className="display">Play Online</div><small>Ranked matchmaking, or a private room with a friend</small></div><span className="go">➜</span></button>
+            <img className="emblem" src={icon('sparr')} alt="" /><div><div className="display">Play a Friend</div><small>Host a game and send the code, or join with your friend's code</small></div><span className="go">➜</span></button>
           <div className="row2">
             <button className="mi" style={{ ['--i' as string]: 3, ['--t' as string]: 'var(--symbiote)' }} onClick={() => go({ name: 'decks' })}>
               <img className="emblem" src={icon('symbiote')} alt="" /><div><div className="display">Deck Builder</div><small>Build &amp; validate</small></div></button>
