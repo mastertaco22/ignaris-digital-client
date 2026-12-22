@@ -6,10 +6,19 @@ ROOT = os.path.abspath(os.path.join(SPECPATH, '..', '..'))
 ENGINE = os.path.join(ROOT, 'engine', 'playtester')
 engine_files = [(os.path.join(ENGINE, f), 'playtester') for f in os.listdir(ENGINE)
                 if f.endswith(('.py', '.json', '.html', '.ico')) and f not in ('tests.py',)]
-# the standard-library modules the playtester imports (it is loaded at run time, so PyInstaller can't see them)
-stdlib = ['argparse', 'collections', 'concurrent.futures', 'copy', 'csv', 'ctypes', 'difflib', 'http.server', 'itertools', 'json',
-          'math', 'multiprocessing', 'random', 're', 'runpy', 'shutil', 'subprocess', 'tempfile', 'time', 'urllib.parse',
-          'urllib.request', 'xml.etree.ElementTree', 'xml.sax.saxutils', 'html', 'statistics', 'functools', 'heapq', 'bisect']
+# Every module the playtester imports (it is loaded at run time, so PyInstaller can't follow its imports): read from its source.
+import ast
+own = {f[:-3] for f in os.listdir(ENGINE) if f.endswith('.py')}
+stdlib = set()
+for f in os.listdir(ENGINE):
+    if not f.endswith('.py'): continue
+    for node in ast.walk(ast.parse(open(os.path.join(ENGINE, f), encoding='utf-8').read())):
+        if isinstance(node, ast.Import): names = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module: names = [node.module]
+        else: continue
+        stdlib.update(n for n in names if n.split('.')[0] not in own)
+stdlib = sorted(stdlib)
+print('playtester imports:', ', '.join(stdlib))
 
 a = Analysis([os.path.join(ROOT, 'server', 'run_server.py')], pathex=[os.path.join(ROOT, 'server')],
              datas=engine_files + [(os.path.join(ROOT, 'server', 'data'), 'data')],
