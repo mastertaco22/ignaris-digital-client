@@ -62,7 +62,7 @@ export function MatchSetup({ mode, go, store }: { mode: 'solo' | 'watch'; go: (s
       <div className={`setup-bg ${mode}`} />
       <header className="screen-top">
         <button className="btn sm ghost back-btn" onClick={() => go({ name: 'menu' })}>← Main menu</button>
-        <div className="display title">{mode === 'solo' ? 'Play vs AI' : 'Watch Bots Battle'}</div>
+        <div className="display title">{mode === 'solo' ? 'Player vs Bot' : 'Bot vs Bot'}</div>
         <div className="spacer" />
         <button className="btn sm ghost" onClick={() => go({ name: 'decks' })}>Deck Builder</button>
       </header>

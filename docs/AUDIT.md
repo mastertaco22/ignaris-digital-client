@@ -146,7 +146,7 @@ Phases 3 to 6 are built as a first playable desktop app (`app/`), installed on W
    The battlefield draws only what the server sends for your seat (`view.py`). Clicks on the board map onto the engine's
    options: a hand card, attackers then a target, a Symbiote then the Entity to mutate. Anything else the rules let you
    choose comes up as a choice with card pictures.
-3. **Solo vs AI** (Easy = Greedy, Normal = Careful, Hard = Spike) and **Watch Bots Battle** run through the same match
+3. **Solo vs AI** (Easy = Greedy, Normal = Careful, Hard = Spike) and **Bot vs Bot** run through the same match
    server and engine: one gameplay system.
 4. **Deck Builder and Collection** use the engine's deck rules. Decks are saved in the player's profile folder.
 5. **Packaging**: the server and engine become `ignaris-server.exe` (PyInstaller, `app/build/ignaris-server.spec`), and

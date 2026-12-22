@@ -16,11 +16,11 @@ Start with **[docs/AUDIT.md](docs/AUDIT.md)**: the repository audit, the archite
 
 What you can do in it now:
 
-- **Play vs AI** at Easy, Normal or Hard (the playtester's Greedy, Careful and Spike bots). The bots see only what a player
+- **Player vs Bot** at Easy, Normal or Hard (the playtester's Greedy, Careful and Spike bots). The bots see only what a player
   at the table would see. You pick your deck, the opponent's deck (or a random starter) and who goes first.
   You play on the board: click a hand card to play it; in the Strike Phase, click your attackers and then a target. Every
   choice the rules give you (which Life Card, which card to take, responses and Counter Summons) comes up as a choice.
-- **Watch Bots Battle**: two decks, two bot levels, pause and resume, four speeds, restart, the action shown as it happens,
+- **Bot vs Bot**: two decks, two bot levels, pause and resume, four speeds, restart, the action shown as it happens,
   and the full log.
 - **Deck Builder and Collection**: all 124 cards with filters, live deck rules, import and export in the playtester's
   decklist format. Your decks are saved in `%APPDATA%\Ignaris Digital\decks.json`.

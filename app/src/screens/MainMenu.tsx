@@ -48,9 +48,9 @@ export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckSt
         <h2 className="display tagline">Summon <span>•</span> Mutate <span>•</span> Unleash <span>•</span> Conquer</h2>
         <nav className="menu">
           <button className="mi primary" style={{ ['--i' as string]: 0, ['--t' as string]: 'var(--beast)' }} onClick={() => go({ name: 'setup', mode: 'solo' })}>
-            <img className="emblem" src={icon('beast')} alt="" /><div><div className="display">Play vs AI</div><small>Easy · Normal · Hard: the playtester's bots, no peeking</small></div><span className="go">➜</span></button>
+            <img className="emblem" src={icon('beast')} alt="" /><div><div className="display">Player vs Bot</div><small>Easy · Normal · Hard: the playtester's bots, no peeking</small></div><span className="go">➜</span></button>
           <button className="mi" style={{ ['--i' as string]: 1, ['--t' as string]: 'var(--lord)' }} onClick={() => go({ name: 'setup', mode: 'watch' })}>
-            <img className="emblem" src={icon('lord')} alt="" /><div><div className="display">Watch Bots Battle</div><small>Pick two decks and two bots, set the speed</small></div><span className="go">➜</span></button>
+            <img className="emblem" src={icon('lord')} alt="" /><div><div className="display">Bot vs Bot</div><small>Pick two decks and two bots, set the speed</small></div><span className="go">➜</span></button>
           <button className="mi" style={{ ['--i' as string]: 2, ['--t' as string]: 'var(--sparr)' }} onClick={() => go({ name: 'online' })}>
             <img className="emblem" src={icon('sparr')} alt="" /><div><div className="display">Play a Friend</div><small>Host a game and send the code, or join with your friend's code</small></div><span className="go">➜</span></button>
           <div className="row2">
