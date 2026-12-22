@@ -34,9 +34,10 @@ index. Proof, `server/tests/test_seat.py`: 60 complete games with seats answerin
 exercised, the engine's card-count invariant held after every game, and no decision ever contained the opponent's hand or a
 face-down Life Card.
 
-One small engine change was needed (answers 4 to 6 below), so that a person makes the choices the rules give a player. It is in
-`engine-patches/0001-...patch`, for the Card Studio playtester. It is not yet pushed, because any push to that repository
-publishes a new "Latest build" installer.
+Ignaris Digital is its own desktop app: the engine ships inside it (`engine/playtester/`, copied from Card Studio), so it installs
+and plays without Card Studio. One small engine change was needed (answers 4 to 6 below), so that a person makes the choices the
+rules give a player. It is applied to the client's copy and also kept as `engine-patches/0001-...patch`, should you later want
+Card Studio's playtester to have it too. Card Studio itself is untouched.
 
 ### Card data is linked to Card Studio and The Ultimate Ignaris Master Sheet
 

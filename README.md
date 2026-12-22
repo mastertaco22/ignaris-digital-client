@@ -16,6 +16,7 @@ Start with **[docs/AUDIT.md](docs/AUDIT.md)**: the repository audit, the archite
 | `server/ignaris_server/` | The start of the match server: `engine.py` loads the Card Studio playtester and its card data, `view.py` builds what each seat may see, and `seat.py` lets a person or a remote player take a seat. |
 | `server/tests/test_seat.py` | Proof that full games run through the remote-seat protocol, with no hidden-information leaks. |
 | `server/data/master_sheet.json` | Snapshot of The Ultimate Ignaris Master Sheet, used only on a computer without Card Studio. |
+| `engine/playtester/` | The rules engine, effects and bots from Card Studio, shipped inside the client so it runs as its own app (see `engine/README.md`). |
 | `engine-patches/` | The engine change the client needs (a person makes the choices the rules give a player; optional Sparr charging; Grimly fix), for the Card Studio playtester. |
 | `tools/import_assets.py` | Builds `assets/catalog.json` from the Card Studio card list, takes card images from a Card Studio export (website scans stand in until then), and copies brand assets from `ignaristcg.com`. |
 | `tools/demo_snapshot.py` | Captures a real mid-game position from the engine for the battlefield prototype. |
@@ -23,18 +24,11 @@ Start with **[docs/AUDIT.md](docs/AUDIT.md)**: the repository audit, the archite
 
 ## Setup
 
-Check out the sibling repositories next to this one:
+The rules engine ships in this repo. Only the brand-asset import needs the website repository next to this one:
 
 ```
-affinity-card-automator/   (branch claude/relaxed-einstein-mdk22r: Card Studio and its playtester)
-ignaristcg.com/            (official card images and brand assets)
+ignaristcg.com/            (logos, key art, fonts)
 ignaris-digital-client/    (this repo)
-```
-
-Until the patch is merged into Card Studio, apply it to the playtester checkout:
-
-```bash
-cd ../affinity-card-automator && git am ../ignaris-digital-client/engine-patches/*.patch
 ```
 
 Rebuild the catalogue after adding cards in Card Studio, or after a new set. To use the Studio's card images, export the cards

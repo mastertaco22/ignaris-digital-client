@@ -1,0 +1,621 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ignaris Playtester</title><link rel="icon" type="image/png" href="data:image/png;base64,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">
+<style>
+:root{color-scheme:dark;--bg:#0e0f12;--panel:#15161b;--line:#262832;--line2:#33363f;--soft:#1b1d23;--raise:#23252d;--text:#e8e9ec;--mute:#a3a7b2;--accent:#ff7a3d;--p0:#4c9dff;--p1:#ff9f43;--good:#3ecf8e;--bad:#ff5f5f;--warnbg:rgba(243,181,67,.13);--warn:#f3b543}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2f323c;border-radius:10px;border:2px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:#3d414d}::-webkit-scrollbar-corner{background:transparent}a{color:#ffae6b}
+header{background:var(--panel);border-bottom:1px solid var(--line)}
+.top{max-width:1080px;margin:0 auto;padding:16px 24px 0;display:flex;align-items:baseline;gap:12px}.top h1{margin:0;font-size:19px;letter-spacing:.2px}.top span{color:var(--mute);font-size:13px}
+nav{max-width:1080px;margin:0 auto;padding:6px 24px 0;display:flex;gap:2px}nav button{background:none;color:var(--mute);border:0;border-bottom:2px solid transparent;padding:10px 14px;font:inherit;cursor:pointer}nav button.on{color:var(--text);border-color:var(--accent);font-weight:600}
+main{max-width:1080px;margin:0 auto;padding:22px 24px 70px}.hide{display:none!important}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}.card h3{margin:0 0 4px;font-size:16px}.card>.sub{color:var(--mute);font-size:13px;margin:0 0 14px}
+.c0{border-top:3px solid var(--p0)}.c1{border-top:3px solid var(--p1)}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:12px}.f3{grid-template-columns:1fr 1fr 1fr}.f label,.lbl{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mute)}
+input,select,textarea{background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px}textarea{width:100%;font-family:Consolas,monospace;font-size:13px}
+input:focus,select:focus,textarea:focus{outline:0;box-shadow:0 0 0 3px rgba(255,122,61,.15);border-color:var(--accent)}select option{background:var(--soft)}input[type=checkbox],input[type=radio]{accent-color:var(--accent)}
+.hint{color:var(--mute);font-size:12.5px}.mute{color:var(--mute)}.pos{color:var(--good)}.neg{color:var(--bad)}
+details>summary{cursor:pointer;color:var(--accent);font-size:13px;list-style:none;margin-top:12px}details>summary::-webkit-details-marker{display:none}details>summary:before{content:"▸ ";}details[open]>summary:before{content:"▾ "}
+details.fold{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin-bottom:12px}details.fold>summary{margin:0;color:var(--text);font-weight:600;font-size:15px}details.fold[open]>summary{margin-bottom:12px}
+button{font:inherit}button.go{background:linear-gradient(180deg,#ff8a4f,#f2672a);color:#1c0b03;border:1px solid #ff8a4f;border-radius:9px;padding:11px 22px;font-size:15px;font-weight:600;cursor:pointer}button.go:disabled,button.sec:disabled{opacity:.45;cursor:default}
+button.go:hover:not(:disabled){background:linear-gradient(180deg,#ff9862,#ff7434)}button.sec{background:var(--raise);color:var(--text);border:1px solid var(--line2);border-radius:9px;padding:10px 16px;font-size:14px;cursor:pointer}button.sec:hover{background:#2c2f39;border-color:#3e4250}button.small{padding:5px 11px;font-size:13px}
+button.link{background:none;border:0;color:var(--accent);cursor:pointer;padding:0;font-size:13px}
+.row2{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.bar{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.err{color:var(--bad);white-space:pre-wrap;font-size:14px}.err:empty{display:none}.err{margin-top:10px}
+.warn{background:var(--warnbg);color:var(--warn);border-radius:8px;padding:8px 12px;margin:8px 0;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}.tile b{display:block;font-size:26px;line-height:1.2}.tile span{color:var(--mute);font-size:12.5px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}th{color:var(--mute);font-weight:500;font-size:12.5px}tr:last-child td{border-bottom:0}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--soft)}tr.detail td{background:var(--soft);font-size:13px}
+.split{display:flex;height:22px;border-radius:6px;overflow:hidden;font-size:12px;line-height:22px;color:#fff;min-width:160px}.split i{display:block;text-align:center;font-style:normal}
+.mini{display:inline-block;height:9px;background:var(--accent);border-radius:3px;vertical-align:middle}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;max-height:480px;overflow:auto;font-size:12.5px;margin:8px 0 0}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}.b-BROKEN{background:#d63939}.b-VERY{background:#e8590c}.b-STRONG{background:#d98a00}.b-BALANCED{background:#1f8f5f}.b-WEAK{background:#4a4f5c}
+.trialbar{background:rgba(255,122,61,.1);border:1px solid rgba(255,122,61,.45);border-radius:12px;padding:10px 14px;margin:0 0 16px;font-size:13.5px}.trialcmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.trialcmp>div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}.trialcmp b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:3px}.tag.try{background:rgba(255,122,61,.16);color:#ffae6b}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:var(--warnbg);color:var(--warn);margin:1px 4px 1px 0;white-space:nowrap}.tag.red{background:rgba(255,95,95,.14);color:#ff8585}.tag.green{background:rgba(62,207,142,.14);color:#5fdca4}.tag.grey{background:var(--raise);color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:4px 12px;border-radius:16px;font-size:13px;border:1px solid var(--line2);background:var(--raise);cursor:pointer}.chip.on{background:var(--accent);color:#1c0b03;border-color:var(--accent)}
+.pick{display:inline-flex;align-items:center;gap:6px;margin:0 6px 6px 0;padding:4px 6px 4px 12px;border-radius:16px;font-size:13px;background:rgba(255,122,61,.14);color:#ffae6b}.pick button{border:0;background:none;color:#ffae6b;cursor:pointer;font-size:15px;line-height:1;padding:0 4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}.seg button{border:0;background:var(--raise);padding:8px 16px;cursor:pointer;color:var(--mute)}.seg button.on{background:var(--accent);color:#1c0b03}
+.wr{position:relative;display:inline-block;width:84px;height:8px;background:var(--raise);border-radius:4px;vertical-align:middle;margin-right:8px;overflow:hidden}.wr i{display:block;height:100%}.wr em{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#6c717e}
+.v-BROKEN{background:#d63939}.v-VERY{background:#e8590c}.v-STRONG{background:#f08c00}.v-BALANCED{background:#2f9e66}.v-WEAK{background:#6c717e}
+.jobbar{position:sticky;top:0;z-index:5;background:#221c12;border-bottom:1px solid #4a3a1c}.jobbar>div{max-width:1080px;margin:0 auto;padding:8px 24px;display:flex;gap:14px;align-items:center;font-size:14px}.jobbar .bar{flex:1;margin:0}
+.deck{background:var(--soft);border-radius:8px;padding:8px 12px;font:12.5px/1.55 Consolas,monospace;white-space:pre;columns:3;column-gap:24px;margin:8px 0}
+.empty{color:var(--mute);font-size:13.5px;padding:10px 0 2px}
+.grid>*,.f>*{min-width:0}.f select,.f input{width:100%}#players textarea{min-height:240px}#players .f{grid-template-columns:1.8fr 1fr}
+.deckhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 4px;font-size:12.5px;color:var(--mute)}.deckhead select{font-size:13px;padding:5px 8px;max-width:210px}
+.sechead{margin:4px 0 14px}.sechead h2{margin:0 0 2px;font-size:19px}.sechead .sub{color:var(--mute);font-size:13px;margin:0}
+main:has(#lab:not(.hide)){max-width:1380px}
+.lab{display:grid;grid-template-columns:214px minmax(0,1fr);gap:26px;align-items:start}
+.toc{position:sticky;top:16px;display:flex;flex-direction:column;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 10px}
+.tochead{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);padding:2px 8px 8px}
+.toc a{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;color:var(--text);text-decoration:none;border:1px solid transparent;cursor:pointer}
+.toc a:hover{background:var(--soft)}.toc a.on{background:rgba(255,122,61,.1);border-color:rgba(255,122,61,.4)}
+.toc a b{display:block;font-size:13px;font-weight:600;line-height:1.3}.toc a small{display:block;color:var(--mute);font-size:11.5px;line-height:1.35}
+.toc .busy{width:7px;height:7px;border-radius:50%;background:var(--accent);margin-left:auto;flex:none;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.25}}
+.num{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--raise);color:var(--mute);font-weight:700;font-size:12px}
+.toc a.on .num,.lhead .num{background:linear-gradient(135deg,#ff9a5c,#ff4d1a);color:#160b05;box-shadow:0 0 14px rgba(255,110,50,.35)}
+.lsec{position:relative;background:linear-gradient(180deg,rgba(255,122,61,.07),rgba(255,122,61,0) 160px),#111216;border:1px solid var(--line2);border-top:3px solid var(--accent);border-radius:16px;padding:22px 24px 10px;margin-bottom:44px;scroll-margin-top:16px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.lhead{display:flex;gap:14px;align-items:center;margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.lhead .num{width:36px;height:36px;border-radius:10px;font-size:17px}.lhead h2{margin:0;font-size:22px;letter-spacing:.2px}.lhead .sub{margin:2px 0 0;color:var(--mute);font-size:13px}
+.lsec>.sub{color:var(--mute);font-size:13px;margin:0 0 14px}.lsec .card{background:var(--soft)}
+@media(max-width:1000px){.lab{grid-template-columns:1fr}.toc{flex-direction:row;overflow-x:auto;top:0;z-index:5;padding:8px}.toc a small,.tochead{display:none}.toc a{white-space:nowrap}.lsec{scroll-margin-top:76px}}
+</style>
+<header><div class="top"><h1>Ignaris Playtester</h1><span>Bots play thousands of games so you don't have to</span></div>
+<nav><button id="t-lab" class="on" onclick="tab('lab')">Meta Lab</button><button id="t-res" onclick="tab('res')">Results</button><button id="t-cardlib" onclick="tab('cardlib')">Cards</button></nav></header>
+<div class="jobbar hide" id="jobbar"><div><b id="jobkind"></b><div class="bar"><i id="jobpi"></i></div><span id="jobtxt" class="mute"></span><button class="sec small" onclick="stopJob()">Stop</button></div></div>
+<div id="buildwarn" class="hide" style="background:#5a1d14;border-bottom:1px solid #b5442c;color:#ffd9cf;padding:10px 18px;font-size:14px"></div>
+<main>
+
+
+<!-- ============ RESULTS ============ -->
+<section id="res" class="hide"><div id="d"></div></section>
+
+<!-- ============ HISTORY ============ -->
+
+<!-- ============ CARDS ============ -->
+<section id="cardlib" class="hide">
+ <div class="card"><h3>Cards</h3>
+  <p class="sub">Add new cards, change stats or wording, or take cards out. Changes apply straight away to every test (no restart, no rebuild). Stats, levels, costs and rarity work immediately, and so do effects: a new or reworded effect is <b>read from its wording</b> and played as written, as long as it uses the standard phrases (see <b>How to word effects</b>). An effect that cannot be read is marked <span class="tag red">can't read yet</span>, with the part that was not understood. Click <b>Program with Claude</b> and Claude programs it on this PC, even a brand-new mechanic, using your Claude subscription (it opens in its own window; nothing to rebuild).</p>
+  <div id="studiobox"></div>
+  <details style="margin:10px 0"><summary><b>How to word effects</b></summary><div class="hint" style="margin-top:6px">Write each effect as sentences of the form <i>[Once per turn,] [trigger,] [if condition,] [you may] [exert 1 Sparr card to] action [and action]</i>. These phrases are understood (numbers, card types and names can change):<ul id="phrases" style="columns:2;margin-top:6px"></ul>Information-only effects ("look at…", "reveal…") are accepted and do nothing in the simulation. The cards already in the game keep their programmed effect while their wording is unchanged.</div></details>
+  <div class="actions" style="flex-wrap:wrap;gap:8px"><button class="go" onclick="libEdit(null)">Add a card</button><button class="sec nolive" onclick="$('impbox').classList.toggle('hide')">Import cards</button>
+   <a class="sec small" style="text-decoration:none;padding:8px 12px" href="/api/cardlib/export?what=all&fmt=csv" download>Download all cards (CSV)</a><a class="sec small" style="text-decoration:none;padding:8px 12px" href="/api/cardlib/export?what=all&fmt=json" download>Download all cards (JSON)</a>
+   <a class="sec small" style="text-decoration:none;padding:8px 12px" href="/api/cardlib/export?what=edits" download>Download my changes</a></div>
+  <div id="impbox" class="hide" style="margin-top:12px"><label class="lbl">Paste cards from a spreadsheet (with a header row: Name, Set, Type, Rarity, Level, Summon, GY Cost, Seals, HP, Weak HP, ATK, Effect) or as JSON. Cards with an existing name are updated.<textarea id="imptx" rows="8" placeholder="Name	Set	Type	Rarity	Level	GY Cost	Seals	HP	Weak HP	ATK	Effect"></textarea></label>
+   <div class="actions"><button class="go" onclick="libImport()">Import</button><span class="hint" id="impmsg"></span></div></div>
+  <div class="card nolive" id="shbox" style="margin-top:14px;background:var(--soft)"><h3>Linked Google Sheet</h3>
+   <p class="sub">Keep the cards in step with your master sheet: change a stat or wording in the sheet, then click <b>Check for changes</b> and <b>Apply</b>. Every tab with a NAME column is read (so a new tab for a new set is picked up), new rows become new cards, and cards with no row are taken out. The sheet must be shared as <i>Anyone with the link can view</i>. Applying the sheet replaces the changes made below in this tab.</p>
+   <div class="row2" style="flex-wrap:wrap;gap:8px;align-items:center"><input id="sh-url" style="flex:1;min-width:280px" placeholder="Google Sheets link" onchange="shSave({url:this.value})">
+    <button class="sec" id="sh-chk" onclick="shRun('check')">Check for changes</button><button class="go" id="sh-app" onclick="shRun('apply')">Apply sheet</button></div>
+   <label class="hint" style="display:block;margin-top:8px"><input type="checkbox" id="sh-auto" onchange="shSave({auto:this.checked})"> Sync automatically when the app starts</label>
+   <div class="hint" id="sh-info" style="margin-top:6px"></div><div class="err" id="sh-e"></div><div id="sh-out"></div></div>
+  <div class="err" id="lib_e"></div>
+  <div id="libtrials"></div>
+  <div id="libtodo"></div>
+  <div id="libfx"></div>
+  <div id="libform"></div>
+  <div class="row2" style="margin-top:14px;justify-content:space-between"><div class="seg" id="libseg"></div><input id="libq" placeholder="Search…" oninput="LQ=this.value.toLowerCase();libRender()" style="width:200px"></div>
+  <div id="lib"></div>
+ </div>
+</section>
+
+<!-- ============ META LAB ============ -->
+<section id="lab" class="lab"><aside class="toc" id="toc"></aside><div class="labbody"><div id="trialnote"></div>
+ <div class="lsec" id="s-vs" data-tsub="Player 1 against Player 2"><div class="lhead"><span class="num">1</span><div><h2>Deck vs deck</h2><p class="sub">Player 1 against Player 2: paste a 50-card decklist for each, pick their bots, and play as many games as you like. The decks are remembered for next time.</p></div></div>
+ <div class="grid" id="players"></div>
+ <div class="card"><h3>Play the two decks against each other</h3><p class="sub">Spike thinks ahead before every move (about 1–2 seconds a game), so 100–300 games is plenty. Careful plays 2,000 games in about 10 seconds.</p>
+  <div class="f"><label>Number of games<input name="games" type="number" value="150" min="1" max="50000"></label>
+  <label>Who goes first<select name="first"><option value="random">Random</option><option value="0">Player 1 (blue)</option><option value="1">Player 2 (orange)</option></select></label></div>
+  <details><summary>Advanced settings</summary><div class="f" style="margin-top:12px">
+   <label>Random seed (same seed = same results)<input name="seed" type="number" value="1"></label>
+   <label>Turn limit per game<input name="max_turns" type="number" value="200"></label></div>
+   <label class="hint" style="display:flex;gap:8px;margin-top:12px"><input type="checkbox" name="sick"> House rule test: Entities cannot attack on the turn they are summoned (the guide allows it).</label></details>
+  <div class="actions"><button class="go" id="go" onclick="run()">Run playtest</button><button class="sec" onclick="watch()">Watch one game</button><span class="hint" id="s"></span></div>
+  <div class="bar" id="pb" hidden><i id="pi"></i></div><div class="err" id="e"></div></div>
+ <div id="watchout"></div>
+ </div>
+ <div class="lsec" id="s-lib" data-tsub="Your deck library"><div class="lhead"><span class="num">2</span><div><h2>Saved decks</h2><p class="sub">Your deck library. Pick a saved deck from the menu above each decklist, or send one from here.</p></div></div>
+ <div class="card" id="decklib"><div class="row2" style="justify-content:space-between"><div></div>
+  <div class="row2"><input id="dlq" placeholder="Search…" oninput="DLQ=this.value.toLowerCase();renderDeckLib()" style="width:180px"><button class="sec small" onclick="addDeckForm()">Add a deck</button></div></div>
+  <div id="dladd"></div><div class="err" id="dl_e"></div><div id="dllist"></div></div>
+ </div>
+
+ <div class="lsec" id="s-cards" data-tsub="How strong each card is"><div class="lhead"><span class="num">3</span><div><h2>Card testing</h2><p class="sub">Card tester and balance report: how strong each card is in a deck built around it.</p></div></div>
+  <p class="sub">Each card is tested in a deck built around it, the way a player would build it: the computer starts from the card's combo partners (cards that name it, search cards that can fetch it, cards of its type and cards that care about its type) and the strongest cards that fit, then tunes the deck by playing it against strong opponent decks. That deck then plays the identical deck without the card, so any difference comes from the card, and the card is also tested together with its best partner. <b>Every card</b> does this for the whole card pool and ends with a balance report: tiers, combos, loops, card advantage, search cards, cost efficiency, snowballing and whether games stay interactive. The bots learn from the report, so later tests use what they learned about which cards are strong.</p>
+  <div class="seg"><button id="m-all" class="on" onclick="setMode('all')">Every card</button><button id="m-pick" onclick="setMode('pick')">Choose cards</button></div>
+  <div id="pickbox" class="hide">
+   <div class="row2"><input id="pq" list="cardlist" placeholder="Type a card name…" style="min-width:260px" onkeydown="if(event.key==='Enter')addPick()"><datalist id="cardlist"></datalist><button class="sec small" onclick="addPick()">Add</button></div>
+   <div id="picks" style="margin-top:10px"></div>
+   <label class="hint hide" id="togbox" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tog" onchange="labEst()"> Test them together as a combo (one deck built around all of them) instead of one at a time</label>
+  </div>
+  <div class="row2" style="margin-top:6px">
+   <label class="lbl">Effort<select id="ce" onchange="labEst()"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="deep">Deep</option></select></label>
+   <label class="lbl">Bot<select id="cb" onchange="labEst()"><option value="careful">Careful (realistic, fast)</option><option value="spike" id="cb-spike">Spike (strongest, slow; chosen cards only)</option><option value="greedy">Greedy (fast, reckless)</option></select></label>
+  </div>
+  <div class="actions"><button class="go jobbtn" onclick="cardRun()">Run test</button><span class="hint" id="cest"></span></div>
+  <div class="hint" id="brat"></div>
+  <div class="err" id="cards_e"></div><div class="err" id="balance_e"></div>
+  <div id="balance"></div>
+  <div id="cards"></div>
+ </div>
+
+ <div class="lsec" id="s-deck" data-tsub="How one deck holds up"><div class="lhead"><span class="num">4</span><div><h2>Deck testing</h2><p class="sub">See how one of your decks holds up, and what beats it.</p></div></div>
+  <p class="sub">Paste one 50-card deck. The computer breeds the strongest decks it can find to beat it, then plays your deck many times against those counters and against a field of random decks. You get a verdict, what beats it, which of its cards pull their weight, and any loopholes it uncovers.</p>
+  <div class="grid" style="gap:18px">
+   <label class="lbl"><div class="deckhead" style="margin:0"><span>Your decklist</span><span id="dtpick"></span></div><textarea id="dtx" rows="10" placeholder="14 Sparr&#10;3 Vectunia&#10;3x Timagar&#10;Reek x3"></textarea></label>
+   <div style="display:flex;flex-direction:column;gap:12px">
+    <label class="lbl">Deck name<input id="dtn" placeholder="My deck"></label>
+    <label class="lbl">Search effort<select id="dte" onchange="labEst()"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="deep">Deep</option></select></label>
+    <label class="lbl">Bot for the final games<select id="dtb" onchange="labEst()"><option value="careful">Careful (fast)</option><option value="spike">Spike (strongest, slower, fewer games)</option></select></label>
+    <button class="link" style="align-self:flex-start" onclick="fromP1()">Copy Player 1's decklist from Deck vs deck</button>
+   </div>
+  </div>
+  <div class="actions"><button class="go jobbtn" onclick="deckTestRun()">Test this deck</button><span class="hint" id="dtest"></span></div>
+  <div class="hint" id="deckmsgdt"></div><div class="err" id="deck_e"></div>
+  <div id="decktest"></div>
+ </div>
+
+ <div class="lsec" id="s-build" data-tsub="Breed the strongest decks"><div class="lhead"><span class="num">5</span><div><h2>Deck builder</h2><p class="sub">Let the computer breed the strongest legal decks.</p></div></div>
+  <p class="sub">The computer breeds the strongest legal decks it can: it starts from random decks that follow the guide's deck rules, keeps the winners, mutates them and repeats, over several separate searches. The winners are then checked against random decks and each other, and for crashes, stalled games and very fast wins.</p>
+  <div class="row2"><label class="lbl">Search effort<select id="me" onchange="labEst()"><option value="quick">Quick</option><option value="standard" selected>Standard</option><option value="deep">Deep</option></select></label>
+   <label class="lbl">Bot<select id="mb" onchange="labEst()"><option value="careful">Careful</option><option value="greedy">Greedy</option></select></label></div>
+  <div class="actions"><button class="go jobbtn" onclick="deckRun()">Build the strongest decks</button><span class="hint" id="mest"></span></div>
+  <div class="err" id="meta_e"></div>
+  <div id="meta"></div>
+ </div>
+</div></section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id),pct=x=>(100*x).toFixed(1)+'%',esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+async function api(u,o){const r=await fetch(u,o);return r.json()}
+const v=n=>document.getElementsByName(n)[0].value;
+
+/* ---------- set up ---------- */
+const pname=['Player 1','Player 2'];
+/* ---------- saved decks ---------- */
+let DECKS=[],DLQ='',DLOPEN={},DLREN=null;
+const TYN={SPARR:'Sparr',BEAST:'Beast',WARRIOR:'Warrior',LORD:'Lord',RUNE:'Rune',SYMBIOTE:'Symbiote'};
+function deckPick(p){return `<span class="row2" style="gap:6px"><select class="decksel" data-p="${p}" onchange="loadDeck('${p}',this)"></select><button type="button" class="sec small" onclick="saveDeck('${p}')">Save deck</button></span>`}
+const deckEls=p=>p==='dt'?[$('dtx'),$('dtn')]:[document.getElementsByName('text'+p)[0],document.getElementsByName('dname'+p)[0]];
+function fillPickers(){document.querySelectorAll('.decksel').forEach(sel=>{sel.innerHTML=`<option value="">${DECKS.length?'Pick a saved deck…':'No saved decks yet'}</option>`+DECKS.map(d=>`<option value="${d.id}">${esc(d.name)}${d.problem?' (needs fixing)':''}</option>`).join('');sel.disabled=!DECKS.length})}
+async function deckLoad(){DECKS=await api('/api/decks');if(!$('dtpick').innerHTML)$('dtpick').innerHTML=deckPick('dt');fillPickers();renderDeckLib()}
+function loadDeck(p,sel){const d=DECKS.find(x=>x.id==sel.value);sel.value='';if(!d)return;const [t,n]=deckEls(p);t.value=d.text;n.value=d.name;deckMsg(p,`Loaded ${d.name}.`);if(p!=='dt')saveSetup()}
+function deckMsg(p,m,err){const e=$('deckmsg'+p);if(!e)return;e.textContent=m;e.style.color=err?'var(--bad)':'';clearTimeout(e._t);e._t=setTimeout(()=>e.textContent='',4000)}
+async function postDeck(name,text,msg){let r=await api('/api/decks/save',{method:'POST',body:JSON.stringify({name,text})});
+ if(r.exists){if(!confirm(`You already have a deck called ${name}. Replace it with this list?`))return null;r=await api('/api/decks/save',{method:'POST',body:JSON.stringify({name,text,overwrite:true})})}
+ if(r.error){msg(r.error,true);return null}await deckLoad();return r.deck}
+async function saveDeck(p){const [t,n]=deckEls(p);const name=n.value.trim();if(!t.value.trim())return deckMsg(p,'Paste a decklist first.',true);if(!name){n.focus();return deckMsg(p,'Type a deck name first, then save.',true)}
+ const d=await postDeck(name,t.value,(m,e)=>deckMsg(p,m,e));if(d){const x=DECKS.find(y=>y.id===d.id);deckMsg(p,x&&x.problem?`Saved ${d.name}, but it needs fixing: ${x.problem}`:`Saved ${d.name} to your decks.`,x&&x.problem)}}
+function addDeckForm(name='',text=''){$('dladd').innerHTML=`<div class="card" style="margin:12px 0 0;background:var(--soft)"><div class="f"><label>Deck name<input id="dla-n" value="${esc(name)}" placeholder="My deck"></label><div></div></div>
+ <label class="lbl" style="margin-top:10px">50-card decklist<textarea id="dla-t" rows="10" placeholder="14 Sparr&#10;3 Vectunia">${esc(text)}</textarea></label>
+ <div class="actions"><button class="go" onclick="addDeckSave()">Save deck</button><button class="sec" onclick="$('dladd').innerHTML=''">Cancel</button></div></div>`;
+ $('decklib').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('dla-n').focus(),300)}
+async function addDeckSave(){$('dl_e').textContent='';const d=await postDeck($('dla-n').value.trim(),$('dla-t').value,m=>$('dl_e').textContent=m);if(d){$('dladd').innerHTML='';DLOPEN[d.id]=true;renderDeckLib()}}
+function useSaved(id,p){const d=DECKS.find(x=>x.id===id);if(!d)return;const [t,n]=deckEls(p);t.value=d.text;n.value=d.name;
+ if(p==='dt'){$('dtx').scrollIntoView({behavior:'smooth'});deckMsg('dt',`Loaded ${d.name}.`)}else{saveSetup();$('players').scrollIntoView({behavior:'smooth'});deckMsg(p,`Loaded ${d.name}.`)}}
+async function delSaved(id){const d=DECKS.find(x=>x.id===id);if(d&&confirm(`Delete the saved deck ${d.name}?`)){await api('/api/decks/delete',{method:'POST',body:JSON.stringify({id})});deckLoad()}}
+async function renSaved(id){const v=$('dlr-'+id).value.trim();const r=await api('/api/decks/rename',{method:'POST',body:JSON.stringify({id,name:v})});if(r.error){$('dl_e').textContent=r.error;return}$('dl_e').textContent='';DLREN=null;deckLoad()}
+function renderDeckLib(){const L=DECKS.filter(d=>!DLQ||(d.name+' '+d.text).toLowerCase().includes(DLQ));
+ $('dllist').innerHTML=!DECKS.length?'<div class="empty">No saved decks yet. Type a name above a decklist and click Save deck, or use Add a deck.</div>':`<table style="margin-top:10px"><tr><th>Deck</th><th>Saved</th><th style="text-align:right">Use it as</th><th></th></tr>${L.map(d=>`<tr><td>${DLREN===d.id?`<span class="row2" style="gap:6px"><input id="dlr-${d.id}" value="${esc(d.name)}" onkeydown="if(event.key==='Enter')renSaved(${d.id});if(event.key==='Escape'){DLREN=null;renderDeckLib()}" style="width:200px"><button class="sec small" onclick="renSaved(${d.id})">Save</button></span>`:`<b class="row" style="cursor:pointer" onclick="DLOPEN[${d.id}]=!DLOPEN[${d.id}];renderDeckLib()">${esc(d.name)}</b>`}
+  <div class="hint">${d.problem?`<span class="neg">${esc(d.problem)}</span>`:Object.entries(d.types||{}).sort((a,b)=>(a[0]!=='SPARR')-(b[0]!=='SPARR')||b[1]-a[1]).map(([k,n])=>n+' '+(TYN[k]||k)).join(' · ')}${(d.warnings||[]).length?' · <span class="tag">'+d.warnings.length+' rule warning'+(d.warnings.length>1?'s':'')+'</span>':''}</div>
+  ${DLOPEN[d.id]?`<div class="deck" style="margin-top:8px">${esc(d.text)}</div>${(d.warnings||[]).map(w=>'<div class="warn">'+esc(w)+'</div>').join('')}`:''}</td>
+  <td class="hint" style="white-space:nowrap">${esc(d.time||'')}</td>
+  <td style="text-align:right;white-space:nowrap"><button class="sec small" onclick="useSaved(${d.id},0)">Player 1</button> <button class="sec small" onclick="useSaved(${d.id},1)">Player 2</button> <button class="sec small" onclick="useSaved(${d.id},'dt')">Deck tester</button></td>
+  <td style="text-align:right;white-space:nowrap"><button class="link" onclick="DLOPEN[${d.id}]=!DLOPEN[${d.id}];renderDeckLib()">${DLOPEN[d.id]?'Hide':'View'}</button> · <button class="link" onclick="DLREN=${d.id};renderDeckLib();setTimeout(()=>$('dlr-${d.id}').focus(),0)">Rename</button> · <button class="link" style="color:var(--bad)" onclick="delSaved(${d.id})">Delete</button></td></tr>`).join('')||'<tr><td class="empty">No decks match.</td></tr>'}</table>`}
+$('players').innerHTML=[0,1].map(k=>`<div class="card c${k}"><h3>${pname[k]}</h3><p class="sub">${k?'Orange':'Blue'} side</p><div class="f">
+<label>Bot<select name="bot${k}" onchange="botChanged()"><option value="spike">Spike: plays to win fast (strongest)</option><option value="careful">Careful: keeps a defender back (fast)</option><option value="planner">Planner: thinks ahead (slow)</option><option value="greedy">Greedy: attacks with everything</option><option value="random">Random: very weak</option></select></label>
+<label>Deck name<input name="dname${k}" placeholder="${pname[k]} deck"></label></div>
+<div class="deckhead"><span>50-card decklist</span>${deckPick(k)}</div><textarea name="text${k}" rows="12" placeholder="14 Sparr&#10;3 Vectunia&#10;3x Timagar&#10;Reek x3"></textarea><div class="hint" id="deckmsg${k}"></div></div>`).join('');
+function botChanged(){const slow=['spike','planner'].includes(v('bot0'))||['spike','planner'].includes(v('bot1'));const gi=document.getElementsByName('games')[0];if(slow&&+gi.value>300)gi.value=150;if(!slow&&+gi.value<=300)gi.value=1500}
+// Meta Lab outline: one entry per section, the one in view lit up, a dot while a job of that section runs
+function buildToc(){const t=$('toc');if(!t)return;t.innerHTML='<div class="tochead">Meta Lab</div>'+[...document.querySelectorAll('#lab .lsec')].map(x=>`<a data-s="${x.id}" onclick="$('${x.id}').scrollIntoView({behavior:'smooth',block:'start'})"><span class="num">${x.querySelector('.num').textContent}</span><span><b>${esc(x.querySelector('h2').textContent)}</b><small>${esc(x.dataset.tsub||'')}</small></span></a>`).join('');tocSpy()}
+function tocSpy(){const ss=[...document.querySelectorAll('#lab .lsec')];if(!ss.length||$('lab').classList.contains('hide'))return;let cur=ss[0];for(const x of ss)if(x.getBoundingClientRect().top<160)cur=x;if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=ss[ss.length-1];document.querySelectorAll('#toc a[data-s]').forEach(a=>a.classList.toggle('on',a.dataset.s===cur.id))}
+function tocBusy(id){const now=document.querySelector('#toc .busy');if(now&&now.parentNode.dataset.s===id)return;if(now)now.remove();const a=id&&document.querySelector(`#toc a[data-s="${id}"]`);if(a)a.insertAdjacentHTML('beforeend','<span class="busy" title="Running"></span>')}
+addEventListener('scroll',tocSpy,{passive:true});addEventListener('resize',tocSpy);
+function tab(t){['lab','res','cardlib'].forEach(x=>{$(x).classList.toggle('hide',x!==t);$('t-'+x).classList.toggle('on',x===t)});if(t!=='res'){HV=null;$('d').innerHTML=''}if(t==='res'){if(OK)resShow();load()}if(t==='lab')labLoad();if(t==='cardlib')libLoad()}
+const deckOpts=i=>({text:v('text'+i),dname:v('dname'+i)});
+const needDecks=()=>{const m=[0,1].filter(i=>!v('text'+i).trim()).map(i=>pname[i]);return m.length?m.join(' and ')+(m.length>1?' need':' needs')+' a 50-card decklist.':''};
+const cfg=()=>({games:v('games'),seed:v('seed'),first:v('first'),max_turns:v('max_turns'),sick:document.getElementsByName('sick')[0].checked,bot0:v('bot0'),bot1:v('bot1'),deck0:deckOpts(0),deck1:deckOpts(1)});
+async function run(){$('e').textContent=needDecks();if($('e').textContent)return;const r=await api('/api/run',{method:'POST',body:JSON.stringify(cfg())});if(r.error)$('e').textContent=r.error;else{was='run';poll()}}
+async function watch(){$('e').textContent=needDecks();if($('e').textContent)return;$('watchout').innerHTML='<div class="card empty">Playing one game…</div>';const c=cfg();c.games=1;const r=await api('/api/watch?cfg='+encodeURIComponent(JSON.stringify(c)));
+ if(!r.error)load();$('watchout').innerHTML=r.error?'':'<div class="card"><h3>One game, turn by turn</h3><p class="sub">Uses the seed in Advanced settings.</p><pre>'+esc(r.log.join('\n'))+'</pre></div>';if(r.error)$('e').textContent=r.error}
+
+/* ---------- jobs ---------- */
+let was=false;const KIND={run:'Playtest',dom:'Brokenness test',cards:'Card tester',meta:'Deck builder',deck:'Deck tester',balance:'Card balance report'};
+async function stopJob(){await api('/api/stop',{method:'POST',body:'{}'})}
+async function poll(){const s=await api('/api/status');const P=100*s.done/Math.max(s.total,1);
+ $('pb').hidden=!(s.running&&s.kind==='run');$('go').disabled=s.running;$('pi').style.width=P+'%';const left=s.eta!=null?' · '+(s.eta<60?'under a minute':dur(s.eta))+' left':s.running&&s.elapsed>=6&&!s.done?' · working out the time left…':'';
+ $('s').textContent=s.running&&s.kind==='run'?`Running… ${s.done} / ${s.total} games${left}`:'';
+ if(s.error&&s.kind==='run')$('e').textContent=s.error;
+ $('jobbar').classList.toggle('hide',!s.running);tocBusy(s.running&&{run:'s-vs',dom:'s-vs',cards:'s-cards',balance:'s-cards',deck:'s-deck',meta:'s-build'}[s.kind]);$('jobkind').textContent=KIND[s.kind]||'';$('jobpi').style.width=P+'%';
+ $('jobtxt').textContent=(s.note||`${s.done} / ${s.total} games`)+(s.stop?' (stopping…)':left);document.querySelectorAll('.jobbtn').forEach(b=>b.disabled=s.running);
+ if(s.running){was=s.kind;setTimeout(poll,600);return}
+ const R=await load();
+ if(was==='dom'){was=false;await show(s.run_id);const e=$('dom');if(e)e.scrollIntoView({behavior:'smooth'})}
+ else if(was==='run'&&R.length){was=false;OK='run:'+R[R.length-1].id;tab('res')}
+ else if(was==='cards'||was==='meta'||was==='deck'||was==='balance'){const k=was;was=false;if(s.error)$(k+'_e').textContent=s.error;labLoad()}}
+
+
+/* ---------- history & results ---------- */
+const split=(a,b,c)=>{const t=Math.max(a+b+c,1);return `<div class="split"><i style="width:${100*a/t}%;background:var(--p0)">${a/t>.08?pct(a/t):''}</i><i style="width:${100*c/t}%;background:#5d6270">${c/t>.08?pct(c/t):''}</i><i style="width:${100*b/t}%;background:var(--p1)">${b/t>.08?pct(b/t):''}</i></div>`};
+let HV=null,OK=null,RF='all',RQ='',ALL=[];
+const LB=()=>HV||LAB,O=id=>$(HV?'hv-'+id:id);
+const RKIND={run:['Playtest','var(--p0)'],cards:['Card test','#d98a00'],balance:['Balance report','#e8590c'],deck:['Deck test','#1f8f5f'],meta:['Deck builder','#8a5cf6'],watch:['Watched game','#4a4f5c']};
+const kb=k=>`<span class="badge" style="background:${RKIND[k][1]}">${RKIND[k][0]}</span>`;
+async function load(){const [R,L]=await Promise.all([api('/api/runs'),api('/api/results')]);
+ ALL=R.map(r=>({key:'run:'+r.id,kind:'run',id:r.id,time:r.time,title:`Playtest #${r.id}: ${Object.keys(r.matchups||{}).join(', ')}`,summary:`${r.cfg.bot0} vs ${r.cfg.bot1} · ${r.games} games · ${r.avg_turns.toFixed(1)} turns on average`,r}))
+  .concat(L.map(e=>({...e,key:'lab:'+e.id}))).sort((a,b)=>(b.time||'').localeCompare(a.time||'')||(b.kind==='run')-(a.kind==='run')||b.id-a.id);
+ if(!$('res').classList.contains('hide')&&!OK)resList();return R}
+function resShow(){if(!OK)return resList();const [k,id]=OK.split(':');return k==='run'?show(+id):showLab(+id)}
+function resOpen(key){OK=key;window.scrollTo(0,0);resShow()}
+function resBack(){OK=null;HV=null;resList();window.scrollTo(0,0)}
+function resList(){const F=[['all','All'],['run','Playtests'],['cards','Card tests'],['balance','Balance reports'],['deck','Deck tests'],['meta','Deck builder'],['watch','Watched games']];
+ const n=k=>ALL.filter(e=>k==='all'||e.kind===k).length,list=ALL.filter(e=>(RF==='all'||e.kind===RF)&&(!RQ||(e.title+' '+e.summary).toLowerCase().includes(RQ)));
+ $('d').innerHTML=`<div class="card"><div class="row2" style="justify-content:space-between"><div><h3>All results</h3><p class="sub" style="margin:0">Every playtest, Meta Lab test and watched game is saved here for good. Click one to open its full results.</p></div>${ALL.length?'<button class="sec small" onclick="resClear()">Delete all</button>':''}</div>
+ <div class="row2" style="justify-content:space-between;margin-top:14px"><div>${F.filter(([k])=>k==='all'||n(k)).map(([k,l])=>`<span class="chip ${RF===k?'on':''}" onclick="RF='${k}';resList()">${l} ${n(k)}</span>`).join('')}</div>
+ <input id="rq" placeholder="Search…" value="${esc(RQ)}" oninput="RQ=this.value.toLowerCase();resList();$('rq').focus();$('rq').setSelectionRange(this.value.length,this.value.length)" style="width:200px"></div>
+ <table style="margin-top:6px">${list.length?'<tr><th>When</th><th>Type</th><th>Result</th><th></th></tr>':''}${list.map(e=>`<tr class="row" onclick="resOpen('${e.key}')"><td style="white-space:nowrap">${esc(e.time||'')}</td><td>${kb(e.kind)}</td>
+  <td><b>${esc(e.title)}</b><div class="hint">${esc(e.summary||'')}</div>${e.r?`<div style="margin-top:4px;max-width:420px">${split(e.r.wins[0],e.r.wins[1],e.r.draws)}</div>`:''}</td>
+  <td style="text-align:right"><button class="link" title="Delete" onclick="event.stopPropagation();resDel('${e.key}')">Delete</button></td></tr>`).join('')||`<tr><td class="empty">${ALL.length?'Nothing matches.':'No results yet. Run a playtest or a Meta Lab test.'}</td></tr>`}</table></div>`}
+function resBar(e){const i=ALL.findIndex(x=>x.key===e.key),prev=ALL[i+1],next=ALL[i-1];
+ return `<div class="row2" style="justify-content:space-between;margin-bottom:14px"><div class="row2"><button class="sec small" onclick="resBack()">← All results</button>${kb(e.kind)}<span class="hint">${esc(e.time||'')}</span></div>
+ <div class="row2"><button class="sec small" ${prev?`onclick="resOpen('${prev.key}')"`:'disabled'} title="Older result">‹ Older</button><button class="sec small" ${next?`onclick="resOpen('${next.key}')"`:'disabled'} title="Newer result">Newer ›</button>
+ <button class="sec small" onclick="savePage()">Save page (HTML)</button><button class="sec small" onclick="resDel('${e.key}')">Delete</button></div></div>`}
+async function showLab(id){const e=await api('/api/result?id='+id);if(e.error){OK=null;return resList()}
+ await cardsNow();
+ HV=e.lab;const m=ALL.find(x=>x.key==='lab:'+id)||{...e,key:'lab:'+id};
+ const body={cards:'<div id="hv-cards"></div>',balance:'<div id="hv-balance"></div>',meta:'<div id="hv-meta"></div>',deck:'<div id="hv-decktest"></div>',
+  watch:`<p class="sub">${esc(((e.cfg||{}).bot0)||'')} vs ${esc(((e.cfg||{}).bot1)||'')} · seed ${esc((e.cfg||{}).seed)}</p><pre style="max-height:none">${esc((HV.log||[]).join('\n'))}</pre>`}[e.kind]||'';
+ $('d').innerHTML=resBar(m)+`<div class="card"><h2 style="margin:0 0 4px;font-size:19px">${esc(e.title)}</h2><div class="hint">${esc(e.summary||'')}</div>${body}</div>`;
+ if(e.kind==='cards')renderCards();else if(e.kind==='balance')renderBalance();else if(e.kind==='meta')renderDeck();else if(e.kind==='deck'){DT=null;renderDeckTest()}}
+async function resDel(key){const [k,id]=key.split(':');if(!confirm('Delete this result? It cannot be brought back.'))return;
+ const r=await api('/api/results/delete',{method:'POST',body:JSON.stringify({kind:k==='run'?'run':'lab',id:+id})});if(r.error){alert(r.error);return}
+ if(OK===key){OK=null;HV=null}await load();resList()}
+async function resClear(){if(!confirm('Delete every saved result: all playtests, Meta Lab tests and watched games? This cannot be undone.'))return;
+ const r=await api('/api/results/clear',{method:'POST',body:'{}'});if(r.error){alert(r.error);return}OK=null;HV=null;await load();resList()}
+function savePage(){const d=$('d').cloneNode(true);const bar=d.firstElementChild;if(bar)bar.remove();d.querySelectorAll('button,input[type=checkbox]').forEach(b=>b.remove());
+ const e=ALL.find(x=>x.key===OK)||{title:'Ignaris result',time:''};
+ const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(e.title)}</title><style>${document.querySelector('style').textContent}</style></head><body><main><h1 style="font-size:20px">${esc(e.title)}</h1><p class="hint">${esc(e.time||'')}</p>${d.innerHTML}</main></body></html>`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=(e.title||'result').replace(/[^\w\- ]+/g,'').trim().slice(0,60)+'.html';document.body.appendChild(a);a.click();a.remove()}
+function ctable(rows){return rows.length?'<table><tr><th>Card</th><th>Win rate</th><th>vs 50%</th><th>In decks</th><th>Plays per deck</th></tr>'+rows.map(x=>`<tr><td>${esc(x[0])}</td><td>${pct(x[2])}</td><td class="${x[2]>=.5?'pos':'neg'}">${x[2]>=.5?'+':''}${(100*(x[2]-.5)).toFixed(1)}</td><td>${x[1]}</td><td>${x[3].toFixed(2)}</td></tr>`).join('')+'</table>':'<div class="empty">None.</div>'}
+const badge=v=>v?`<span class="badge b-${v.split(' ')[0]}">${v[0]+v.slice(1).toLowerCase()}</span>`:'<span class="mute">–</span>';
+const wrbar=(t)=>`<span class="wr"><i class="v-${t.verdict.split(' ')[0]}" style="width:${100*t.rate}%"></i><em></em></span><b>${pct(t.rate)}</b> <span class="mute" style="font-size:12px">${pct(t.lo)}–${pct(t.hi)}</span>`;
+function domSection(r,rows,g){const dom=r.dom||{},cons=r.cons||{},seat=r.seat||{};
+ const cand=rows.filter(x=>x[1]>=Math.max(20,g/20)).map(x=>{const z=(x[2]-.5)/Math.sqrt(.25/x[1]),cb=cons[x[0]]||[],bs=cb.filter(b=>b[0]>0),up=bs.filter(b=>b[1]/b[0]>.5).length,st=seat[x[0]]||[0,0,0,0],s0=st[0]?st[1]/st[0]:0,s1=st[2]?st[3]/st[2]:0;
+  return {n:x[0],wr:x[2],pl:x[3],z,up,tot:bs.length,s0,s1,ok:z>=3&&x[2]>=.515&&(!bs.length||up>=Math.ceil(bs.length*.7))&&s0>.5&&s1>.5}}).sort((a,b)=>b.z-a.z);
+ const dominant=cand.filter(c=>c.ok),list=(dominant.length?dominant:cand).slice(0,10),slow=['spike','planner'].includes(r.cfg.bot0);
+ return `<div class="card" id="dom"><h3>Dominant cards in this run</h3><p class="sub">${dominant.length?`${dominant.length} card${dominant.length>1?'s':''} won consistently more than their share.`:'No card won consistently more than its share. These are the closest.'} Tick any and test them head to head. To test your whole card pool, use Meta Lab.</p>
+ <table><tr><th>Card</th><th>Win rate here</th><th>Steady across the run</th><th>As blue / orange</th><th>Head-to-head verdict</th></tr>${list.map((c,i)=>`<tr><td><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="dc" value="${esc(c.n)}" ${i<5?'checked':''}>${esc(c.n)}</label></td><td>${pct(c.wr)}</td><td>${c.tot?c.up+' of '+c.tot+' batches':'–'}</td><td>${pct(c.s0)} / ${pct(c.s1)}</td><td>${dom[c.n]?badge(dom[c.n].verdict)+' <span class="mute" style="font-size:12px">'+pct(dom[c.n].rate)+'</span>':'<span class="mute">not tested</span>'}</td></tr>`).join('')}</table>
+ <div class="actions"><label class="lbl">Games per card<select id="dg">${slow?'<option>100</option><option selected>150</option><option>400</option>':'<option>750</option><option selected>1500</option><option>3000</option>'}</select></label><button class="go jobbtn" style="align-self:flex-end" onclick="domRun(${r.id})">Test ticked cards</button></div><div class="err" id="dome"></div>
+ <details><summary>How this works</summary><p class="hint">A card is listed when decks holding it win clearly more than 50%, in most batches of the run, and as both players. The head-to-head test adds the card to a deck (up to its rarity limit) and plays the identical deck without it. Verdicts use the worst case of the 95% range: Broken 58%+, Very strong 54%+, Strong 51.5%+, Weak when even the best case is under 48.5%, otherwise Balanced.</p></details></div>`}
+async function domRun(id){const c=[...document.querySelectorAll('input[name=dc]:checked')].map(x=>x.value);if(!c.length){$('dome').textContent='Tick at least one card.';return}$('dome').textContent='';
+ const r=await api('/api/dominance',{method:'POST',body:JSON.stringify({run_id:id,cards:c,games:$('dg').value})});if(r.error)$('dome').textContent=r.error;else poll()}
+async function show(id){const r=await api('/api/run?id='+id),d=$('d'),g=Math.max(r.games,1);if(r.error){OK=null;return resList()}OK='run:'+id;HV=null;if(!ALL.length)await load();let rows=Object.entries(r.cards).map(([n,c])=>[n,c[0],c[1]/c[0],c[2]/c[0]]);
+ const big=rows.filter(x=>x[1]>=Math.max(20,g/20)).sort((a,b)=>b[2]-a[2]),f=r.first_wins/Math.max(r.first_games,1);
+ const note=r.games<100?'<span class="mute">Too few games to judge</span>':f>.55?'<span class="neg">Going first looks too strong</span>':f<.45?'<span class="neg">Going second looks too strong</span>':'<span class="pos">Turn order looks fair</span>';
+ const ends=Object.entries(r.reasons).map(([a,b])=>({life_cards:'Life Cards gone',turn_limit:'hit the turn limit',ancient_loop:'Ancient loop'}[a]||a)+': '+b).join(' · ');
+ d.innerHTML=resBar(ALL.find(x=>x.key==='run:'+id)||{key:'run:'+id,kind:'run',time:r.time})+`<div class="row2" style="justify-content:space-between;margin-bottom:14px"><div><h2 style="margin:0;font-size:19px">Run #${id}</h2><span class="hint">${esc(r.time)} · ${esc(r.cfg.bot0)} vs ${esc(r.cfg.bot1)} · ${r.seconds}s</span></div><a class="sec small" style="text-decoration:none;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:6px 12px;font-size:13px" href="/api/export?id=${id}">Download card table (CSV)</a></div>
+ ${(r.cfg.warnings||[]).map(w=>'<div class="warn">'+esc(w)+'</div>').join('')}
+ <div class="tiles"><div class="tile"><span>Games played</span><b>${r.games}</b></div><div class="tile"><span>First player wins</span><b>${pct(f)}</b>${note}</div><div class="tile"><span>Average game</span><b>${r.avg_turns.toFixed(1)}</b><span>turns, both players combined</span></div><div class="tile"><span>Engine errors</span><b class="${r.errors?'neg':'pos'}">${r.errors}</b></div></div>
+ <div class="card"><h3>Who won</h3>${Object.entries(r.matchups).map(([m,x])=>`<div style="margin:10px 0"><div class="hint">${esc(m)}</div>${split(x[0],x[1],x[2])}</div>`).join('')}<div class="hint">${ends}</div></div>
+ ${domSection(r,rows,g)}
+ <div class="grid"><div class="card"><h3>Best cards here</h3><p class="sub">Win rate of decks holding the card. 1–2% gaps are usually noise.</p>${ctable(big.slice(0,10))}</div><div class="card"><h3>Worst cards here</h3><p class="sub">Win rate of decks holding the card.</p>${ctable(big.slice(-10).reverse())}</div></div>
+ <details class="fold"><summary>Cards that hardly got played</summary><p class="hint" style="margin-top:0">Their win rates mostly reflect the rest of the deck.</p>${ctable(rows.filter(x=>x[1]>=Math.max(20,g/20)&&x[3]<.1).sort((a,b)=>a[3]-b[3]).slice(0,15))}</details>
+ <details class="fold"><summary>Every card in this run</summary><input id="q" placeholder="Search a card…" oninput="flt()" style="margin-bottom:10px"><div id="all"></div></details>
+ <details class="fold"><summary>Game length</summary>${(()=>{const mx=Math.max(...r.turn_hist.map(x=>x[1]));return '<table>'+r.turn_hist.map(([b,n])=>`<tr><td style="width:110px">${b}${b>=60?'+':'–'+(b+4)} turns</td><td><span class="mini" style="width:${380*n/mx}px"></span> ${n}</td></tr>`).join('')+'</table>'})()}</details>
+ ${r.error_sample?'<details class="fold" open><summary>Engine error sample</summary><pre>'+esc(r.error_sample)+'</pre></details>':''}`;
+ window._rows=rows.sort((a,b)=>b[2]-a[2]);flt()}
+function flt(){const q=($('q')||{value:''}).value.toLowerCase();if($('all'))$('all').innerHTML=ctable(window._rows.filter(x=>x[0].toLowerCase().includes(q)))}
+
+
+/* ---------- meta lab: card tester ---------- */
+let LAB={},CARDS=[],PICK=[],MODE='all',VF='ALL',OPEN={};
+const PER={spike:1.5,planner:0.7,careful:0.008,greedy:0.005};
+const dur=s=>s<60?'under a minute':s<5400?'about '+Math.max(1,Math.round(s/60))+' min':'about '+(s/3600).toFixed(1)+' hours';
+function botOpts(){const all=MODE==='all';$('cb-spike').disabled=all;if(all&&$('cb').value==='spike')$('cb').value='careful'}
+function setMode(m){MODE=m;$('m-all').classList.toggle('on',m==='all');$('m-pick').classList.toggle('on',m==='pick');$('pickbox').classList.toggle('hide',m!=='pick');botOpts();labEst()}
+async function cardsNow(){if(!CARDS.length){const r=await api('/api/cards');if(Array.isArray(r)){CARDS=r;if($('cardlist'))$('cardlist').innerHTML=CARDS.map(c=>`<option value="${esc(c.name)}">`).join('')}}return CARDS}
+function cardsChanged(){CARDS=[];return cardsNow()}   /* the card list changed (sheet sync, edits, trials): fetch the names again at once */
+async function addPick(){await cardsNow();const q=$('pq').value.trim().toLowerCase(),c=CARDS.find(x=>x.name.toLowerCase()===q);$('cards_e').textContent='';
+ if(!c){$('cards_e').textContent=q?'No card called "'+$('pq').value+'".':'';return}if(!PICK.includes(c.name))PICK.push(c.name);$('pq').value='';renderPicks()}
+function dropPick(i){PICK.splice(i,1);renderPicks()}
+function renderPicks(){$('picks').innerHTML=PICK.map((n,i)=>`<span class="pick">${esc(n)}<button title="Remove" onclick="dropPick(${i})">×</button></span>`).join('')||'<span class="hint">No cards chosen yet.</span>';$('togbox').classList.toggle('hide',PICK.length<2);if(PICK.length<2)$('tog').checked=false;labEst()}
+/* Estimates: games to play (from the playtester's own settings) x seconds per game, then scaled by how long the same kind of
+   test really took on this PC last time (pace, learned by the playtester). ESEC keeps the unscaled estimate sent with the test. */
+const ESEC={};const PACE=k=>(((LAB||{}).est||{}).pace||{})[k]||1;
+function labEst(){const E=(LAB&&LAB.est)||{};
+ {const eff=$('dte').value,D=(E.deck||{})[eff],b=$('dtb').value,sp=b==='spike';
+  /* the searches run side by side (one per CPU core), then the final games are shared out over every core; a deck-test game takes ~2x a playtest game */
+  const W=E.workers||1;if(D){ESEC.deck=3+D.search*2*PER.careful/Math.min(W,D.islands||1)+(sp?D.final_spike*PER.spike*1.6:D.final*2*PER.careful)/W;$('dtest').textContent='Takes '+dur(ESEC.deck*PACE(`deck:${b}:${eff}`))+'.'}}
+ cardEst();
+ {const eff=$('me').value,b=$('mb').value,M=(E.meta||{})[eff];if(M&&M.search){ESEC.meta=3+(M.search/Math.min(E.workers||1,M.islands)+M.rest)*PER[b];$('mest').textContent='Takes '+dur(ESEC.meta*PACE(`meta:${b}:${eff}`))+'.'}}}
+function cardEst(){const E=(LAB.est||{}),P=(E.effort||{})[$('ce').value];if(!P){$('cest').textContent='';return}
+ const W=E.workers||1,b=$('cb').value,slow=b==='spike',fast=slow?'careful':b,all=MODE==='all',tog=$('tog').checked,n=all?E.cards:(tog?1:PICK.length);if(!n){$('cest').textContent='';return}
+ const build=P.pop*P.gens*P.fit_games,pair=!tog,ab=slow?Math.max(40,P.ab_games/4):P.ab_games,cg=slow?Math.max(30,P.combo_games/4):P.combo_games;
+ const g=P.g_gens*P.g_pop*P.g_games*4,per=build*PER[fast]+(ab+(pair?(all?.5:1)*3*cg:0))*PER[b];
+ const secs=(all?P.field*PER[b]:0)+g*PER[fast]+n*per/Math.min(W,n);ESEC.cards=secs*(all?2.1:1.3);   /* every card: measured ~1.6x the plain game count */ESEC.key=all?`all:${['careful','greedy'].includes(b)?b:'careful'}:${$('ce').value}`:`cards:${b}:${$('ce').value}`;
+ $('cest').textContent=`${all?'All '+n+' cards, then the balance report':tog?'1 combo':n+' card'+(n>1?'s':'')}: ${dur(ESEC.cards*PACE(ESEC.key))} on ${W} CPU core${W>1?'s':''}.`}
+async function cardRun(){$('cards_e').textContent='';$('balance_e').textContent='';if(MODE==='pick'&&!PICK.length){$('cards_e').textContent='Choose at least one card first.';return}
+ const r=await api('/api/lab/cards',{method:'POST',body:JSON.stringify({cards:MODE==='all'?'all':PICK,together:$('tog').checked,effort:$('ce').value,bot:$('cb').value,est:ESEC.cards})});if(r.error)$('cards_e').textContent=r.error;else poll()}
+async function labLoad(){if(!CARDS.length){await cardsNow();botOpts();renderPicks()}
+ LAB=await api('/api/lab');trialNote();labEst();renderCards();renderDeckTest();renderDeck();renderBalance()}
+function trialNote(){const T=(LAB&&LAB.trials)||[];$('trialnote').innerHTML=T.length?`<div class="trialbar"><b>Trying out ${T.length} new card version${T.length>1?'s':''}:</b> ${T.map(esc).join(', ')}. Every test here uses ${T.length>1?'them':'it'} in place of the saved version${LIVE()?' (the sheet is unchanged)':''}. <button class="link" onclick="tab('cardlib')">Keep or revert in Cards</button></div>`:''}
+function cardMeta(n){const c=CARDS.find(x=>x.name===n);return c?`${c.type[0]+c.type.slice(1).toLowerCase()} · ${c.rarity[0]+c.rarity.slice(1).toLowerCase()}${c.level?' · L'+c.level:''}`:''}
+function setVF(f){VF=f;renderCards()}
+function toggle(n){OPEN[n]=!OPEN[n];renderCards()}
+const FL={crash:['red','Crashes'],stall:['','Stalls'],fast:['','Fast wins']};
+function tags(t){return (t.flags||[]).map(f=>`<span class="tag ${FL[f.kind][0]}">${FL[f.kind][1]}</span>`).join('')}
+function detail(t){return `<div>${esc(t.why)}</div>${(t.flags||[]).map(f=>`<div class="warn" style="margin:6px 0 0">${esc(f.text)}${f.sample?'<pre>'+esc(f.sample)+'</pre>':''}</div>`).join('')}<div class="hint" style="margin-top:6px">${t.games} games with the ${esc(t.bot)} bot ${t.decks==='built'?'in a deck built around it':'in random decks'} · ${esc(t.time)} · games averaged ${t.avg_turns.toFixed(1)} turns${Math.abs(t.speed)>=0.5?` · its wins came ${Math.abs(t.speed).toFixed(1)} turns ${t.speed>0?'sooner':'later'} than the deck without it`:''}</div>`+builtInfo(t)}
+function deckLine(d){return Object.entries(d||{}).map(([n,k])=>k+' '+esc(n)).join(', ')}
+function builtInfo(t){if(!t.deck)return '';const p=t.pair;
+ return `${t.random?`<div style="margin-top:6px">In its own deck: ${pct(t.rate)} · in random decks: ${pct(t.random.rate)} <span class="mute">${pct(t.random.lo)}–${pct(t.random.hi)}</span></div>`:''}${t.partners&&t.partners.length?`<div style="margin-top:6px">Partners it was built with: ${t.partners.map(x=>`${x[1]} ${esc(x[0])}`).join(', ')}</div>`:''}
+ ${p?`<div style="margin-top:4px">With its best partner, <b>${esc(p.card)}</b>: ${pct(p.rate)} together, ${p.singles.map(pct).join(' / ')} separately${p.z==null?'':', synergy '+num(p.z)}${p.combo?' <span class="tag red">Combo</span>':''}</div>`:''}
+ <details style="margin-top:6px"><summary class="hint">The deck it was tested in (wins ${pct(t.fitness)} against strong decks)</summary><div class="hint">${deckLine(t.deck)}</div></details>`}
+function renderCards(){const s=LB().solo||{},cb=LB().combos||{},ks=Object.keys(s);let h='';
+ if(!ks.length&&!Object.keys(cb).length){O('cards').innerHTML='';return}
+ if(ks.length){const cnt={},order=['BROKEN','VERY','STRONG','BALANCED','WEAK'],nm={BROKEN:'Broken',VERY:'Very strong',STRONG:'Strong',BALANCED:'Balanced',WEAK:'Weak'};
+  ks.forEach(k=>{const v=s[k].verdict.split(' ')[0];cnt[v]=(cnt[v]||0)+1});const nw=ks.filter(k=>(s[k].flags||[]).length).length;
+  const q=($('cq')||{value:''}).value.toLowerCase();
+  const rows=ks.filter(k=>(VF==='ALL'||(VF==='WARN'?(s[k].flags||[]).length:s[k].verdict.split(' ')[0]===VF))&&k.toLowerCase().includes(q)).sort((a,b)=>s[b].rate-s[a].rate);
+  h+=`<div style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px"><div class="row2" style="justify-content:space-between"><div><span class="chip ${VF==='ALL'?'on':''}" onclick="setVF('ALL')">All ${ks.length}</span>${order.filter(o=>cnt[o]).map(o=>`<span class="chip ${VF===o?'on':''}" onclick="setVF('${o}')">${nm[o]} ${cnt[o]}</span>`).join('')}${nw?`<span class="chip ${VF==='WARN'?'on':''}" onclick="setVF('WARN')">Loophole warnings ${nw}</span>`:''}</div>
+   <input id="cq" placeholder="Search…" value="${esc(q)}" oninput="renderCards();this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="width:180px"></div>
+  <table style="margin-top:6px"><tr><th>Card</th><th>Verdict</th><th>Win rate with the card added</th><th>Played per game</th><th>Loopholes</th></tr>${rows.map(k=>{const t=s[k];return `<tr class="row" onclick="toggle('${esc(k).replace(/'/g,"\\'")}')"><td><b>${esc(k)}</b><div class="hint">${cardMeta(k)}</div></td><td>${badge(t.verdict)}</td><td>${wrbar(t)}</td><td>${t.plays.toFixed(2)}</td><td>${tags(t)||'<span class="mute">—</span>'}</td></tr>${OPEN[k]?`<tr class="detail"><td colspan="5">${detail(t)}</td></tr>`:''}`}).join('')||'<tr><td colspan="5" class="empty">No cards match.</td></tr>'}</table>
+  <div class="hint" style="margin-top:8px">Click a card for details. 50% would mean the card makes no difference. With many cards tested, one or two may land in Strong by luck; trust Very strong and Broken.</div></div>`}
+ const ck=Object.keys(cb);if(ck.length){h+=`<div style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px"><h3>Combos tested</h3><table style="margin-top:8px"><tr><th>Cards together</th><th>Verdict</th><th>Win rate</th><th>Each card alone</th><th>Together vs apart</th></tr>${ck.sort((a,b)=>cb[b].rate-cb[a].rate).map(k=>{const t=cb[k],al=t.alone||[];
+   const tv=t.combo===undefined?'<span class="hint">Test each card alone with the same bot and decks to compare</span>':t.combo?'<span class="badge b-BROKEN">Stronger together</span>':'<span class="mute">Just adds up</span>';
+   return `<tr class="row" onclick="toggle('${esc(k).replace(/'/g,"\\'")}')"><td><b>${esc(k)}</b></td><td>${badge(t.verdict)}</td><td>${wrbar(t)}</td><td class="mute">${al.map(a=>a==null?'–':pct(a)).join(' / ')}</td><td>${tv}${tags(t)}</td></tr>${OPEN[k]?`<tr class="detail"><td colspan="5">${detail(t)}</td></tr>`:''}`}).join('')}</table></div>`}
+ h+=`${HV?'':`<div style="margin-top:10px"><button class="link" onclick="labClear('cards')">Clear card results</button></div>`}`;O('cards').innerHTML=h}
+async function labClear(w){if(confirm('Clear these results?')){await api('/api/lab/clear',{method:'POST',body:JSON.stringify({what:w})});labLoad()}}
+
+/* ---------- meta lab: deck tester ---------- */
+let DT=null;
+function toVs(){tab('lab');saveSetup();$('players').scrollIntoView({behavior:'smooth'})}
+function fromP1(){$('dtx').value=document.getElementsByName('text0')[0].value;$('dtn').value=document.getElementsByName('dname0')[0].value;if(!$('dtx').value.trim())$('deck_e').textContent="Player 1 has no decklist in Deck vs deck.";else $('deck_e').textContent=''}
+async function deckTestRun(){$('deck_e').textContent='';if(!$('dtx').value.trim()){$('deck_e').textContent='Paste a decklist first.';return}
+ const r=await api('/api/lab/deck',{method:'POST',body:JSON.stringify({text:$('dtx').value,name:$('dtn').value,effort:$('dte').value,bot:$('dtb').value,est:ESEC.deck})});if(r.error)$('deck_e').textContent=r.error;else{DT=null;poll()}}
+function pickDT(id){DT=id;renderDeckTest()}
+function toSetup(t,i){const c=t.counters[i];document.getElementsByName('text0')[0].value=t.deck;document.getElementsByName('dname0')[0].value=t.name;document.getElementsByName('text1')[0].value=c.deck;document.getElementsByName('dname1')[0].value=c.name;
+ toVs()}
+async function delDT(id){if(confirm('Delete this deck test?')){await api('/api/lab/clear',{method:'POST',body:JSON.stringify({what:'decktest',id})});DT=null;labLoad()}}
+const NOTE={weak:['','Weakness'],good:['green','Strength'],loop:['red','Loophole'],info:['grey','Note']};
+function renderDeckTest(){const T=LB().decktests||[];if(!T.length){O('decktest').innerHTML='';return}
+ const t=T.find(x=>x.id===DT)||T[0];DT=t.id;let h=`<div style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px">`;
+ if(T.length>1)h+=`<div style="margin-bottom:10px">${T.map(x=>`<span class="chip ${x.id===t.id?'on':''}" onclick="pickDT(${x.id})">${esc(x.name)} · ${esc(x.time.slice(5))}</span>`).join('')}</div>`;
+ if(t.error){O('decktest').innerHTML=h+'<div class="err">'+esc(t.error)+'</div></div>';return}
+ const v=t.verdict,best=t.counters[0],T2=t.totals;
+ h+=`<div class="row2" style="gap:12px;align-items:center"><span class="badge b-${v.head[0].split(' ')[0]}" style="font-size:14px;padding:4px 12px">${v.head[0][0]+v.head[0].slice(1).toLowerCase()}</span><b style="font-size:16px">${esc(t.name)}</b></div>
+ <p style="margin:8px 0 2px">${esc(v.head[1])}</p><p class="hint" style="margin:0 0 14px">${esc(v.counter[1])}</p>
+ ${(t.warnings||[]).map(w=>'<div class="warn">Deck rules: '+esc(w)+'</div>').join('')}
+ <div class="tiles"><div class="tile"><span>Wins against random decks</span><b>${pct(t.vs_random.rate)}</b><span>${pct(t.vs_random.lo)}–${pct(t.vs_random.hi)}</span></div>
+ <div class="tile"><span>Wins against its best counter</span><b class="${best&&best.rate>.5?'neg':''}">${best?pct(1-best.rate):'–'}</b><span>${best?esc(best.name):''}</span></div>
+ <div class="tile"><span>Going first / second</span><b style="font-size:22px">${pct(t.first)} / ${pct(t.second)}</b></div>
+ <div class="tile"><span>Average winning turn</span><b>${t.avg_win_turn.toFixed(1)}</b><span>${T2.games} games played</span></div></div>
+ ${v.notes.length?`<div style="margin:4px 0 14px">${v.notes.map(([k,x])=>`<div style="display:flex;gap:10px;align-items:baseline;margin:6px 0"><span class="tag ${NOTE[k][0]}" style="min-width:74px;text-align:center">${NOTE[k][1]}</span><span>${esc(x)}</span></div>`).join('')}</div>`:''}
+ <h3 style="margin-top:6px">Matchups</h3><table style="margin-top:6px"><tr><th>Opponent</th><th>Your deck wins</th><th>Games</th><th></th></tr>
+ <tr><td>Random decks</td><td><b>${pct(t.vs_random.rate)}</b></td><td>${t.vs_random.games}</td><td></td></tr>
+ ${t.counters.map((c,i)=>`<tr><td>${esc(c.name)}</td><td><b class="${c.rate>.5?'neg':'pos'}">${pct(1-c.rate)}</b> <span class="mute" style="font-size:12px">${pct(1-c.hi)}–${pct(1-c.lo)}</span></td><td>${c.games}</td><td style="text-align:right;white-space:nowrap"><button class="sec small" onclick='toSetup(LB().decktests.find(x=>x.id===${t.id}),${i})'>Play it in Deck vs deck</button> <button class="sec small" onclick='addDeckForm(${JSON.stringify(c.name)},LB().decktests.find(x=>x.id===${t.id}).counters[${i}].deck)'>Save deck</button></td></tr>`).join('')}</table>
+ ${t.beats.length?`<h3 style="margin-top:18px">What the counters run</h3><p class="sub">Cards in most counter decks, compared with how often they appear in random decks.</p><table><tr><th>Card</th><th>In counters</th><th>In random decks</th></tr>${t.beats.slice(0,8).map(b=>`<tr><td>${esc(b.card)}</td><td>${pct(b.share)}</td><td class="mute">${pct(b.base)}</td></tr>`).join('')}</table>`:''}
+ <details><summary>Your cards, one by one</summary><p class="hint">"Played" is the share of games where the card hit the table. Comparing the win rate when it was played with when it wasn't hints at which cards carry the deck, but good cards also get played more in games that are already going well.</p>
+ <table><tr><th>Card</th><th>Copies</th><th>Played</th><th>Win rate when played</th><th>When not played</th></tr>${t.cards.slice().sort((a,b)=>b.played-a.played).map(c=>{const d=c.win_played!=null&&c.win_not!=null?c.win_played-c.win_not:0;return `<tr><td>${esc(c.card)}</td><td>${c.copies}</td><td>${pct(c.played)}</td><td class="${d>=.1?'pos':d<=-.1?'neg':''}">${c.win_played==null?'–':pct(c.win_played)}</td><td class="mute">${c.win_not==null?'–':pct(c.win_not)}</td></tr>`}).join('')}</table></details>
+ <details><summary>Counter decklists</summary>${t.counters.map(c=>`<div style="margin-top:12px"><b>${esc(c.name)}</b> <span class="mute">beats your deck ${pct(c.rate)}</span><div class="deck">${esc(c.deck)}</div></div>`).join('')}</details>
+ <details><summary>Your decklist</summary><div class="deck">${esc(t.deck)}</div></details>
+ <div class="hint" style="margin-top:12px">${esc(t.time)} · ${esc(t.effort)} search · final games with the ${esc(t.bot)} bot · ${Math.round(t.seconds/60)} min${t.stopped?' · stopped early':''}${HV?'':` · <button class="link" onclick="delDT(${t.id})">Delete this test</button>`}</div></div>`;
+ O('decktest').innerHTML=h}
+
+
+/* ---------- meta lab: card balance report ---------- */
+async function resetRatings(){if(confirm('Forget what the bots learned from the last report? They go back to judging cards by stats alone.')){await api('/api/lab/clear',{method:'POST',body:JSON.stringify({what:'ratings'})});labLoad()}}
+let BF='flag',BQ='',BOPEN={};
+const TIER={BROKEN:['#d63939','Broken'],OVERPOWERED:['#e8590c','Overpowered'],STRONG:['#f08c00','Strong'],BALANCED:['#198754','Balanced'],WEAK:['#6c717e','Weak'],UNKNOWN:['#5d6270','Not enough data']};
+const tb=t=>`<span class="badge" style="background:${(TIER[t]||TIER.UNKNOWN)[0]}">${(TIER[t]||TIER.UNKNOWN)[1]}</span>`;
+const RK={ab:['grey','Head to head'],data:['grey','Win rates'],ca:['red','Card advantage'],tutor:['red','Tutor'],free:['red','Cheats cost'],stats:['','Stat outlier'],snow:['','Snowball'],comeback:['green','Comeback'],meta:['red','Auto-include'],combo:['red','Combo'],inter:['red','Non-interactive'],stall:['','Stalls'],blind:['grey','Bot blind spot'],recur:['','Recursion'],loop:['red','Loop']};
+const sg=(x,d=1)=>x==null?'<span class="mute">–</span>':(x>=0?'+':'')+(100*x).toFixed(d)+'%';
+const pc=x=>x==null?'<span class="mute">–</span>':pct(x);
+const num=(x,d=1)=>x==null?'<span class="mute">–</span>':(x>=0?'+':'')+x.toFixed(d);
+function setBF(f){BF=f;renderBalance()}function balOpen(n){BOPEN[n]=!BOPEN[n];renderBalance()}
+function balDetail(r){const st=r.stat,ab=r.ab;
+ return `${r.reasons.length?'<ul style="margin:0 0 8px;padding-left:18px">'+r.reasons.map(([k,t])=>`<li><span class="tag ${(RK[k]||['',''])[0]}">${(RK[k]||['',k])[1]}</span> ${esc(t)}</li>`).join('')+'</ul>':'<div class="mute">Nothing stood out.</div>'}
+ <div class="grid" style="gap:6px 24px;font-size:13px"><div>
+ <div>In random decks: <b>${r.decks}</b> · win ${pc(r.deck_wr)}</div>
+ <div>In the opening hand: win ${pc(r.oh_wr)} <span class="mute">(${r.oh_n} games)</span></div>
+ <div>Drawn: win ${pc(r.gih_wr)} · not drawn: ${pc(r.gns_wr)} · vs the average card ${sg(r.iwd)}</div>
+ <div>Played: win ${pc(r.played_wr)} · in the deck but not played: ${pc(r.notplayed_wr)}</div>
+ <div>Played in ${pc(r.play_rate)} of the games it was in · stays in hand ${pc(r.dead_rate)} of the time once drawn</div></div><div>
+ <div>Card advantage per play: ${r.ca==null?'<span class="mute">–</span>':num(r.ca,2)+' cards'} ${r.repeatable?'<span class="tag">repeatable</span>':''} · board swing ${num(r.swing)}</div>
+ <div>Played while ahead: win ${pc(r.ahead_wr)} <span class="mute">(${r.ahead_n})</span> · while behind: ${pc(r.behind_wr)} <span class="mute">(${r.behind_n})</span></div>
+ ${st?`<div>Stats ${st.stats} vs ${st.expected} expected for its level and Seals (${num(st.z)} σ)${st.gy_z>=1.5?' · cheap to revive':''}</div>`:''}
+ ${ab?`<div>In a deck built around it, with vs without: ${pct(ab.rate)} <span class="mute">${pct(ab.lo)}–${pct(ab.hi)}, ${ab.games} games, played ${ab.plays.toFixed(1)}× a game</span></div>`:''}
+ ${r.ab_random?`<div>In random decks, with vs without: ${pct(r.ab_random.rate)} <span class="mute">${pct(r.ab_random.lo)}–${pct(r.ab_random.hi)}, ${r.ab_random.games} games</span></div>`:''}
+ ${r.built_share!=null?`<div>Chosen for ${pct(r.built_share)} of the decks built around other cards</div>`:''}
+ ${(r.tutor||[]).map(x=>`<div>Searches for ${esc(x.fetches)} from the ${esc(x.source)} (${pct(x.share)} of the pool), ${esc(x.cost)}${x.fetched&&x.fetched.length?' · bots fetched: '+x.fetched.map(f=>esc(f[0])+' ×'+f[1]).join(', '):''}</div>`).join('')}
+ </div></div>${r.deck?builtInfo(r):''}`}
+function renderBalance(){const R=LB().balance;if(!HV)$('brat').innerHTML=LAB.ratings?`The bots are using learned ratings for ${LAB.ratings} cards. <button class="link" onclick="resetRatings()">Forget them</button>`:'The bots judge cards by stats alone. Test every card to teach them which cards are strong.';
+ if(!R){O('balance').innerHTML='';return}if(R.error){O('balance').innerHTML='<div class="err">'+esc(R.error)+'</div>';return}
+ const o=R.overall,L=R.loops,sb=(o.snowball||[]).find(x=>x.turn>=6)||(o.snowball||[])[0],cards=R.cards;
+ const flagged=c=>['BROKEN','OVERPOWERED','STRONG'].includes(c.tier)||c.abuse||c.reasons.some(([k])=>['combo','inter','tutor','free','ca','loop'].includes(k));
+ const F={flag:['Flagged',flagged],all:['All cards',c=>true],weak:['Weak',c=>c.tier==='WEAK'],blind:['Bot blind spots',c=>c.blind]};
+ const list=cards.filter(F[BF][1]).filter(c=>!BQ||c.card.toLowerCase().includes(BQ));
+ const fp=o.first_player,fpn=o.decided<200?'too few games to judge':fp>.55?'going first is too strong':fp<.45?'going second is too strong':'fair';
+ const warns=[];if(o.errors)warns.push(`<b>${o.errors} game(s) crashed the engine.</b> ${esc(o.error_sample||'')}`);
+ if(L.runaway)warns.push(`<b>${L.runaway} game(s) hit the loop guard</b> (over 3,000 actions) and were stopped.`);
+ if(L.capped)warns.push(`<b>${L.capped} turn(s) hit the action cap</b>: a bot kept finding more to do in one phase. Possible loop: ${L.groups.slice(0,3).map(g=>g.cards.join(' + ')).filter(x=>x).map(esc).join('; ')||'see the sample'}.`);
+ if(L.repeat_plays)warns.push(`<b>One card's effect was used more times in a turn than a deck can hold copies, without spending Sparr, ${L.repeat_plays} time(s)</b>: ${L.repeat_cards.map(x=>esc(x[0])+' ×'+x[1]).join(', ')}.`);
+ const combos=(R.combos||[]);
+ O('balance').innerHTML=`<div style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px"><div class="hint">${esc(R.time||'')} · ${esc(R.effort)} effort · ${esc(R.bot)} bot · ${R.games.toLocaleString()} games · ${Math.max(1,Math.round(R.seconds/60))} min${R.stopped?' · stopped early':''}</div>
+ <div class="tiles" style="margin-top:12px">
+  <div class="tile"><b>${pct(fp)}</b><span>First player wins (${fpn})</span></div>
+  <div class="tile"><b>${o.avg_turns.toFixed(1)}</b><span>Turns per game on average (median ${o.median_turns}, fastest tenth ≤ ${o.p10_turns})</span></div>
+  <div class="tile"><b>${sb?pct(sb.leader_wins):'–'}</b><span>${sb?'Player ahead after turn '+sb.turn+' goes on to win':'Snowball: not enough games'}</span></div>
+  <div class="tile"><b>${pct(o.no_action)}</b><span>Games lost before the loser made a single play</span></div>
+  <div class="tile"><b>${pct(o.stalled)}</b><span>Games that stalled (${8}+ turns with no progress)</span></div></div>
+ ${warns.map(w=>`<div class="warn">${w}</div>`).join('')}
+ <div class="row2" style="margin:6px 0 10px">${['BROKEN','OVERPOWERED','STRONG','BALANCED','WEAK','UNKNOWN'].filter(t=>R.tiers[t]).map(t=>tb(t)+' <b>'+R.tiers[t]+'</b>').join(' &nbsp; ')}</div>
+ <div class="seg">${Object.entries(F).map(([k,v])=>`<button class="${BF===k?'on':''}" onclick="setBF('${k}')">${v[0]} (${cards.filter(v[1]).length})</button>`).join('')}</div>
+ <input placeholder="Filter by name…" value="${esc(BQ)}" oninput="BQ=this.value.toLowerCase();renderBalance();this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="margin-left:10px;min-width:200px">
+ <table><tr><th>Card</th><th>Tier</th><th>Power</th><th>Drawn vs avg card</th><th>With vs without: own deck / random decks</th><th>Played when drawn</th><th>Cards per play</th><th>Abuse risk</th></tr>
+ ${list.map(c=>`<tr class="row" onclick="balOpen('${esc(c.card).replace(/'/g,"\\'")}')"><td><b>${esc(c.card)}</b><div class="hint">${cardMeta(c.card)}</div></td><td>${tb(c.tier)}</td>
+  <td><span class="wr"><i style="width:${Math.max(0,Math.min(100,c.power))}%;background:${(TIER[c.tier]||TIER.UNKNOWN)[0]}"></i><em></em></span>${c.power.toFixed(0)}</td>
+  <td class="${(c.iwd||0)>=0?'pos':'neg'}">${sg(c.iwd)}</td><td>${c.ab?pct(c.ab.rate):'<span class="mute">–</span>'} / ${c.ab_random?pct(c.ab_random.rate):'<span class="mute">–</span>'}</td><td>${pc(c.dead_rate==null?null:1-c.dead_rate)}</td>
+  <td>${c.ca==null?'<span class="mute">–</span>':num(c.ca,2)}</td><td>${c.abuse?'<span class="tag red">'+esc(c.abuse)+'</span>':''}${c.blind?'<span class="tag grey">bots rarely play it</span>':''}</td></tr>
+  ${BOPEN[c.card]?`<tr class="detail"><td colspan="8">${balDetail(c)}</td></tr>`:''}`).join('')||'<tr><td colspan="8" class="empty">No cards here.</td></tr>'}</table>
+ <details class="fold" style="margin-top:16px"><summary>Combos and loops (${combos.filter(c=>c.combo).length} combo${combos.filter(c=>c.combo).length===1?'':'s'} found)</summary>
+  <p class="hint">Each card is tested with its best partner in the deck built around it: the deck with both plays the same deck with neither, and each card is tested alone in that deck too. Synergy compares the result with what the cards do separately: 2.5 or more means they are much stronger together. The best partner is the strongest link in the deck: a card that names it, a search card that fetches it, or a card it fetches. "Fast" means the deck wins by turn ${R.fast_turn} (the fastest tenth of games) far more often than without the cards.</p>
+  <table><tr><th>Cards</th><th>Together</th><th>Separately</th><th>Synergy</th><th>Wins by turn ${R.fast_turn}</th><th></th></tr>${combos.map(c=>`<tr><td>${c.cards.map(esc).join(' + ')}${c.named?' <span class="tag grey">named on the card</span>':''}</td><td><b>${pct(c.rate)}</b> <span class="mute" style="font-size:12px">${pct(c.lo)}–${pct(c.hi)}</span></td><td class="mute">${c.singles.map(pct).join(' / ')}</td><td>${c.z==null?'–':num(c.z)}</td><td>${pct(c.fast)} <span class="mute">vs ${pct(c.fast_base)}</span></td><td>${c.combo?'<span class="tag red">Combo</span>':''}${c.fast_flag?'<span class="tag red">Fast</span>':''}${c.nloops?'<span class="tag">'+c.nloops+' loop records</span>':''}</td></tr>`).join('')||'<tr><td class="empty">None tested.</td></tr>'}</table>
+  <p class="hint" style="margin-top:10px">Loop guard: a game is stopped after 3,000 actions and a phase after 80 (main) or 40 (strike) actions, and every hit is recorded. ${L.capped+L.runaway+L.repeat_plays?'':'Nothing hit it in this report.'}</p>
+  ${L.sample&&L.sample.length?'<pre>'+esc(L.sample.map(x=>`seed ${x.seed}, turn ${x.turn}, ${x.phase==='repeat'?esc(x.card||'')+' reused':x.phase}: `+(x.recent||[]).join(' → ')).join('\n'))+'</pre>':''}</details>
+ <details class="fold"><summary>Search cards (tutors)</summary><table><tr><th>Card</th><th>Fetches</th><th>Share of pool</th><th>Cost</th><th>What the bots fetched most</th><th></th></tr>
+  ${Object.entries(R.tutors).flatMap(([n,l])=>l.map(x=>`<tr><td>${esc(n)}</td><td>${esc(x.fetches)} <span class="mute">from the ${esc(x.source)}</span></td><td>${pct(x.share)}</td><td>${esc(x.cost)}</td><td class="hint">${(x.fetched||[]).map(f=>esc(f[0])+' ×'+f[1]).join(', ')||'–'}</td><td>${x.flags.map(f=>`<span class="tag ${f==='unrestricted'?'red':''}">${f}</span>`).join('')}</td></tr>`)).join('')}</table></details>
+ <details class="fold"><summary>Cost efficiency (stats per level)</summary><p class="hint">Baseline from the ${R.baseline.vanilla} Entities with no effect: stats (ATK + average of HP and weakened HP) ≈ ${R.baseline.intercept} + ${R.baseline.per_level} per level + ${R.baseline.per_seal} per Seal, give or take ${R.baseline.sd}. Effects come on top, so an Entity with an effect and above-baseline stats is doubly efficient.</p>
+  <table><tr><th>Entity</th><th>Level</th><th>Stats</th><th>Expected</th><th>Above baseline</th><th>Effect?</th></tr>${cards.filter(c=>c.stat).sort((a,b)=>b.stat.z-a.stat.z).slice(0,15).map(c=>`<tr><td>${esc(c.card)}</td><td>${c.level}</td><td>${c.stat.stats}</td><td class="mute">${c.stat.expected}</td><td class="${c.stat.z>=1.5?'neg':''}">${num(c.stat.z)} σ</td><td>${c.reasons.some(([k])=>k==='free')?'skips cost':''}</td></tr>`).join('')}</table></details>
+ <details class="fold"><summary>Snowball and interaction</summary><p class="hint">How often the player ahead at the end of a turn goes on to win. Near 50% means leads are fragile; 85%+ means the first player to get ahead usually wins. "Ahead" counts Life Cards (worth ${18} board points each) and board value.</p>
+  <table><tr><th>After turn</th><th>Leader on board + Life Cards wins</th><th>Leader on Life Cards alone wins</th></tr>${(o.snowball||[]).slice(0,12).map(x=>{const y=(o.snowball_life||[]).find(z=>z.turn===x.turn);return `<tr><td>${x.turn}</td><td>${pct(x.leader_wins)} <span class="mute">(${x.games})</span></td><td>${y?pct(y.leader_wins):'–'}</td></tr>`}).join('')}</table>
+  <p class="hint" style="margin-top:10px">A card played while ahead wins ${pct(o.ahead_wr)} of the time; while behind, ${pct(o.behind_wr)}. ${pct(o.few_actions)} of decided games ended with the loser making 2 or fewer plays.</p></details>
+ <details class="fold"><summary>How the decks were built</summary><p class="hint">${R.tested||0} cards were each tested in their own deck. Each deck was tuned against ${R.gauntlet?R.gauntlet.decks:0} strong opponent decks (the best of each style from a short search${R.gauntlet&&R.gauntlet.rates?': '+Object.entries(R.gauntlet.rates).map(([a,v])=>esc(a)+' '+v.map(pct).join('/')).join(', ')+' against random decks':''}), using ${R.workers||1} CPU core${(R.workers||1)>1?'s':''}. Open any card above to see its deck, its partners and how it did with its best partner. A card chosen for at least half of the decks built around other cards, far more than the average card, is an auto-include.</p></details>
+ <details><summary>How the tiers work</summary><p class="hint">Power blends every signal with enough data, weighted by how direct it is: head-to-head result (strongest weight), win rate when drawn compared with the average card, win rate when played, card advantage per play (more if repeatable), board swing, and stats against the baseline. 50 is average. Each card is tested two ways: in a deck built around it, and added to random decks. A strong deck is already full of strong cards, so one card usually changes less there; a card that only dominates average decks matters for casual play, one that shines in its own deck matters for tournaments. The tier is the more severe of the two. Tiers come from those with-vs-without tests (worst case of the 95% range: Broken 58%+, Overpowered 54%+, Strong 51.5%+, Weak when even the best case is under 48.5%), otherwise from the drawn win rate. Abuse risk marks strong cards that also go in almost every deck, search repeatably, generate card advantage every turn, cheat on cost, or always get played. Bot blind spots are cards the bots rarely play once drawn: their ratings say more about the bots than the card.</p></details>
+ ${HV?'':`<div style="margin-top:10px"><button class="link" onclick="labClear('balance')">Clear the report</button></div>`}</div>`}
+
+/* ---------- cards ---------- */
+let LIB=null,LF='all',LQ='',LED=null;
+const EST={code:['grey','Programmed'],custom:['green','Programmed on this PC'],read:['green','Read from wording'],none:['grey','No effect'],missing:['red',"Can't read yet"],old:['red',"Reworded: can't read yet"]};
+/* ---------- inside Ignaris Card Studio: the cards follow the studio project ---------- */
+let STUDIO=null;
+window.addEventListener('message',e=>{if(e.source!==parent||!e.data)return;const d=e.data;
+ if(d.ignaris==='studio'){STUDIO=d;studioUI();buildCheck(d.build)}
+ if(d.ignaris==='cards-changed'){cardsChanged();if(LIB&&!LED)libLoad()}});
+if(parent!==window)parent.postMessage({ignaris:'hello'},'*');
+const LIVE=()=>!!(STUDIO&&STUDIO.live);
+async function buildCheck(sb){if(!sb||sb==='dev')return;const r=await api('/api/ping');const pb=r&&r.build;if(!pb||pb==='dev'||pb===sb)return;
+ const w=$('buildwarn');w.classList.remove('hide');w.innerHTML=`<b>This playtester is from an older build (${esc(pb)}) than Ignaris Card Studio (${esc(sb)}).</b> The update could not replace it, usually because playtester processes from an earlier run were still open. Close Ignaris Card Studio, restart your PC (or end every <i>ignaris-playtester</i> in Task Manager), then run the installer again.`}
+function studioUI(){document.querySelectorAll('.nolive').forEach(e=>e.classList.toggle('hide',LIVE()));
+ $('studiobox').innerHTML=LIVE()?`<div class="hint" style="background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px"><b>Live with ${esc(STUDIO.project||'your studio project')}.</b> These cards follow the project${STUDIO.sheet?` and its sheet “${esc(STUDIO.sheet)}”`:''}: a change made there shows up here within seconds, and a card you add, change or take out here goes back to the project${STUDIO.writeBack?' and is saved to the Google Sheet':' (link the sheet privately in the studio to save it to the sheet too)'}.</div>`:'';
+ if(LIB)libRender()}
+function tellStudio(m){if(LIVE())parent.postMessage(Object.assign({ignaris:''},m),'*')}
+const SRC={'built-in':'', edited:'<span class="tag">edited</span>', new:'<span class="tag">new</span>'};
+async function libLoad(){[LIB,FX]=await Promise.all([api('/api/cardlib'),api('/api/effects')]);FXSIG=JSON.stringify(FX);libRender();shInfo();$('phrases').innerHTML=(LIB.phrases||[]).map(p=>'<li>'+esc(p)+'</li>').join('')}
+function shInfo(){const S=LIB&&LIB.sheet;if(!S)return;if(document.activeElement!==$('sh-url'))$('sh-url').value=S.url||'';$('sh-auto').checked=!!S.auto;
+ const L=S.last,U=S.startup;let t=L?`Last applied ${esc(L.time)}: ${L.total} cards from the sheet.`:'Not applied yet: the cards below are the ones built into the app (plus your changes).';
+ if(U)t+=U.ok?` Synced when the app started (${U.time}): ${U.added} added, ${U.changed} changed, ${U.removed} taken out.`:` <span style="color:var(--bad)">Sync at start failed: ${esc(U.error)}</span>`;
+ if(S.busy)t+=' Syncing now…';$('sh-info').innerHTML=t}
+async function shSave(o){LIB.sheet=Object.assign(LIB.sheet||{},await api('/api/sheet/settings',{method:'POST',body:JSON.stringify(o)}));shInfo()}
+async function shRun(act){$('sh-e').textContent='';$('sh-chk').disabled=$('sh-app').disabled=true;$('sh-out').innerHTML='<div class="hint">Downloading the sheet…</div>';
+ const r=await api('/api/sheet/'+act,{method:'POST',body:JSON.stringify({url:$('sh-url').value})}).catch(e=>({error:String(e)}));$('sh-chk').disabled=$('sh-app').disabled=false;
+ if(r.error){$('sh-out').innerHTML='';$('sh-e').textContent=r.error;return}
+ const n=r.added.length+r.changed.length+r.removed.length,v=(x,f)=>x==null||x===''?'–':esc(String(x));
+ const list=(h,a)=>a.length?`<div style="margin-top:6px"><b>${h} (${a.length}):</b> ${a.map(esc).join(', ')}</div>`:'';
+ $('sh-out').innerHTML=`<div class="${n?'warn':'hint'}" style="margin-top:8px">${r.applied?'Applied.':'Not applied yet.'} ${r.total} cards in the sheet; ${n?`${r.added.length} new, ${r.changed.length} changed, ${r.removed.length} taken out${r.applied?'':' compared with the cards in use now'}.`:'no differences from the cards in use now.'}
+  ${list('New',r.added)}${list('Taken out (no row in the sheet)',r.removed)}
+  ${r.changed.length?`<div style="margin-top:6px"><b>Changed:</b></div><table style="margin-top:4px"><tr><th>Card</th><th>What</th><th>Now</th><th>Sheet</th></tr>${r.changed.map(c=>c.fields.map((f,i)=>`<tr>${i?'<td></td>':`<td><b>${esc(c.name)}</b></td>`}<td>${esc(f.field)}</td><td style="max-width:320px;font-size:13px">${v(f.old)}</td><td style="max-width:320px;font-size:13px">${v(f.new)}</td></tr>`).join('')).join('')}</table>`:''}
+  ${r.aliases&&r.aliases.length?`<div class="hint" style="margin-top:6px">Spelled differently in the sheet, treated as the same card: ${r.aliases.map(([a,b])=>esc(a)+' = '+esc(b)).join(', ')}.</div>`:''}
+  ${r.problems.length?`<div style="margin-top:6px"><b>Rows skipped or with problems:</b><ul>${r.problems.map(p=>'<li>'+esc(p)+'</li>').join('')}</ul></div>`:''}
+  ${!r.applied&&n?'<div style="margin-top:8px"><button class="go" onclick="shRun(\'apply\')">Apply these changes</button></div>':''}</div>`;
+ if(r.applied){cardsChanged();await libLoad()}}
+function libRender(){if(!LIB)return;const C=LIB.cards,F={all:['All',x=>true],new:['New',x=>x.source==='new'],edited:['Edited',x=>x.source==='edited'],todo:["Can't read yet",x=>['missing','old'].includes(x.effect)]};
+ $('libseg').innerHTML=Object.entries(F).map(([k,v])=>`<button class="${LF===k?'on':''}" onclick="LF='${k}';libRender()">${v[0]} (${C.filter(v[1]).length})</button>`).join('');
+ const TR=C.filter(x=>x.trial);$('libtrials').innerHTML=TR.length?`<div class="trialbar"><b>Trying out ${TR.length} new version${TR.length>1?'s':''}</b> (every test uses ${TR.length>1?'them':'it'}; ${LIVE()?'the project and the sheet are unchanged':'the saved cards are unchanged'} until you keep ${TR.length>1?'them':'it'}):
+  <table style="margin-top:6px">${TR.map(x=>{const n=x.card.name,q=esc(n).replace(/'/g,"\\'");return `<tr><td><b>${esc(n)}</b></td><td style="font-size:13px">${trialDiff(x)}</td><td style="white-space:nowrap"><button class="go small" onclick="libKeep('${q}')">Keep new version</button> <button class="sec small" onclick="libRevert('${q}')">Revert to original</button></td></tr>`}).join('')}</table>
+  ${TR.length>1?`<div class="actions" style="margin-top:6px"><button class="sec small" onclick="libRevert('*')">Revert all</button></div>`:''}</div>`:'';
+ const T=LIB.todo;$('libtodo').innerHTML=T.length?`<div class="warn"><b>${T.length} card effect${T.length>1?'s':''} could not be read</b> from ${T.length>1?'their':'its'} wording: ${T.map(x=>esc(x.card.name)).join(', ')}. Until ${T.length>1?'they are':'it is'} reworded with the standard phrases (see How to word effects) or programmed, ${T.length>1?'they play':'it plays'} as described in ${T.length>1?'their':'its'} row below, which makes ${T.length>1?'their':'its'} test results unreliable.<div class="actions" style="margin-top:8px"><button class="go small" onclick="fxProgram()">Program with Claude</button> <button class="link" onclick="libRequest()">Copy a programming request</button></div><div id="reqbox"></div></div>`:'';
+ fxRender();
+ const ed=LIB.cards.filter(x=>x.source!=='built-in').length;
+ const rows=C.filter(F[LF][1]).filter(x=>!LQ||x.card.name.toLowerCase().includes(LQ)||(x.card.effect||'').toLowerCase().includes(LQ));
+ $('lib').innerHTML=`<div class="hint" style="margin:8px 0">${C.length} cards (${LIB.builtin} built in${ed?', '+ed+' added or changed':''}${LIB.removed.length?', '+LIB.removed.length+' taken out':''}).${(ed||LIB.removed.length)&&!LIVE()?` <button class="link" onclick="libReset()">Undo all changes</button>`:''}</div>
+ <table><tr><th>Card</th><th>Type</th><th>Level</th><th>ATK / HP (weakened)</th><th>Effect</th><th>How it is simulated</th></tr>
+ ${rows.map(x=>{const c=x.card,e=EST[x.effect];return `<tr class="row" onclick="libEdit('${esc(c.name).replace(/'/g,"\\'")}')"><td><b>${esc(c.name)}</b> ${SRC[x.source]}${x.trial?'<span class="tag try">trying</span>':''}<div class="hint">${esc(c.set)} · ${c.rarity[0]+c.rarity.slice(1).toLowerCase()}</div></td><td>${c.type[0]+c.type.slice(1).toLowerCase()}</td><td>${c.level??'–'}</td>
+  <td>${c.atk!=null?`${c.atk} / ${c.hp} <span class="mute">(${c.hp_weak})</span>${c.seals?` <span class="mute">· ${c.seals} Seal${c.seals>1?'s':''}</span>`:''}`:'<span class="mute">–</span>'}</td>
+  <td style="max-width:420px;font-size:13px">${esc(c.effect||'')}${x.trial&&x.trial.fields.includes('effect')?`<div class="hint">Original: ${esc(x.trial.original.effect||'(none)')}</div>`:''}</td><td><span class="tag ${e[0]}">${e[1]}</span><div class="hint" style="max-width:260px">${esc(x.effect==='code'||x.effect==='none'?'':x.effect_note)}</div></td></tr>`}).join('')||'<tr><td colspan="6" class="empty">No cards here.</td></tr>'}</table>
+ ${LIB.removed.length?`<div class="hint" style="margin-top:10px">Taken out: ${LIB.removed.map(n=>`${esc(n)} <button class="link" onclick="libRestore('${esc(n).replace(/'/g,"\\'")}')">bring back</button>`).join(' · ')}</div>`:''}`}
+function libEdit(n){LED=n;const x=n?LIB.cards.find(y=>y.card.name===n):null,c=x?x.card:{name:'',set:'NEW',type:'BEAST',rarity:'COMMON',level:1,summon:null,gy_cost:1,seals:1,hp:100,hp_weak:20,atk:100,effect:''};
+ const sel=(id,opts,v)=>`<select id="${id}" onchange="libForm()">${opts.map(o=>`<option value="${o[0]}" ${String(o[0])===String(v??'')?'selected':''}>${o[1]}</option>`).join('')}</select>`;
+ const T=[['BEAST','Beast'],['WARRIOR','Warrior'],['LORD','Lord'],['RUNE','Rune'],['SYMBIOTE','Symbiote']],R=[['COMMON','Common'],['PRIME','Prime'],['GOLDEN','Golden'],['ANCIENT','Ancient']];
+ const num=(id,lab,v)=>`<label class="lbl f-${id}">${lab}<input id="lf-${id}" type="number" value="${v??''}" style="width:110px"></label>`;
+ const q=n?esc(n).replace(/'/g,"\\'"):'';
+ $('libform').innerHTML=`<div class="card" style="margin-top:14px;background:var(--soft)"><h3>${n?'Edit '+esc(n):'New card'}${x&&x.trial?' <span class="tag try">trying a new version</span>':''}</h3>
+  ${x&&x.trial?`<div class="trialbar">Tests use the version below. The original is kept${LIVE()?' (and is what the project and the sheet still have)':''}.${trialDiff(x,true)}
+   <div class="actions" style="margin-top:4px"><button class="go small" onclick="libKeep('${q}')">Keep new version</button><button class="sec small" onclick="libRevert('${q}')">Revert to original</button></div></div>`:''}
+  <div class="row2" style="flex-wrap:wrap;gap:10px"><label class="lbl">Name<input id="lf-name" value="${esc(c.name)}"></label><label class="lbl">Set<input id="lf-set" value="${esc(c.set)}" style="width:80px"></label>
+  <label class="lbl">Type${sel('lf-type',T,c.type)}</label><label class="lbl">Rarity${sel('lf-rarity',R,c.rarity)}</label>
+  <label class="lbl f-summon">Summon${sel('lf-summon',[['',''],['NORMAL SUMMON','Normal'],['COUNTER SUMMON','Counter Summon'],['1 PER TURN','1 per turn'],['2 PER TURN','2 per turn']],c.summon)}</label>
+  ${num('level','Level',c.level)}${num('gy_cost','GY cost',c.gy_cost)}${num('seals','Seals',c.seals)}${num('atk','ATK',c.atk)}${num('hp','HP',c.hp)}${num('hp_weak','Weakened HP',c.hp_weak)}</div>
+  <label class="lbl" style="margin-top:10px">Effect<textarea id="lf-effect" rows="3" oninput="libCheck()">${esc(c.effect||'')}</textarea></label>
+  <div class="hint" id="lf-status" style="margin-top:6px">${x?`<span class="tag ${EST[x.effect][0]}">${EST[x.effect][1]}</span> ${esc(x.effect_note)}${['missing','old'].includes(x.effect)?` <button class="go small" onclick="fxProgram(['${esc(x.card.name).replace(/'/g,"\\'")}'])">Program with Claude</button>`:''}`:'Write the effect with the standard phrases (see How to word effects) and it is played as written.'}</div>
+  <div class="err" id="lf_e"></div>
+  <div class="actions">${x?`<button class="go" onclick="libTry()" title="Tests use this version; nothing is saved${LIVE()?' to the project or the sheet':''} until you keep it">Try it out</button>`:''}<button class="${x?'sec':'go'}" onclick="libSave()">${LIVE()&&STUDIO.writeBack?'Save to the sheet':'Save'}</button><button class="sec" onclick="LED=null;$('libform').innerHTML=''">Cancel</button>
+  ${x&&x.source!=='new'&&!LIVE()?`<button class="sec" onclick="libRestore('${esc(n).replace(/'/g,"\\'")}')" ${x.source==='edited'?'':'disabled'}>Undo my changes</button>`:''}
+  ${x?`<button class="sec" style="margin-left:auto;color:var(--bad)" onclick="libDelete('${esc(n).replace(/'/g,"\\'")}')">Take out of the game</button>`:''}</div></div>`;
+ libForm();$('libform').scrollIntoView({behavior:'smooth',block:'start'})}
+function libForm(){const t=$('lf-type').value,ent=!['RUNE','SYMBIOTE'].includes(t);
+ const show=(k,on)=>document.querySelectorAll('.f-'+k).forEach(e=>e.classList.toggle('hide',!on));
+ ['gy_cost','seals','atk','hp','hp_weak'].forEach(k=>show(k,ent));show('level',t!=='SYMBIOTE');show('summon',!ent);
+ [...$('lf-summon').options].forEach(o=>o.hidden=o.value&&(t==='RUNE'?!o.value.includes('SUMMON'):!o.value.includes('TURN')))}
+async function libPost(act,body){$('lib_e').textContent='';const r=await api('/api/cardlib/'+act,{method:'POST',body:JSON.stringify(body)});if(r.error){($('lf_e')||$('lib_e')).textContent=r.error;return null}cardsChanged();await libLoad();return r}
+let checkT=0;
+function libCheck(){clearTimeout(checkT);checkT=setTimeout(async()=>{if(!$('lf-name'))return;const card={name:$('lf-name').value||'This card',type:$('lf-type').value,rarity:$('lf-rarity').value,effect:$('lf-effect').value};
+ const r=await api('/api/cardlib/check',{method:'POST',body:JSON.stringify({card})}).catch(()=>null);if(!r||r.error||!$('lf-status'))return;
+ $('lf-status').innerHTML=`<span class="tag ${EST[r.effect][0]}">${EST[r.effect][1]}</span> ${esc(r.effect_note)}`},350)}
+// what a tried-out version changes, side by side with the original
+function trialDiff(x,full){const t=x.trial;if(!t)return '';const o=t.original,c=x.card,nm={effect:'Effect',atk:'ATK',hp:'HP',hp_weak:'Weakened HP',level:'Level',gy_cost:'GY cost',seals:'Seals',summon:'Summon',rarity:'Rarity',type:'Type',set:'Set'};
+ const v=k=>k==='effect'?esc(o[k]||'(none)'):esc(String(o[k]??'–')),w=k=>k==='effect'?esc(c[k]||'(none)'):esc(String(c[k]??'–'));
+ if(!full)return t.fields.map(k=>k==='effect'?`<div><span class="mute">Effect:</span> ${w(k)}<div class="hint">Original: ${v(k)}</div></div>`:`<div><span class="mute">${nm[k]||k}:</span> ${v(k)} → ${w(k)}</div>`).join('');
+ return `<div class="trialcmp"><div><b>Original${LIVE()?' (in the sheet)':''}</b>${t.fields.map(k=>`<div>${k==='effect'?'':nm[k]+': '}${v(k)}</div>`).join('')}<div class="hint" style="margin-top:4px">${EST[t.effect][1]}</div></div><div><b>Trying</b>${t.fields.map(k=>`<div>${k==='effect'?'':nm[k]+': '}${w(k)}</div>`).join('')}<div class="hint" style="margin-top:4px">${EST[x.effect][1]}</div></div></div>`}
+function formCard(){const g=k=>{const e=$('lf-'+k);return e?e.value:null},card={};['name','set','type','rarity','summon','effect','level','gy_cost','seals','atk','hp','hp_weak'].forEach(k=>card[k]=g(k));return card}
+// the sheet only changes after a confirmation that shows what changes in it
+function sheetOk(name,before,after){if(!(LIVE()&&STUDIO.writeBack))return true;const nm={effect:'Effect',atk:'ATK',hp:'HP',hp_weak:'Weakened HP',level:'Level',gy_cost:'GY cost',seals:'Seals',summon:'Summon',rarity:'Rarity',type:'Type',set:'Set',name:'Name'};
+ const d=before?Object.keys(nm).filter(k=>String(before[k]??'')!==String(after[k]??'')):[];
+ return confirm(`Update the Google Sheet${STUDIO.sheet?' “'+STUDIO.sheet+'”':''}?\n\n${before?(d.length?d.map(k=>k==='effect'?`Effect now:\n  ${before.effect||'(none)'}\nNew effect:\n  ${after.effect||'(none)'}`:`${nm[k]}: ${before[k]??'–'} → ${after[k]??'–'}`).join('\n\n'):'No changes to '+name+'.'):'Add '+name+' as a new card.'}\n\nThe studio project is updated too. To test a change first without touching the sheet, use “Try it out”.`)}
+async function libTry(){const card=formCard();if(LED&&card.name!==LED){$('lf_e').textContent='Keep the name to try a version out (renaming is saved straight away with Save).';return}
+ const r=await libPost('trial',{card});if(r){$('libform').innerHTML='';LED=null}}
+async function libKeep(n){const x=LIB.cards.find(y=>y.card.name===n);if(!x||!x.trial)return;if(!sheetOk(n,x.trial.original,x.card))return;
+ const r=await libPost('keep',{name:n});if(r){$('libform').innerHTML='';LED=null;tellStudio({ignaris:'card-saved',card:r.card,original:n})}}
+async function libRevert(n){if(n==='*'&&!confirm('Stop trying out every new version and go back to the saved cards?'))return;if(await libPost('revert',{name:n})){$('libform').innerHTML='';LED=null}}
+async function libSave(){const card=formCard(),x=LED?LIB.cards.find(y=>y.card.name===LED):null;
+ if(!sheetOk(card.name||'this card',x?(x.trial?x.trial.original:x.card):null,card))return;
+ const orig=LED,r=await libPost('save',{card,original:LED});if(r){$('libform').innerHTML='';LED=null;tellStudio({ignaris:'card-saved',card:r.card,original:orig})}}
+async function libDelete(n){if(confirm(LIVE()?`Take ${n} out of the game? It is also deleted from the studio project${STUDIO.writeBack?' and its row is deleted from the Google Sheet':''}.`:'Take '+n+' out of the game? Decks and tests stop using it. You can bring it back later.')){if(await libPost('delete',{name:n})){$('libform').innerHTML='';tellStudio({ignaris:'card-deleted',name:n})}}}
+async function libRestore(n){if(await libPost('restore',{name:n}))$('libform').innerHTML=''}
+async function libReset(){if(confirm('Undo every card change and go back to the built-in card list?'))await libPost('reset',{})}
+async function libImport(){const r=await libPost('import',{text:$('imptx').value});if(r){$('impmsg').textContent=`Added ${r.added.length}, updated ${r.updated.length}.`;$('imptx').value=''}}
+function libRequest(){const T=LIB.todo,B={};const lines=T.map(x=>{const c=x.card;return `- ${c.name} (${c.type.toLowerCase()}, ${c.rarity.toLowerCase()}${c.level!=null?', level '+c.level:''}${x.source==='new'?', new card':', reworded'}): ${c.effect}`});
+ const txt=`Please program these card effects into the Ignaris Playtester (app/fx.py, plus bot handling in app/bots.py if needed), add rules checks for them in app/tests.py, and add the cards to app/cards.json so they are built in:\n${lines.join('\n')}\n\nMy card_edits.json (from Cards > Download my changes) is attached with the full card details.`;
+ const done=()=>{$('reqbox').innerHTML='<div class="hint">Copied. Paste it to Claude with your card_edits.json.</div>'};
+ (navigator.clipboard?navigator.clipboard.writeText(txt).then(done):Promise.reject()).catch(()=>{$('reqbox').innerHTML=`<textarea rows="6" style="margin-top:8px" onfocus="this.select()">${esc(txt)}</textarea><div class="hint">Copy this text.</div>`})}
+/* ---------- effects programmed on this PC by Claude (custom.py) ---------- */
+let FX=null,FXSIG='',FXMSG='',FXT=null;
+function fxRender(){const el=$('libfx');if(!el||!FX)return;const F=FX.files||[];
+ const rows=F.map(f=>`<tr><td><b>${esc(f.card||f.file)}</b> <span class="mute">${esc(f.file)}</span></td><td>${f.error?`<span class="tag red">Error</span> <span class="hint">${esc(f.error)}</span>`:f.used?(f.problems?`<span class="tag red">Hit an error in a test</span>`:'<span class="tag green">In use</span>'):'<span class="tag grey">Not used</span> <span class="hint">written for another wording</span>'}</td><td style="text-align:right"><button class="link" onclick="fxRemove('${esc(f.file).replace(/'/g,"\\'")}')">Remove</button></td></tr>`).join('');
+ el.innerHTML=(FXMSG?`<div class="warn" style="margin-top:8px">${FXMSG}</div>`:'')+(F.length?`<details class="fold" style="margin-top:8px"><summary>Effects programmed on this PC by Claude (${F.length})</summary>
+  <p class="hint">Claude wrote these in your effects folder. Every test plays them, and they update as soon as Claude changes them. A card that is reworded again needs programming again.${FX.windows?' <button class="link" onclick="fxOpen()">Open the folder</button>':' Folder: '+esc(FX.folder||'')}</p><table>${rows}</table></details>`:'')}
+async function fxProgram(names){const r=await api('/api/effects/program',{method:'POST',body:JSON.stringify({cards:names||[]})}).catch(e=>({error:String(e)}));
+ if(r.error){FXMSG=esc(r.error);fxRender();return}
+ const list=r.cards.map(esc).join(', ');
+ if(r.need_install)FXMSG=`<b>Claude Code isn't installed on this PC yet.</b> It comes with your Claude Pro or Max plan (no API account needed):<ol style="margin:6px 0 6px 18px"><li>Open <b>PowerShell</b> from the Start menu.</li><li>Paste this and press Enter: <code style="user-select:all">irm https://claude.ai/install.ps1 | iex</code></li><li>When it finishes, click <b>Program with Claude</b> again.</li></ol><span class="hint">The cards are ready for it: ${list}.</span>`;
+ else if(r.started)FXMSG=`<b>Claude is programming ${list}</b> in the window that just opened. The first time, it asks you to sign in with your Claude account. It reads the cards, writes each effect and tests it with the bots; when it asks to run the check, allow it. These cards switch to <b>Programmed on this PC</b> here by themselves as each one is done, and Claude ends with a short summary of what each card does. You can keep using the Studio meanwhile.`;
+ else FXMSG=`Ready for Claude: ${list}. Run <code style="user-select:all">${esc(r.run||'')}</code> in a terminal.`;
+ fxRender();fxWatch()}
+function fxWatch(){clearInterval(FXT);const end=Date.now()+3*3600e3;FXT=setInterval(async()=>{if(Date.now()>end){clearInterval(FXT);return}
+ const f=await api('/api/effects').catch(()=>null);if(!f)return;const sg=JSON.stringify(f);if(sg===FXSIG)return;FXSIG=sg;FX=f;
+ cardsChanged();if(!LED)libLoad();else fxRender()},5000)}
+async function fxOpen(){await api('/api/effects/open',{method:'POST',body:'{}'})}
+async function fxRemove(f){if(!confirm(`Remove ${f}? The card goes back to playing as before (it is moved to the _removed folder, not deleted).`))return;
+ const r=await api('/api/effects/remove',{method:'POST',body:JSON.stringify({file:f})});if(r.error){FXMSG=esc(r.error);fxRender();return}cardsChanged();libLoad()}
+/* ---------- meta lab: deck builder ---------- */
+async function deckRun(){$('meta_e').textContent='';const r=await api('/api/lab/meta',{method:'POST',body:JSON.stringify({effort:$('me').value,bot:$('mb').value,est:ESEC.meta})});if(r.error)$('meta_e').textContent=r.error;else poll()}
+function useDeck(i,p=0){const c=LB().meta.champions[i];document.getElementsByName('text'+p)[0].value=c.deck;document.getElementsByName('dname'+p)[0].value=c.name;toVs()}
+function copyDeck(i,b){navigator.clipboard&&navigator.clipboard.writeText(LB().meta.champions[i].deck);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200)}
+function renderDeck(){const m=LB().meta;if(!m){O('meta').innerHTML='';return}if(m.error){O('meta').innerHTML='<div class="err">'+esc(m.error)+'</div>';return}
+ const solo=LB().solo||{},a=m.anomalies,cp=m.comp,ch=m.champions.map((c,i)=>[c,i]).sort((x,y)=>y[0].rate-x[0].rate);
+ const notes=[];if(a.errors)notes.push(`<div class="warn"><b>${a.errors} game(s) crashed the engine</b> with these decks: a rules bug or loophole.</div>`);if(a.stalls)notes.push(`<div class="warn"><b>${a.stalls} game(s) never ended</b> with these decks: possible stall or endless loop.</div>`);
+ if(ch.some(([c])=>c.fast_wins>=.25))notes.push('<div class="warn">At least one deck wins a quarter or more of its games by turn 4. Look at its list.</div>');
+ O('meta').innerHTML=`<div style="margin-top:20px;border-top:1px solid var(--line);padding-top:16px"><div class="hint">${esc(m.time)} · ${esc(m.effort)} search · ${esc(m.bot)} bot · ${Math.round(m.seconds/60)} min${m.stopped?' · stopped early':''} · ${a.errors||a.stalls?'':'no crashes or stalled games in '+a.games+' checked games'}</div>${notes.join('')}
+ <table style="margin-top:10px"><tr><th>Deck</th><th>Vs random decks</th><th>Vs the other found decks</th><th>Average winning turn</th><th></th></tr>${ch.map(([c,i])=>`<tr><td><b>${esc(c.name)}</b></td><td><b>${pct(c.rate)}</b> <span class="mute" style="font-size:12px">${pct(c.lo)}–${pct(c.hi)}</span></td><td>${c.rr==null?'–':pct(c.rr)}</td><td>${c.avg_win_turns.toFixed(1)}</td><td style="text-align:right;white-space:nowrap"><button class="sec small" onclick="useDeck(${i})">Use as Player 1</button> <button class="sec small" onclick="useDeck(${i},1)">Use as Player 2</button> <button class="sec small" onclick="addDeckForm('',LB().meta.champions[${i}].deck)">Save deck</button> <button class="sec small" onclick="copyDeck(${i},this)">Copy</button></td></tr>`).join('')}</table>
+ <p class="hint" style="margin-top:12px">Average winning deck: ${cp.sparr.toFixed(0)} Sparr, ${cp.beast.toFixed(0)} Beast, ${cp.warrior.toFixed(0)} Warrior, ${cp.lord.toFixed(0)} Lord, ${cp.rune.toFixed(0)} Runes, ${cp.symbiote.toFixed(0)} Symbiotes.</p>
+ <div class="grid" style="margin-top:6px"><div><table><tr><th>Cards most winning decks run</th><th>In winners</th><th>In random decks</th><th>Tested alone</th></tr>${m.cards.slice(0,12).map(c=>`<tr><td>${esc(c.card)}</td><td>${pct(c.share)}</td><td class="mute">${pct(c.base)}</td><td>${badge((solo[c.card]||{}).verdict)}</td></tr>`).join('')}</table></div>
+ <div><table><tr><th>Cards that keep appearing together</th><th>Together</th><th>vs chance</th></tr>${m.pairs.slice(0,10).map(p=>`<tr><td>${esc(p.a)} + ${esc(p.b)}</td><td>${pct(p.together)}</td><td>${p.lift.toFixed(1)}×</td></tr>`).join('')||'<tr><td colspan=3 class="empty">No pair repeated often enough.</td></tr>'}</table></div></div>
+ <details><summary>Decklists</summary>${ch.map(([c,i])=>`<div style="margin-top:12px"><b>${esc(c.name)}</b> <span class="mute">${pct(c.rate)} vs random decks</span><div class="deck">${esc(c.deck)}</div></div>`).join('')}</details>
+ ${HV?'':`<div style="margin-top:10px"><button class="link" onclick="labClear('deck')">Clear deck results</button></div>`}</div>`}
+
+const SETUP=['bot0','bot1','dname0','dname1','text0','text1','games','first','seed','max_turns','sick'];let setupT=0;
+function saveSetup(){clearTimeout(setupT);setupT=setTimeout(()=>{const o={};SETUP.forEach(n=>{const e=document.getElementsByName(n)[0];o[n]=e.type==='checkbox'?e.checked:e.value});api('/api/setup',{method:'POST',body:JSON.stringify(o)})},400)}
+SETUP.forEach(n=>{const e=document.getElementsByName(n)[0];e.addEventListener('input',saveSetup);e.addEventListener('change',saveSetup)});
+api('/api/setup').then(o=>SETUP.forEach(n=>{if(o[n]==null)return;const e=document.getElementsByName(n)[0];if(e.type==='checkbox')e.checked=!!o[n];else e.value=o[n]}));
+buildToc();deckLoad();labLoad();load();poll();setInterval(()=>fetch('/api/ping').catch(()=>{}),5000);
+</script>

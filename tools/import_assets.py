@@ -12,7 +12,7 @@ ignaristcg.com repository as a stand-in, marked imageSource='website-standin' in
 
 Brand assets (logos, key art, fonts) come from the ignaristcg.com repository.
 
-Run:  python tools/import_assets.py [--studio PATH] [--site PATH] [--studio-images FOLDER]
+Run:  python tools/import_assets.py [--site PATH] [--studio-images FOLDER]
 """
 import argparse, json, os, re, shutil, sys
 
@@ -69,13 +69,11 @@ def sheet_meta(tabs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--studio', default=os.path.join(ROOT, '..', 'affinity-card-automator'))
     ap.add_argument('--site', default=os.path.join(ROOT, '..', 'ignaristcg.com'))
     ap.add_argument('--studio-images', default=None, help='folder of PNGs exported from Card Studio (file names = card names)')
     a = ap.parse_args()
     out = os.path.join(ROOT, 'assets'); os.makedirs(out, exist_ok=True)
 
-    os.environ.setdefault('IGNARIS_ENGINE', os.path.join(a.studio, 'playtester'))
     sys.path.insert(0, os.path.join(ROOT, 'server'))
     from ignaris_server.engine import card_list, engine_dir, printed, SOURCE, SNAPSHOT
     print('engine:', engine_dir(), '| cards from:', SOURCE)

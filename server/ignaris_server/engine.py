@@ -1,7 +1,7 @@
-"""Loads the Ignaris rules engine from Ignaris Card Studio's playtester, unchanged.
+"""Loads the Ignaris rules engine: Ignaris Card Studio's playtester, shipped inside the client in engine/playtester.
 
-The playtester (engine.py, fx.py, bots.py ...) is the single source of truth for the rules. This client never copies or
-edits it: it puts the playtester folder on sys.path and imports it. Point IGNARIS_ENGINE at another checkout to test it.
+The playtester (engine.py, fx.py, bots.py ...) is the single source of truth for the rules; the client has no rules of its
+own. Point IGNARIS_ENGINE at another copy (e.g. a Card Studio checkout) to test it.
 
 The cards come from Card Studio too. With the Studio installed, its data folder (card edits synced from The Ultimate Ignaris
 Master Sheet, trials, programmed effects) is used as is, read-only. Without it, the client applies its own snapshot of the
@@ -11,13 +11,13 @@ Printed names (spelling) always follow the master sheet; the engine keeps its in
 import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT = os.path.normpath(os.path.join(HERE, '..', '..', '..', 'affinity-card-automator', 'playtester'))
+DEFAULT = os.path.normpath(os.path.join(HERE, '..', '..', 'engine', 'playtester'))     # the engine shipped inside the client
 
 
 def engine_dir():
     d = os.environ.get('IGNARIS_ENGINE') or DEFAULT
     if not os.path.exists(os.path.join(d, 'engine.py')):
-        raise RuntimeError(f'Ignaris playtester not found at {d}. Check out affinity-card-automator next to this repo or set IGNARIS_ENGINE.')
+        raise RuntimeError(f'Ignaris rules engine not found at {d}. It ships in engine/playtester; IGNARIS_ENGINE points at another copy.')
     return d
 
 
