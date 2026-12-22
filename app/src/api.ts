@@ -39,9 +39,9 @@ export interface Decision {
   seconds?: number;            // online: time limit for this decision
 }
 /** A move as the client shows it: who made it, in words, and the cards involved (field slots of the mover; target as in options). */
-export type Action = { seat: number; label: string; what: string; kind?: string; attackers?: number[]; target?: (string | number)[]; slot?: number; uid?: number };
+export type Action = { seat: number; label: string; what: string; kind?: string; attackers?: number[]; target?: (string | number)[]; slot?: number; uid?: number; card?: string };
 export type Msg =
-  | { type: 'state'; seq: number; view: View; action: Action | null }
+  | { type: 'state'; seq: number; view: View; action: Action | null; step?: string }
   | { type: 'decision'; seq: number; decision: Decision }
   | { type: 'over'; seq: number; view: View; winner: number | null; reason: string | null; ratings?: { rating: number; change: number }[] | null }
   | { type: 'control'; seq: number; paused: boolean; speed: string }

@@ -46,11 +46,11 @@ def _describe(g, p, x):
     if isinstance(x, tuple) and x:
         k = x[0]
         if k == 'end': return dict(kind='end', label='End phase')
-        if k == 'charge': return dict(kind='charge', label='Charge a Sparr card', hand=x[1], uid=P.hand[x[1]].uid)
-        if k == 'summon': return dict(kind='summon', label=f'Summon {_name(P.hand[x[1]])}', hand=x[1], uid=P.hand[x[1]].uid)
-        if k == 'revive': return dict(kind='revive', label=f'Revive {_name(P.gy[x[1]])}', gy=x[1], uid=P.gy[x[1]].uid)
-        if k == 'rune': return dict(kind='rune', label=f'Cast {_name(P.hand[x[1]])}', hand=x[1], uid=P.hand[x[1]].uid)
-        if k == 'mutate': return dict(kind='mutate', label=f'Mutate {P.field[x[2]].label} with {_name(P.hand[x[1]])}', hand=x[1], slot=x[2], uid=P.hand[x[1]].uid)
+        if k == 'charge': return dict(kind='charge', label='Charge a Sparr card', hand=x[1], uid=P.hand[x[1]].uid, card=P.hand[x[1]].d['name'])
+        if k == 'summon': return dict(kind='summon', label=f'Summon {_name(P.hand[x[1]])}', hand=x[1], uid=P.hand[x[1]].uid, card=P.hand[x[1]].d['name'])
+        if k == 'revive': return dict(kind='revive', label=f'Revive {_name(P.gy[x[1]])}', gy=x[1], uid=P.gy[x[1]].uid, card=P.gy[x[1]].d['name'])
+        if k == 'rune': return dict(kind='rune', label=f'Cast {_name(P.hand[x[1]])}', hand=x[1], uid=P.hand[x[1]].uid, card=P.hand[x[1]].d['name'])
+        if k == 'mutate': return dict(kind='mutate', label=f'Mutate {P.field[x[2]].label} with {_name(P.hand[x[1]])}', hand=x[1], slot=x[2], uid=P.hand[x[1]].uid, card=P.hand[x[1]].d['name'])
         if k == 'attack':
             who = [P.field[i].label for i in x[1]]; t = x[2]
             if t[0] == 'ent': tgt = O.field[t[1]].label
@@ -58,7 +58,7 @@ def _describe(g, p, x):
             else: tgt = 'a face-down Life Card' if t[1] == 'down' else 'Life Card ' + O.life[t[1]].card.d['name']
             return dict(kind='attack', label=f"Attack {tgt} with {' + '.join(who)}", attackers=list(x[1]), target=list(t))
         if k in ('reflect', 'flick', 'swap', 'upgrade', 'wipeout', 'cx') and isinstance(x[1], int) and x[1] < len(P.hand):
-            return dict(kind='counter', label=f'Counter Summon {_name(P.hand[x[1]])}', hand=x[1], uid=P.hand[x[1]].uid)
+            return dict(kind='counter', label=f'Counter Summon {_name(P.hand[x[1]])}', hand=x[1], uid=P.hand[x[1]].uid, card=P.hand[x[1]].d['name'])
         if k in ('golemite', 'wixalon'): return dict(kind='counter', label=k.capitalize())
         if k == 'ab':
             src = P.field[x[2]] if len(x) > 2 and isinstance(x[2], int) and x[2] < len(P.field) else None

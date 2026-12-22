@@ -34,9 +34,14 @@
 .match-screen .ent .card { height: 100%; width: auto; }
 .match-screen .ent > .card { transition: transform .4s var(--ease-pop), filter .3s; }
 .match-screen .ent.exerted > .card { transform: rotate(90deg) scale(.74); filter: brightness(.7) saturate(.8); }
-.match-screen .ent.exerted .syms { opacity: .5; }
-.match-screen .ent .syms { position: absolute; left: 50%; top: -8%; translate: -50% 0; display: flex; gap: 2px; z-index: -1; }
-.match-screen .ent .syms .card { height: calc(var(--fh) * .5); box-shadow: 0 0 0 1px #000; margin: 0 -12px; transform: rotate(var(--r)); }
+.match-screen .ent.exerted .syms { opacity: .65; }
+.match-screen .ent .syms { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.match-screen .ent .syms .card { position: absolute; inset: 0; height: 100%; width: 100%; pointer-events: auto; transform-origin: 50% 100%;
+  transform: translate(calc(var(--i) * 11%), calc(var(--i) * -8%)) rotate(calc(var(--i) * 3deg)); box-shadow: 0 0 0 1.5px #000, 0 0 0 3px #3dffa0, 0 0 20px rgba(61,255,160,.75); }
+.match-screen .ent.mutated > .card { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px #3dffa0, 0 0 18px rgba(61,255,160,.55); }
+.match-screen .ent .symcount { position: absolute; right: -9px; top: 30%; z-index: 4; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px;
+  display: grid; place-items: center; font-family: var(--display); font-style: italic; font-size: 13px; color: #04140c; background: #3dffa0;
+  box-shadow: 0 0 0 2px #000, 0 0 12px rgba(61,255,160,.8); }
 .match-screen .stats { position: absolute; left: -4%; right: -4%; bottom: -7%; display: flex; justify-content: space-between; pointer-events: none; z-index: 3; }
 .match-screen .stat { min-width: 44%; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 2px 6px; border-radius: 6px; background: #000; border: 1.5px solid var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent);
     font-family: var(--display); font-style: italic; font-size: clamp(13px, 1.05vw, 19px); color: #fff; line-height: 1.15; }
@@ -227,8 +232,8 @@
 .match-screen .tbl .lslot, .match-screen .tbl .deckspot, .match-screen .tbl .gyzone { display: grid; place-items: center; min-width: 0; }
 .match-screen .tbl .stack, .match-screen .tbl .lifecard { height: var(--ch); }
 .match-screen .tbl .lifecard.gone { border: 0; position: absolute; inset: 0; height: auto; }
-.match-screen .tbl .sparrs { height: calc(var(--ch) * .82); width: calc(var(--ch) * .82 * .714 + 13 * 5px); flex: none; }
-.match-screen .tbl .sparrs .card { left: calc(var(--k) * 5px); }
+.match-screen .tbl .sparrs { --cw: calc(var(--ch) * .82 * .714); height: calc(var(--ch) * .82); flex: 1 1 auto; min-width: var(--cw); max-width: calc(var(--cw) + 13 * 1.5vw); }
+.match-screen .tbl .sparrs .card { left: calc(var(--k) * min(1.5vw, (100% - var(--cw)) / var(--n1, 1))); box-shadow: -3px 0 8px rgba(0,0,0,.55); }
 .match-screen .tbl .level { flex-direction: column; gap: 6px; text-align: center; min-width: 0; }
 .match-screen .tbl .level .hex { --size: clamp(32px, 2.6vw, 46px); }
 .match-screen .tbl .level .lbl { font-size: clamp(12px, 1vw, 18px); white-space: nowrap; }
@@ -264,19 +269,19 @@
   70% { opacity: 1; transform: translateY(-55%) scale(1); } 100% { opacity: 0; transform: translateY(-90%) scale(.95); } }
 .match-screen .fx-dying { position: absolute; inset: 0; z-index: 7; pointer-events: none; display: grid; place-items: center; }
 .match-screen .fx-dying .card { height: 100%; }
-.match-screen .fx-dying.slain .card { animation: slain 1.05s ease-in forwards; }
+.match-screen .fx-dying.slain .card { animation: slain .56s ease-in forwards; }
 .match-screen .fx-dying.left .card { animation: leave .8s ease-in forwards; }
 @keyframes slain {
   0% { transform: none; filter: none; }
-  12% { transform: translateX(-5%) rotate(-3deg); filter: brightness(1.9) saturate(2) hue-rotate(-20deg); box-shadow: 0 0 0 4px var(--shatter), 0 0 40px rgba(255,61,94,.95); }
-  24% { transform: translateX(5%) rotate(3deg); }
-  36% { transform: translateX(-3%) rotate(-1deg); filter: brightness(1.2) grayscale(.4); }
-  60% { transform: scale(.96); filter: grayscale(1) brightness(.6); opacity: 1; }
-  100% { transform: scale(.82) translateY(12%); filter: grayscale(1) brightness(.3) blur(3px); opacity: 0; } }
+  20% { transform: translateX(-6%) rotate(-4deg); filter: brightness(1.9) saturate(2) hue-rotate(-20deg); box-shadow: 0 0 0 4px var(--shatter), 0 0 40px rgba(255,61,94,.95); }
+  38% { transform: translateX(6%) rotate(4deg); }
+  56% { transform: translateX(-3%) rotate(-1deg); filter: brightness(1.2) grayscale(.5); }
+  92% { transform: none; filter: grayscale(1) brightness(.6); opacity: 1; }
+  100% { filter: grayscale(1) brightness(.6); opacity: 0; } }
 @keyframes leave { to { transform: translateY(-30%) scale(.9); opacity: 0; } }
 .match-screen .fx-dying .rip { position: absolute; z-index: 2; font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: clamp(16px, 1.5vw, 24px);
   color: #fff; background: var(--shatter); padding: 2px 12px; border-radius: 6px; box-shadow: 0 0 0 2px #000, 0 0 22px rgba(255,61,94,.8);
-  transform: rotate(-8deg); animation: rip 1.05s ease-out forwards; }
+  transform: rotate(-8deg); animation: rip .9s ease-out forwards; }
 @keyframes rip { 0% { opacity: 0; transform: rotate(-8deg) scale(1.8); } 15% { opacity: 1; transform: rotate(-8deg) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
 .match-screen .shatter { position: absolute; inset: 4px; z-index: 6; pointer-events: none; }
 .match-screen .shatter i { position: absolute; inset: 0; border-radius: 6px; background: url('/assets/brand/card-back.webp') center / contain no-repeat; }
@@ -292,3 +297,23 @@
 .match-screen .zone.drop-ok { border-color: var(--sparr) !important; box-shadow: inset 0 0 26px rgba(78,201,255,.22), 0 0 16px rgba(78,201,255,.35); }
 .match-screen .zone.drop-over { border-color: var(--golden) !important; box-shadow: inset 0 0 40px rgba(255,207,58,.28), 0 0 26px rgba(255,207,58,.6); }
 .match-screen .ent.drop-over > .card { box-shadow: 0 0 0 1.5px #000, 0 0 0 4px var(--golden), 0 0 30px rgba(255,207,58,.8) !important; }
+
+/* ---------- cards in flight, the card a bot plays, abilities, the Sparr level ---------- */
+.match-screen .overlay { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+.match-screen .flights { position: fixed; inset: 0; pointer-events: none; }
+.match-screen .flight { position: fixed; left: 0; top: 0; width: 0; height: 0; }
+.match-screen .flight .card { width: 100%; height: 100%; box-shadow: 0 0 0 1.5px #000, 0 14px 30px rgba(0,0,0,.7), 0 0 18px rgba(78,201,255,.45); }
+.match-screen .flight.grey .card { filter: grayscale(1) brightness(.6); box-shadow: 0 0 0 1.5px #000, 0 0 22px rgba(255,61,94,.7); }
+.match-screen .reveal { position: fixed; z-index: 40; left: 1.6vw; width: 15.5vw; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+  animation: reveal 2.4s ease-out forwards; }
+.match-screen .reveal.high { top: 15vh; } .match-screen .reveal.low { bottom: 13vh; }
+.match-screen .reveal .card { height: min(40vh, 21vw); box-shadow: 0 0 0 2px #000, 0 0 0 4px var(--golden), 0 20px 50px rgba(0,0,0,.8), 0 0 40px rgba(255,207,58,.5); }
+.match-screen .reveal span { font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: clamp(13px, 1vw, 17px); color: #fff;
+  background: rgba(6,10,20,.85); padding: 3px 12px; border-radius: 6px; box-shadow: 0 0 0 1px rgba(255,207,58,.6); max-width: 15vw; text-align: center; }
+@keyframes reveal { 0% { opacity: 0; transform: translateX(-30%) scale(.8); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-4%); } }
+.match-screen .burst { position: absolute; inset: -6%; z-index: 8; border-radius: 12px; pointer-events: none; border: 3px solid var(--golden);
+  box-shadow: 0 0 30px rgba(255,207,58,.9), inset 0 0 30px rgba(255,207,58,.6); animation: burst .9s ease-out 2 forwards; }
+@keyframes burst { 0% { opacity: 0; transform: scale(.85); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+.match-screen .hex.bump { animation: bump .6s var(--ease-pop); }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); filter: brightness(1.8) drop-shadow(0 0 14px var(--sparr)); } 100% { transform: scale(1); } }
+.match-screen .ent { isolation: isolate; }

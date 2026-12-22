@@ -2,7 +2,7 @@ import type { CSSProperties, MouseEventHandler, PointerEventHandler } from 'reac
 import { card as lookup, img, icon, type CardDef } from '../api';
 
 interface FaceProps {
-  name?: string; def?: CardDef; small?: boolean; className?: string; style?: CSSProperties; title?: string;
+  name?: string; def?: CardDef; small?: boolean; className?: string; style?: CSSProperties; title?: string; 'data-uid'?: number;
   onClick?: MouseEventHandler; onMouseEnter?: MouseEventHandler; onContextMenu?: MouseEventHandler; onPointerDown?: PointerEventHandler;
 }
 

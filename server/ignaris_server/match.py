@@ -8,7 +8,8 @@ Every mode uses the same engine and this same class (one rules implementation fo
 Messages (plain JSON, numbered by `seq`) go to subscribers, each of which sees the table from one seat (or 'all' when watching).
 A message with `to` set goes only to that seat: online, each player gets their own view and only their own decisions, so a
 client never receives the other player's hand or face-down Life Cards.
-  {type:'state', view, action?}        the table changed (action: what a bot just chose, in words)
+  {type:'state', view, action?, step?} the table changed (action: what a bot just chose, in words; step: the engine step that
+                                       changed it, e.g. 'draw', 'charge', 'slay', so the client can show each one in turn)
   {type:'decision', decision}           a person must choose: the engine's legal options and their view
   {type:'over', view}                   the game ended
   {type:'error', message}
@@ -20,7 +21,7 @@ from .seat import RemoteSeat, Abort, describe
 from .view import view
 
 DIFFICULTY = {'easy': 'greedy', 'normal': 'careful', 'hard': 'spike'}       # the playtester's bots, weakest to strongest
-SPEEDS = {'slow': 1.6, 'normal': 0.9, 'fast': 0.35, 'instant': 0.0}           # seconds a bot's choice stays on screen
+SPEEDS = {'slow': 2.2, 'normal': 1.3, 'fast': 0.5, 'instant': 0.0}            # seconds a bot's choice stays on screen
 
 DECISION_SECONDS = float(os.environ.get('IGNARIS_DECISION_SECONDS') or 90)         # online: time for each decision; when it runs out the server makes the safe choice for you
 STRIKES_TO_FORFEIT = 3         # online: decisions timed out in a row before a player forfeits (they have left)
@@ -30,10 +31,33 @@ class Forfeit(Exception):
     """Raised inside the game thread when a player concedes or leaves an online match."""
 
 
+class Shown(Game):
+    """The engine's Game, rules unchanged, that also lets the match show the table after each step a player should see
+    (cards drawn, Sparr charged, an Entity placed, slain, bounced or sent to the Graveyard, a Life Card shattered).
+    The copies bots make to look ahead have no `shown` and play silently."""
+    shown = None
+
+    def __deepcopy__(s, memo):
+        c = Shown.__new__(Shown); memo[id(s)] = c
+        for k, v in s.__dict__.items(): setattr(c, k, None if k == 'shown' else copy.deepcopy(v, memo))
+        return c
+
+    def _step(s, what):
+        if s.shown is not None: s.shown(s, what)
+
+    def draw(s, p, n): r = super().draw(p, n); s._step('draw'); return r
+    def charge(s, p): r = super().charge(p); s._step('charge'); return r
+    def place(s, p, e): r = super().place(p, e); s._step('place'); return r
+    def slay(s, e, by=()): r = super().slay(e, by); s._step('slay'); return r
+    def bounce(s, e): r = super().bounce(e); s._step('bounce'); return r
+    def to_gy(s, e): r = super().to_gy(e); s._step('to_gy'); return r
+    def shatter(s, vp, slot): r = super().shatter(vp, slot); s._step('shatter'); return r
+
+
 def action(p, label, what, info=None):
     """What the client shows for a move: who made it, in words, and the cards involved (for highlighting)."""
     a = dict(seat=p, label=label, what=what)
-    for k in ('kind', 'attackers', 'target', 'slot', 'uid'):
+    for k in ('kind', 'attackers', 'target', 'slot', 'uid', 'card'):
         if info and info.get(k) is not None: a[k] = info[k]
     return a
 
@@ -67,7 +91,7 @@ class Paced:
 
     def counter(s, g, p, when, action, opts, incoming):
         a = s.bot.counter(g, p, when, action, opts, incoming)
-        if a is not None: s.match.after_bot(g, p, f'Counter Summon {g.P[p].hand[a].d["name"]}', 'counter')
+        if a is not None: s.match.after_bot(g, p, f'Counter Summon {g.P[p].hand[a].d["name"]}', 'counter', dict(kind='counter', card=g.P[p].hand[a].d['name']))
         return a
 
 
@@ -81,7 +105,7 @@ class Match:
         s.id = secrets.token_urlsafe(9).replace('-', 'x').replace('_', 'y'); s.mode = mode; s.decks = [list(d) for d in decks]; s.bot_names = list(bots); s.names = list(names)
         s.seed = seed if seed is not None else random.randrange(1 << 30); s.first = first; s.manual_charge = manual_charge
         s.speed = speed; s.paused = threading.Event(); s.paused.set()          # set = running
-        s.cond = threading.Condition(); s.msgs = []; s.seq = 0; s.closed = False
+        s.cond = threading.Condition(); s.msgs = []; s.seq = 0; s.closed = False; s.last_view = {}
         s.pending = None; s.answers = {}; s.thread = None; s.g = None; s.started = time.time()
         if not isinstance(manual_charge, (list, tuple)): manual_charge = (manual_charge, manual_charge)
         s.manual_charge = list(manual_charge)
@@ -106,7 +130,7 @@ class Match:
 
     def _run(s):
         try:
-            g = s.g = Game(s.decks, s._seats(), seed=s.seed, first=s.first, trace=True, max_turns=200)
+            g = s.g = Shown(s.decks, s._seats(), seed=s.seed, first=s.first, trace=True, max_turns=200); g.shown = s._step
             s._state(g)
             try:
                 g.play(); winner, reason = g.winner, g.reason
@@ -133,16 +157,26 @@ class Match:
         seat = 'all' if s.mode == 'watch' else (0 if to is None else to)
         return dict(view(g, seat), names=s.names, mode=s.mode)
 
-    def _state(s, g, action=None, only=None):
+    def _state(s, g, action=None, only=None, step=None):
         for to in s._audience():
-            if only is None or to == only: s._publish('state', to=to, view=s._view(g, to), action=action)
+            if only is not None and to != only: continue
+            v = s._view(g, to); key = {k: x for k, x in v.items() if k != 'log'}
+            if step and s.last_view.get(to) == key: continue                  # a step that changed nothing anyone can see
+            s.last_view[to] = key
+            s._publish('state', to=to, view=v, action=action, step=step)
+
+    def _step(s, g, what):
+        """The engine finished a step a player should see (Shown): publish the table as it is now. The client plays these one
+        after another, so each draw, charge, slay or shatter can be followed."""
+        if s.closed: raise Abort()
+        s._state(g, step=what)
 
     def after_bot(s, g, p, label, what, info=None):
         """A bot chose something: show the table and the choice, then wait so it can be seen (and honour pause).
         info (the chosen option, described) tells the client which cards act: attackers, target, slot."""
         if s.closed: raise Abort()
         s._state(g, action=action(p, label, what, info))
-        delay = SPEEDS.get(s.speed, 0.9) * (1.0 if s.mode == 'watch' else 0.8)
+        delay = SPEEDS.get(s.speed, 1.3)
         end = time.time() + delay
         while True:
             if s.closed: raise Abort()

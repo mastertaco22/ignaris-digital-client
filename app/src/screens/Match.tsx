@@ -1,10 +1,11 @@
 // The battlefield: one match, drawn from what the server sends for your seat. Every move you make is one of the options the
 // engine offered (clicked on the board or in the options list); the server checks it again.
-import { useEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 import { api, gameServer, card as lookup, icon, cap, ENTITY, type Action, type Decision, type Msg, type Option, type VEnt, type View, type CardDef, type VLife } from '../api';
 import { CardBack, CardFace } from '../ui/Card';
 import type { Screen } from '../App';
 import type { MatchConfig } from './MatchSetup';
+import { Flights, land, plan, type Flight } from './flights';
 import './match.css';
 
 const PHASES: [string, string][] = [
@@ -23,7 +24,7 @@ const sameSet = (a: number[], b: number[]) => a.length === b.length && [...a].so
 type Inspect = { def: CardDef; ent?: VEnt } | null;
 
 // Pacing: each change of the table stays on screen at least this long (ms), so a move and what it causes can be followed.
-const GAP: Record<string, number> = { slow: 1300, normal: 850, fast: 380, instant: 0 };
+const GAP: Record<string, number> = { slow: 1800, normal: 1100, fast: 450, instant: 0 };
 const FX_MS = 1050;                                   // deaths, shattered Life Cards and damage numbers play this long
 type Dying = { k: number; seat: number; slot: number; ent: VEnt; slain: boolean };
 type Shatter = { k: number; seat: number; index: number };
@@ -75,6 +76,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const dragStart = useRef<{ k: number; x: number; y: number; moved: boolean } | null>(null);
   const queue = useRef<Msg[]>([]); const busy = useRef(false); const shown = useRef<View | null>(null);
   const speedRef = useRef(config.speed || 'normal'); const fxK = useRef(0);
+  const [flights, setFlights] = useState<Flight[]>([]); const landing = useRef<Flight[]>([]); const flyK = useRef({ n: 0 });
   const [fresh, setFresh] = useState<Set<number>>(new Set());
   const lastTurn = useRef(0);
   const logRef = useRef<HTMLDivElement>(null);
@@ -89,19 +91,22 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         const prev = shown.current; shown.current = v; setView(v);
         if (!prev || speedRef.current === 'instant') return 0;
         const k = ++fxK.current, d = diff(prev, v, k);
+        const fl = plan(prev, v, new Set(d.dying.filter((x) => x.slain && x.ent.uid != null).map((x) => x.ent.uid!)), flyK.current);
+        landing.current = fl.flights;
         if (d.dying.length) setDying((x) => [...x, ...d.dying]);
         if (d.shat.length) setShattered((x) => [...x, ...d.shat]);
         if (Object.keys(d.floats).length) setFloats((x) => ({ ...x, ...d.floats }));
         const any = d.dying.length + d.shat.length + Object.keys(d.floats).length;
         if (any) setTimeout(() => { setDying((x) => x.filter((y) => y.k !== k)); setShattered((x) => x.filter((y) => y.k !== k));
           setFloats((x) => Object.fromEntries(Object.entries(x).filter(([, f]) => f.k !== k))); }, FX_MS);
-        return any ? FX_MS * (d.dying.length || d.shat.length ? 0.95 : 0.7) : 0;
+        return Math.max(any ? FX_MS * (d.dying.length || d.shat.length ? 0.95 : 0.7) : 0, fl.ms);
       };
       const play = (m: Msg) => {
         if (m.type === 'state') {
           const fx = show(m.view);
           if (m.action) { setToast({ ...m.action, k: m.seq }); setPhase(PHASE_OF[m.action.what] ?? 2); setActing(m.action); }
-          return speedRef.current === 'instant' ? 0 : Math.max(GAP[speedRef.current] ?? 850, fx);
+          if (speedRef.current === 'instant') return 0;
+          return Math.max(m.action ? GAP[speedRef.current] ?? 1100 : 0, fx ? fx + 120 : 0);
         }
         setActing(null);
         if (m.type === 'decision') { show(m.decision.view); setDecision(m.decision); setDecAt(Date.now()); setHideChoice(false); setPhase(PHASE_OF[m.decision.what] ?? 2); }
@@ -111,7 +116,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       const pump = async () => {
         if (busy.current) return; busy.current = true;
         while (queue.current.length && alive) {
-          const wait = play(queue.current.shift()!);
+          const wait = play(queue.current.shift()!) * (queue.current.length > 10 ? 0.45 : 1);   // catch up if far behind
           if (wait) await new Promise((r) => setTimeout(r, wait));
         }
         busy.current = false;
@@ -144,10 +149,16 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     if (view.turn !== lastTurn.current) { lastTurn.current = view.turn; setPhase(1); }
     const now = new Set<number>(); view.players.forEach((p) => p.field.forEach((e) => e.uid != null && now.add(e.uid)));
     const added = new Set([...now].filter((u) => !prevUids.current.has(u)));
-    prevUids.current = now; if (added.size) setFresh(added);
+    prevUids.current = now; if (added.size && !landing.current.length) setFresh(added);
     if (logRef.current) logRef.current.scrollTop = 1e6;
   }, [view]);
   useEffect(() => { setAttackers([]); setHandSel(null); setMenu(null); }, [decision?.id]);
+  useLayoutEffect(() => {
+    if (!landing.current.length) return;
+    const fs = land(landing.current); landing.current = [];
+    const ids = new Set(fs.map((f) => f.id)), end = Math.max(...fs.map((f) => f.delay)) + 700;
+    setFlights((x) => [...x, ...fs]); setTimeout(() => setFlights((x) => x.filter((f) => !ids.has(f.id))), end);
+  }, [view]);
 
   const answer = (o: Option) => {
     if (!decision || !id) return;
@@ -241,7 +252,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   // ---------- pieces ----------
   const entity = (e: VEnt, seat: number) => {
     const mine = seat === me && !watch;
-    const cls = ['ent', e.exerted && 'exerted', e.weakened && 'weakened', e.uid != null && fresh.has(e.uid) && 'summoned',
+    const cls = ['ent', e.symbiotes.length > 0 && 'mutated', e.exerted && 'exerted', e.weakened && 'weakened', e.uid != null && fresh.has(e.uid) && 'summoned',
       mine && board?.what === 'strike' && canAttackWith.has(e.slot) && 'ready', mine && attackers.includes(e.slot) && 'chosen',
       mine && handSel != null && mutateOpts.some((o) => o.slot === e.slot) && 'mutable',
       mine && !attackers.length && handSel == null && abilityOpts(e.slot).length > 0 && 'has-ability',
@@ -254,9 +265,10 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     const ud = (v: number, b: number) => (v > b ? 'up' : v < b ? 'down' : '');
     return (
       <div className={`${cls} ${dz.includes('drop-over') && drag && dropOpts(drag.k, 'ent:' + e.slot).some((o) => o.kind === 'mutate') ? 'drop-over' : ''}`}
-        data-drop={mine ? 'ent:' + e.slot : undefined} onMouseEnter={() => show(e.rulesName, e)} onClick={() => (mine ? clickOwnEnt(e) : clickOppEnt(e))}>
+        data-drop={mine ? 'ent:' + e.slot : undefined} data-uid={e.uid ?? undefined} onMouseEnter={() => show(e.rulesName, e)} onClick={() => (mine ? clickOwnEnt(e) : clickOppEnt(e))}>
+        {e.symbiotes.length > 0 && <span className="symcount" title={e.symbiotes.map((y) => y.name).join(', ')}>+{e.symbiotes.length}</span>}
         {e.symbiotes.length > 0 && <div className="syms">{e.symbiotes.map((y, k) =>
-          <CardFace key={y.uid} name={y.rulesName} style={{ ['--r' as string]: `${(k - (e.symbiotes.length - 1) / 2) * 14}deg` }} onMouseEnter={(ev) => { ev.stopPropagation(); show(y.rulesName); }} />)}</div>}
+          <CardFace key={y.uid} data-uid={y.uid} name={y.rulesName} style={{ ['--i' as string]: e.symbiotes.length - k, zIndex: -1 - (e.symbiotes.length - k) }} onMouseEnter={(ev) => { ev.stopPropagation(); show(y.rulesName); }} />)}</div>}
         <CardFace name={e.token && !lookup(e.rulesName) ? undefined : e.rulesName} />
         <div className="stats"><span className={`stat hp ${e.weakened ? 'down' : ud(e.hp, e.baseHp)}`}><small>HP</small>{e.hp}</span>
           <span className={`stat atk ${ud(e.atk, e.baseAtk)}`}><small>ATK</small>{e.atk}</span></div>
@@ -264,6 +276,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         <div className="marks">{e.mount && <span className="tag info">+{e.mount.name}</span>}{e.paralysed && <span className="tag info">Paralysed</span>}
           {e.blinded && <span className="tag info">Blind</span>}{e.protected && <span className="tag info">Forcefield</span>}{e.negated && <span className="tag ex">Negated</span>}
           {e.seals > 0 && <span className="tag info">{e.seals} seal{e.seals > 1 ? 's' : ''}</span>}</div>
+        {acting && acting.kind === 'ability' && acting.seat === seat && acting.slot === e.slot && <span key={'b' + toast?.k} className="burst" />}
         {fl && <span key={fl.k} className={`float ${fl.delta > 0 ? 'up' : 'down'}`}>{fl.delta > 0 ? '+' : ''}{fl.delta}</span>}
       </div>
     );
@@ -277,16 +290,16 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     return (
       <div className={`tbl ${top ? 'top' : 'bottom'}`}>
         <div className={`zone field ${top ? 'theirs' : 'mine'} ${!top && !watch ? dropCls('field') : ''}`} data-drop={!top && !watch ? 'field' : undefined}><span className="in-l">Field</span>
-          <div className="runes">{S.runes.map((r) => <CardFace key={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
+          <div className="runes">{S.runes.map((r) => <CardFace key={r.card.uid} data-uid={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
           {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k} style={{ gridColumn: k + 4 }}><span className="n">{k + 1}</span>{e && entity(e, seat)}
             {dying.filter((d) => d.seat === seat && d.slot === k).map((d) => <div key={d.k + ':' + d.ent.uid} className={`fx-dying ${d.slain ? 'slain' : 'left'}`}><CardFace name={d.ent.rulesName} />{d.slain && <span className="rip">Slain</span>}</div>)}</div>; })}
           {S.field.slice(4).map((e, i) => <div className="slot" key={'x' + e.slot} style={{ gridColumn: 9 + (i % 2) }}>{entity(e, seat)}</div>)}
         </div>
         <div className={`zone charge ${!top && !watch ? dropCls('charge') : ''}`} data-drop={!top && !watch ? 'charge' : undefined}><span className="in-l">Charge Zone</span>
-          <div className="sparrs" onMouseEnter={() => show('Sparr')}>
+          <div className="sparrs" data-z={`charge-${seat}`} style={{ ['--n1' as string]: Math.max(1, Math.min(S.sparr.charged, 14) - 1) }} onMouseEnter={() => show('Sparr')}>
             {Array.from({ length: Math.min(S.sparr.charged, 14) }, (_, k) => <CardFace key={k} name="Sparr" className={k >= S.sparr.charged - S.sparr.exerted ? 'ex' : ''} style={{ ['--k' as string]: k }} />)}
           </div>
-          <div className="level"><div className="hex ring sparr"><span>{S.sparr.effectiveLevel}</span></div>
+          <div className="level"><div key={S.sparr.effectiveLevel} className="hex ring sparr bump"><span>{S.sparr.effectiveLevel}</span></div>
             <div className="lbl">Sparr Level<small>{S.sparr.charged} charged<br />{S.sparr.exerted} exerted{S.sparr.mirror ? <><br />Mirror {S.sparr.mirror}</> : null}</small></div></div>
         </div>
         <div className="lifeband" />
@@ -294,11 +307,11 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           const l = S.life[k];
           const sh = shattered.find((x) => x.seat === seat && x.index === k);
           const aimed = acting?.target?.[0] === 'life' && seat === 1 - acting.seat && (acting.target[1] === k || (acting.target[1] === 'down' && l && !l.up));
-          if (!l) return <div className="zone lslot" key={k} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className="lifecard gone" />
+          if (!l) return <div className="zone lslot" key={k} data-z={`life-${seat}-${k}`} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className="lifecard gone" />
             {sh && <div key={sh.k} className="shatter"><i /><i /></div>}</div>;
           const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
           return (
-            <div key={k} className="zone lslot" style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''} ${aimed ? 'targeted' : ''}`} onClick={() => top && clickOppLife(l)}
+            <div key={k} className="zone lslot" data-z={`life-${seat}-${k}`} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''} ${aimed ? 'targeted' : ''}`} onClick={() => top && clickOppLife(l)}
               onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
               {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
               {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
@@ -306,13 +319,13 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           );
         })}
         <div className="zone deckspot"><span className="in-l">Deck</span>
-          <div className="stack" title={`Deck · ${S.deck} cards`}><CardBack /><CardBack /><CardBack /><div className="count"><div className="hex ring"><span>{S.deck}</span></div></div></div>
+          <div className="stack" data-z={`deck-${seat}`} title={`Deck · ${S.deck} cards`}><CardBack /><CardBack /><CardBack /><div className="count"><div className="hex ring"><span>{S.deck}</span></div></div></div>
         </div>
         <div className="zone gyzone"><span className="in-l">Graveyard</span>
-          <div className={`stack gy ${seat === me && reviveOpts.length ? 'clickable' : ''}`} title={`Graveyard · ${S.graveyard.length} cards`}
+          <div data-z={`gy-${seat}`} className={`stack gy ${seat === me && reviveOpts.length ? 'clickable' : ''}`} title={`Graveyard · ${S.graveyard.length} cards`}
             onMouseEnter={() => S.graveyard.length && show(S.graveyard[S.graveyard.length - 1].rulesName)}
             onClick={() => (seat === me && reviveOpts.length ? setMenu({ title: 'Revive from your Graveyard', opts: reviveOpts }) : setMenu({ title: `${names[seat]}'s Graveyard`, opts: [] }))}>
-            {S.graveyard.slice(-3).map((g) => <CardFace key={g.uid} name={g.rulesName} />)}
+            {S.graveyard.slice(-3).map((g) => <CardFace key={g.uid} data-uid={g.uid} name={g.rulesName} />)}
             <div className="count"><div className="hex ring"><span>{S.graveyard.length}</span></div></div></div>
         </div>
       </div>
@@ -323,13 +336,13 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     const S = view.players[seat], open = S.hand != null, bottom = seat === me;
     const n = open ? S.hand!.length : S.handCount;
     return (
-      <div className={`hand ${bottom ? 'me' : 'opp'} ${watch ? 'watching' : ''} ${open && !bottom ? 'open' : ''}`}>
+      <div data-z={`hand-${seat}`} className={`hand ${bottom ? 'me' : 'opp'} ${watch ? 'watching' : ''} ${open && !bottom ? 'open' : ''}`}>
         {Array.from({ length: n }, (_, k) => {
           const off = k - (n - 1) / 2;
           const style = { ['--rot' as string]: `${(bottom ? 1 : -1) * off * 4.5}deg`, ['--dy' as string]: `${off * off * (bottom ? 3 : -3)}px` };
           if (!open) return <CardBack key={k} style={style} />;
           const c = S.hand![k]; const playable = bottom && !watch && handOpts(k).length > 0;
-          return <CardFace key={c.uid} name={c.rulesName} small={!bottom} style={style}
+          return <CardFace key={c.uid} data-uid={c.uid} name={c.rulesName} small={!bottom} style={style}
             className={`${playable ? 'playable' : ''} ${handSel === k ? 'selected' : ''} ${drag?.k === k && bottom ? 'lifted' : ''}`}
             onMouseEnter={() => show(c.rulesName)} onPointerDown={(ev) => bottom && !watch && startDrag(k, ev)}
             onClick={() => bottom && !watch && !dragStart.current && clickHand(k)} />;
@@ -393,6 +406,11 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
               <div key={g.uid} className="opt-card"><CardFace name={g.rulesName} onMouseEnter={() => show(g.rulesName)} /><span>{g.name}</span></div>)}</div>}
         </div>}
       </main>
+      <div className="overlay">
+        <Flights list={flights} />
+        {acting?.card && (watch || acting.seat !== me) && ['summon', 'rune', 'mutate', 'revive', 'counter', 'charge'].includes(acting.kind || '') &&
+          <div key={'rv' + toast?.k} className={`reveal ${acting.seat === me ? 'low' : 'high'}`}><CardFace name={acting.card} /><span>{acting.label}</span></div>}
+      </div>
 
       {/* ================= RIGHT RAIL: options, log ================= */}
       <aside className="rail right">
