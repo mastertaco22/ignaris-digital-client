@@ -119,6 +119,10 @@ def main():
     catalog.sort(key=lambda c: (set_order.index(c['setName']) if c['setName'] in set_order else 99, str(c['number'] or '999').zfill(3)))
 
     site_sets = {s['name'].lower(): s for s in sets}
+    # without the website repository (e.g. when tools/studio_sync runs on the PC), keep the set labels the catalogue has
+    try: old_sets = {x['name'].lower(): x for x in json.load(open(os.path.join(out, 'catalog.json'), encoding='utf-8'))['sets']}
+    except (OSError, ValueError, KeyError): old_sets = {}
+    for k, v in old_sets.items(): site_sets.setdefault(k, {'label': v.get('label')})
 
     def set_logos(out, n, site_sets):
         """The official set logos (assets/brand/logos/, from the IGNARIS TCG folder) when present, else the website's."""

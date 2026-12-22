@@ -4,8 +4,9 @@ The playtester (engine.py, fx.py, bots.py ...) is the single source of truth for
 own. Point IGNARIS_ENGINE at another copy (e.g. a Card Studio checkout) to test it.
 
 The cards come from Card Studio too. With the Studio installed, its data folder (card edits synced from The Ultimate Ignaris
-Master Sheet, trials, programmed effects) is used as is, read-only. Without it, the client applies its own snapshot of the
-master sheet (server/data/master_sheet.json) with the Studio's own sheet-sync code, into a folder of its own.
+Master Sheet, trials, programmed effects) is used as is, read-only. Without it, the client uses the copy of that folder that
+ships inside it (server/data/studio, kept up to date by tools/studio_sync), copied into a folder of its own; failing that, its
+snapshot of the master sheet (server/data/master_sheet.json), applied with the Studio's own sheet-sync code.
 Printed names (spelling) always follow the master sheet; the engine keeps its internal names so programmed effects stay attached.
 """
 import json, os, re, sys
@@ -46,6 +47,28 @@ def studio_data_dir():
 
 
 SNAPSHOT = os.path.normpath(os.path.join(HERE, '..', 'data', 'master_sheet.json'))
+BUNDLE = os.path.normpath(os.path.join(HERE, '..', 'data', 'studio'))          # Card Studio's data folder, as shipped
+BUNDLE_FILES = ('card_edits.json', 'card_trials.json', 'card_power.json')
+
+
+def _install_bundle(data):
+    """Copy the shipped Card Studio data (card edits, trials, ratings, programmed effects) into the client's own folder,
+    when it changed since the last copy. Effects programmed in the Studio are <card>.py files in effects/."""
+    import shutil
+    stamp_file = os.path.join(BUNDLE, 'bundle.json'); mine = os.path.join(data, 'bundle.json')
+    stamp = open(stamp_file, encoding='utf-8').read() if os.path.exists(stamp_file) else ''
+    if stamp and os.path.exists(mine) and open(mine, encoding='utf-8').read() == stamp: return
+    for f in BUNDLE_FILES:
+        src, dst = os.path.join(BUNDLE, f), os.path.join(data, f)
+        if os.path.exists(src): shutil.copyfile(src, dst)
+        elif os.path.exists(dst): os.remove(dst)
+    fx_src, fx_dst = os.path.join(BUNDLE, 'effects'), os.path.join(data, 'effects')
+    os.makedirs(fx_dst, exist_ok=True)
+    shipped = {f for f in os.listdir(fx_src) if f.endswith('.py')} if os.path.isdir(fx_src) else set()
+    for f in os.listdir(fx_dst):
+        if f.endswith('.py') and not f.startswith('_') and f not in shipped: os.remove(os.path.join(fx_dst, f))
+    for f in shipped: shutil.copyfile(os.path.join(fx_src, f), os.path.join(fx_dst, f))
+    open(mine, 'w', encoding='utf-8').write(stamp)
 
 
 def client_data_dir():
@@ -66,11 +89,14 @@ def load():
     # IGNARIS_DATA at import, so every card added or changed in the Studio is in the client too. Read-only: we never write there.
     data = studio_data_dir()
     if os.path.isdir(data): SOURCE.update(kind='studio', folder=data)
-    else: data = client_data_dir(); os.makedirs(data, exist_ok=True); SOURCE.update(kind='snapshot', folder=data)
+    else:
+        data = client_data_dir(); os.makedirs(data, exist_ok=True)
+        if os.path.exists(os.path.join(BUNDLE, 'card_edits.json')): _install_bundle(data); SOURCE.update(kind='bundle', folder=data)
+        else: SOURCE.update(kind='snapshot', folder=data)
     os.environ['IGNARIS_DATA'] = data
     if d not in sys.path: sys.path.insert(0, d)
     import engine, fx, bots, decks          # noqa: E401  (the playtester's own modules)
-    if SOURCE['kind'] == 'studio': bots.load_power(data)
+    if SOURCE['kind'] in ('studio', 'bundle'): bots.load_power(data)
     else: _apply_snapshot(engine)
     if not hasattr(engine.Game, 'choose'):
         raise RuntimeError('This Card Studio playtester is older than the client needs (no Game.choose: a person must make the choices '

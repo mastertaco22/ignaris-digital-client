@@ -82,13 +82,13 @@ def card_hash(project, card, art_files):
     return h.hexdigest()
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--project', default=None)
     ap.add_argument('--out', default=os.path.join(HERE, '..', '..', 'build', 'studio-export'))
     ap.add_argument('--cache', default=None, help='JSON file remembering what each card looked like last time')
     ap.add_argument('--browser', default=None, help='path to a Chromium/Edge to use')
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     proj = a.project or studio_recent()
     if not proj or not os.path.exists(proj): sys.exit('Card Studio project not found. Pass --project "...\\Ignaris TCG.ignaris".')
     os.makedirs(a.out, exist_ok=True)
@@ -114,6 +114,7 @@ def main():
         page.wait_for_function('window.studioRender')
         cards = page.evaluate('f => window.studioRender.open(f)', proj)
         done = skipped = 0
+        drawn = []
         index = []
         for c in cards:
             v = c['values']
@@ -126,15 +127,15 @@ def main():
             data = page.evaluate('id => window.studioRender.render(id)', c['id'])
             if not data: continue
             open(os.path.join(a.out, fname), 'wb').write(base64.b64decode(data))
-            cache[fname] = key; done += 1
+            cache[fname] = key; done += 1; drawn.append(fname)
         b.close()
     keep = {x['file'] for x in index}
-    for f in os.listdir(a.out):                       # cards removed from the project
-        if f.endswith('.png') and f not in keep: os.remove(os.path.join(a.out, f)); cache.pop(f, None)
+    removed = [f for f in os.listdir(a.out) if f.endswith('.png') and f not in keep]      # cards removed from the project
+    for f in removed: os.remove(os.path.join(a.out, f)); cache.pop(f, None)
     json.dump(index, open(os.path.join(a.out, 'cards.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     if a.cache: json.dump(cache, open(a.cache, 'w', encoding='utf-8'), indent=1)
     print(f'{done} cards drawn, {skipped} unchanged, into {a.out}' + (f' | page errors: {errors[:3]}' if errors else ''))
-    return done
+    return dict(drawn=drawn, removed=removed, out=a.out, errors=errors)
 
 
 if __name__ == '__main__':
