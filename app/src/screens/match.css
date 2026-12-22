@@ -203,28 +203,40 @@
 .match-screen .rating-change b { margin-left: 6px; font-size: 22px; }
 .match-screen .rating-change.up b { color: var(--symbiote); } .match-screen .rating-change.down b { color: #ff8090; }
 
-/* ---------- the official playmat: one five-column grid per side. Field across the top, four Life Card boxes and the
-   Deck below it, then the Charge Zone (four columns) and the Graveyard under the Deck. Mirrored for the opponent. ---------- */
-.match-screen { --sw: calc((var(--fh) - 1.6vh) * .714); --tw: calc(var(--sw) * 4 + 2.1vw + 1.6vw); --tg: .8vw; }
-.match-screen .field { width: var(--tw); gap: .7vw; padding: 0 .8vw; justify-self: center; }
-.match-screen .zone { border: 2px solid rgba(255,255,255,.62); border-radius: 12px; box-shadow: 0 0 12px rgba(255,255,255,.12), inset 0 0 14px rgba(255,255,255,.06); }
-.match-screen .backs { justify-self: center; width: var(--tw); height: 100%; display: grid; gap: .9vh var(--tg);
-  grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: var(--bh) var(--bh); }
-.match-screen .backs .life { display: contents; }
-.match-screen .backs .lslot, .match-screen .backs .deckspot, .match-screen .backs .gyzone { display: grid; place-items: center; min-width: 0; }
-.match-screen .backs.bottom .lslot, .match-screen .backs.bottom .deckspot, .match-screen .backs.top .charge, .match-screen .backs.top .gyzone { grid-row: 1; }
-.match-screen .backs.top .lslot, .match-screen .backs.top .deckspot, .match-screen .backs.bottom .charge, .match-screen .backs.bottom .gyzone { grid-row: 2; }
-.match-screen .backs .deckspot, .match-screen .backs .gyzone { grid-column: 5; }
-.match-screen .backs .charge { grid-column: 1 / 5; min-width: 0; justify-content: space-between; gap: 1vw; padding: 0 1.2vw 0 .8vw; }
-.match-screen .backs .charge .lbl, .match-screen .backs .charge .lbl small { white-space: nowrap; }
-.match-screen .backs .stack, .match-screen .backs .lifecard { height: calc(var(--bh) - .9vh); }
-.match-screen .backs .lifecard.gone { border: 0; position: absolute; inset: 0; height: auto; }
-.match-screen .backs .sparrs { height: calc(var(--bh) - 1.8vh); width: calc(var(--bh) * 1.6); }
-.match-screen .backs .level .hex { --size: clamp(30px, 2.5vw, 42px); }
-.match-screen .backs .stack .count .hex { --size: 22px; }
+/* ---------- the table: per player one eight-column grid as wide as the board. The Field spans it, with its four slots
+   over the four Life Cards (columns 3-6, the centre); beside the Life Cards the Charge Zone (1-2), Deck (7) and Graveyard (8).
+   Card size follows the column width, capped by the window height. ---------- */
+.match-screen { --tg: .7vw;
+  --bw: calc(100vw - clamp(250px, 18.5vw, 330px) - clamp(260px, 19vw, 330px) - 4vw);
+  --col: calc((var(--bw) - 7 * var(--tg)) / 8);
+  --ch: min(15vh, calc((var(--col) - .9vw) / .714));
+  --fh: calc(var(--ch) * 1.12 + 2.4vh); --bh: calc(var(--ch) + 1.4vh); }
+.match-screen .board { grid-template-rows: minmax(0, 1fr) auto 5.5vh auto minmax(0, 1fr); row-gap: .8vh; padding: 0 2vw calc(var(--hh) * .5); }
+.match-screen .mat.opp { height: calc(50% - var(--hh) * .25); }
+.match-screen .mat.me { height: calc(50% + var(--hh) * .25); }
+.match-screen .tbl { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .9vh var(--tg); }
+.match-screen .tbl.bottom { grid-template-rows: var(--fh) var(--bh); }
+.match-screen .tbl.top { grid-template-rows: var(--bh) var(--fh); }
+.match-screen .tbl .field { grid-column: 1 / -1; width: auto; height: auto; padding: 0; gap: 0 var(--tg); display: grid; grid-template-columns: subgrid; align-items: center; justify-items: center; }
+.match-screen .tbl.bottom .field { grid-row: 1; } .match-screen .tbl.top .field { grid-row: 2; }
+.match-screen .tbl.bottom > .zone:not(.field) { grid-row: 2; } .match-screen .tbl.top > .zone:not(.field) { grid-row: 1; }
+.match-screen .tbl .slot { height: calc(var(--ch) * 1.12); grid-row: 1; }
+.match-screen .tbl .runes { position: static; grid-column: 1 / 3; grid-row: 1; display: flex; gap: 6px; justify-content: center; }
+.match-screen .tbl .runes .card { height: calc(var(--ch) * .72); }
+.match-screen .tbl .charge { grid-column: 1 / 3; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: .6vw; padding: 0 .8vw; }
+.match-screen .tbl .lslot, .match-screen .tbl .deckspot, .match-screen .tbl .gyzone { display: grid; place-items: center; min-width: 0; }
+.match-screen .tbl .stack, .match-screen .tbl .lifecard { height: var(--ch); }
+.match-screen .tbl .lifecard.gone { border: 0; position: absolute; inset: 0; height: auto; }
+.match-screen .tbl .sparrs { height: calc(var(--ch) * .82); width: calc(var(--ch) * .82 * .714 + 13 * 5px); flex: none; }
+.match-screen .tbl .sparrs .card { left: calc(var(--k) * 5px); }
+.match-screen .tbl .level { flex-direction: column; gap: 6px; text-align: center; min-width: 0; }
+.match-screen .tbl .level .hex { --size: clamp(32px, 2.6vw, 46px); }
+.match-screen .tbl .level .lbl { font-size: clamp(12px, 1vw, 18px); white-space: nowrap; }
+.match-screen .tbl .level .lbl small { font-size: 9px; line-height: 1.35; }
+.match-screen .tbl .stack .count .hex { --size: 26px; }
 /* zone names inside each box, where the playmat prints them; a card placed in the box covers its name, as on the real mat */
-.match-screen .in-l { position: absolute; font-family: var(--label); text-transform: uppercase; letter-spacing: .12em; font-size: 9.5px; line-height: 1; color: rgba(255,255,255,.72); white-space: nowrap; pointer-events: none; }
-.match-screen .backs.bottom .in-l { bottom: 6px; left: 8px; } .match-screen .backs.top .in-l { top: 6px; left: 8px; }
-.match-screen .backs .lslot .in-l, .match-screen .backs .deckspot .in-l, .match-screen .backs .gyzone .in-l { font-size: 8px; left: 6px; }
-.match-screen .backs .charge .in-l { left: auto; right: 9px; }
-.match-screen .field > .in-l { right: 10px; } .match-screen .field.mine > .in-l { top: 7px; } .match-screen .field.theirs > .in-l { bottom: 7px; }
+.match-screen .in-l { position: absolute; z-index: 0; font-family: var(--label); text-transform: uppercase; letter-spacing: .12em; font-size: 9.5px; line-height: 1; color: rgba(255,255,255,.72); white-space: nowrap; pointer-events: none; }
+.match-screen .tbl.bottom .in-l { bottom: 6px; left: 8px; } .match-screen .tbl.top .in-l { top: 6px; left: 8px; }
+.match-screen .tbl .field > .in-l { left: auto; right: 10px; } .match-screen .tbl .field.mine > .in-l { top: 7px; bottom: auto; } .match-screen .tbl .field.theirs > .in-l { bottom: 7px; top: auto; }
+.match-screen .tbl .charge > .in-l { left: auto; right: 9px; } .match-screen .tbl.bottom .charge > .in-l { top: 7px; bottom: auto; } .match-screen .tbl.top .charge > .in-l { bottom: 7px; top: auto; }
+.match-screen .tbl .level { padding-top: 1.4vh; } .match-screen .tbl.top .level { padding: 0 0 1.4vh; }

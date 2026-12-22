@@ -168,57 +168,49 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     );
   };
 
+  // One table per player on a single eight-column grid, centred on the board: the Field across the top with its four
+  // slots over the four Life Cards; under it the Charge Zone (two columns), the Life Cards, the Deck and the Graveyard.
+  // The opponent's table is the same, mirrored top to bottom.
   const side = (seat: number) => {
     const S = view.players[seat], top = seat !== me;
-    const zl = (t: string) => <span className={`zl ${top ? 'tl' : 'bl'}`}>{t}</span>;
-    return {
-      field: (
-        <div className="row" style={{ position: 'relative' }}>
-          <div className={`zone field ${top ? 'theirs' : 'mine'}`}><span className="in-l">Field</span>
-            {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k}><span className="n">{k + 1}</span>{e && entity(e, seat)}</div>; })}
-            {S.field.slice(4).map((e) => <div className="slot" key={'x' + e.slot}>{entity(e, seat)}</div>)}
-          </div>
+    return (
+      <div className={`tbl ${top ? 'top' : 'bottom'}`}>
+        <div className={`zone field ${top ? 'theirs' : 'mine'}`}><span className="in-l">Field</span>
           <div className="runes">{S.runes.map((r) => <CardFace key={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
+          {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k} style={{ gridColumn: k + 3 }}><span className="n">{k + 1}</span>{e && entity(e, seat)}</div>; })}
+          {S.field.slice(4).map((e, i) => <div className="slot" key={'x' + e.slot} style={{ gridColumn: 7 + (i % 2) }}>{entity(e, seat)}</div>)}
         </div>
-      ),
-      // the official table: life cards in a row with the deck at its end; the charge zone below them, the graveyard
-      // below the deck. The opponent's side is the same, mirrored top to bottom.
-      back: (
-        <div className={`backs ${top ? 'top' : 'bottom'}`}>
-          <div className="life">
-            {[0, 1, 2, 3].map((k) => {
-              const l = S.life[k];
-              if (!l) return <div className="zone lslot" key={k}><span className="in-l">Life Card</span><div className="lifecard gone" /></div>;
-              const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
-              return (
-                <div key={k} className="zone lslot"><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''}`} onClick={() => top && clickOppLife(l)}
-                  onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
-                  {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
-                  {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
-                </div></div>
-              );
-            })}
+        <div className="zone charge"><span className="in-l">Charge Zone</span>
+          <div className="sparrs" onMouseEnter={() => show('Sparr')}>
+            {Array.from({ length: Math.min(S.sparr.charged, 14) }, (_, k) => <CardFace key={k} name="Sparr" className={k >= S.sparr.charged - S.sparr.exerted ? 'ex' : ''} style={{ ['--k' as string]: k }} />)}
           </div>
-          <div className="zone deckspot"><span className="in-l">Deck</span>
-            <div className="stack" title={`Deck · ${S.deck} cards`}><CardBack /><CardBack /><CardBack /><div className="count"><div className="hex ring"><span>{S.deck}</span></div></div></div>
-          </div>
-          <div className="zone charge"><span className="in-l">Charge Zone</span>
-            <div className="sparrs" onMouseEnter={() => show('Sparr')}>
-              {Array.from({ length: Math.min(S.sparr.charged, 14) }, (_, k) => <CardFace key={k} name="Sparr" className={k >= S.sparr.charged - S.sparr.exerted ? 'ex' : ''} style={{ ['--k' as string]: k }} />)}
-            </div>
-            <div className="level"><div className="lbl">Sparr Level<small>{S.sparr.charged} charged · {S.sparr.exerted} exerted{S.sparr.mirror ? ` · Mirror ${S.sparr.mirror}` : ''}</small></div>
-              <div className="hex ring sparr"><span>{S.sparr.effectiveLevel}</span></div></div>
-          </div>
-          <div className="zone gyzone"><span className="in-l">Graveyard</span>
-            <div className={`stack gy ${seat === me && reviveOpts.length ? 'clickable' : ''}`} title={`Graveyard · ${S.graveyard.length} cards`}
-              onMouseEnter={() => S.graveyard.length && show(S.graveyard[S.graveyard.length - 1].rulesName)}
-              onClick={() => (seat === me && reviveOpts.length ? setMenu({ title: 'Revive from your Graveyard', opts: reviveOpts }) : setMenu({ title: `${names[seat]}'s Graveyard`, opts: [] }))}>
-              {S.graveyard.slice(-3).map((g) => <CardFace key={g.uid} name={g.rulesName} />)}
-              <div className="count"><div className="hex ring"><span>{S.graveyard.length}</span></div></div></div>
-          </div>
+          <div className="level"><div className="hex ring sparr"><span>{S.sparr.effectiveLevel}</span></div>
+            <div className="lbl">Sparr Level<small>{S.sparr.charged} charged<br />{S.sparr.exerted} exerted{S.sparr.mirror ? <><br />Mirror {S.sparr.mirror}</> : null}</small></div></div>
         </div>
-      ),
-    };
+        {[0, 1, 2, 3].map((k) => {
+          const l = S.life[k];
+          if (!l) return <div className="zone lslot" key={k}><span className="in-l">Life Card</span><div className="lifecard gone" /></div>;
+          const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
+          return (
+            <div key={k} className="zone lslot"><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''}`} onClick={() => top && clickOppLife(l)}
+              onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
+              {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
+              {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
+            </div></div>
+          );
+        })}
+        <div className="zone deckspot"><span className="in-l">Deck</span>
+          <div className="stack" title={`Deck · ${S.deck} cards`}><CardBack /><CardBack /><CardBack /><div className="count"><div className="hex ring"><span>{S.deck}</span></div></div></div>
+        </div>
+        <div className="zone gyzone"><span className="in-l">Graveyard</span>
+          <div className={`stack gy ${seat === me && reviveOpts.length ? 'clickable' : ''}`} title={`Graveyard · ${S.graveyard.length} cards`}
+            onMouseEnter={() => S.graveyard.length && show(S.graveyard[S.graveyard.length - 1].rulesName)}
+            onClick={() => (seat === me && reviveOpts.length ? setMenu({ title: 'Revive from your Graveyard', opts: reviveOpts }) : setMenu({ title: `${names[seat]}'s Graveyard`, opts: [] }))}>
+            {S.graveyard.slice(-3).map((g) => <CardFace key={g.uid} name={g.rulesName} />)}
+            <div className="count"><div className="hex ring"><span>{S.graveyard.length}</span></div></div></div>
+        </div>
+      </div>
+    );
   };
 
   const hand = (seat: number) => {
@@ -272,16 +264,14 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       <main className="board">
         <div className="mat opp" /><div className="mat me" />
         <div />
-        {side(1 - me).back}
-        {side(1 - me).field}
+        {side(1 - me)}
         <div className="divider">
           <div className="turnbadge"><div className="hex ring sparr" style={{ ['--size' as string]: '44px' }}><span>{view.turn}</span></div>
             <div><small>Turn</small><div className="display">{over ? 'Game over' : whose}</div></div></div>
           <div className="phases">{PHASES.map(([n, d], i) =>
             <div key={n} className={`phase ${i < shownPhase ? 'done' : i === shownPhase ? 'now' : ''}`}><svg viewBox="0 0 24 24"><path d={d} /></svg>{n}</div>)}</div>
         </div>
-        {side(me).field}
-        {side(me).back}
+        {side(me)}
         <div />
         {hand(1 - me)}
         {hand(me)}
