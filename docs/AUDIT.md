@@ -133,9 +133,29 @@ Open the files directly in a browser (no server needed). Screenshots are in `doc
 Tests: the Studio's `tests.py` passes (65 checks, including a new check 65 for all of the above), and `server/tests/test_seat.py`
 passes with charging and the new choices.
 
-## 5. Next steps (Phase 3, Core Integration)
+## 5. Progress
 
-1. `MatchSession` plus a WebSocket server around the engine and `RemoteSeat`; local sidecar start-up as in Card Studio.
-2. Scaffold the Electron + React app from the prototypes' design system (`prototypes/ignaris.css` becomes the theme).
-3. A card component and board renderer driven by `view.py` JSON; animations from the differences between consecutive views plus the engine log.
-4. Solo vs AI end to end (Spike, Careful and Greedy as difficulty levels), then bot battles with the same board (Phases 4 and 5).
+Phases 3 to 6 are built as a first playable desktop app (`app/`), installed on Windows from the **Latest build** release:
+
+1. **Match server** (`server/ignaris_server/match.py`, `app.py`): HTTP and server-sent events on 127.0.0.1 in place of a
+   WebSocket. Server-sent events need no extra library in the packaged server, and the same messages carry over to online
+   play. One thread per match runs `engine.Game.play()`. A person's seat waits for answers to the engine's own choices; bot
+   seats are paced so each action can be shown, with pause, resume and four speeds. The server starts like the Studio's
+   sidecar (it prints `IGNARIS_PORT <port>`).
+2. **Desktop app**: Electron and React. `prototypes/ignaris.css` is the theme, and each prototype page became a screen.
+   The battlefield draws only what the server sends for your seat (`view.py`). Clicks on the board map onto the engine's
+   options: a hand card, attackers then a target, a Symbiote then the Entity to mutate. Anything else the rules let you
+   choose comes up as a choice with card pictures.
+3. **Solo vs AI** (Easy = Greedy, Normal = Careful, Hard = Spike) and **Watch Bots Battle** run through the same match
+   server and engine: one gameplay system.
+4. **Deck Builder and Collection** use the engine's deck rules. Decks are saved in the player's profile folder.
+5. **Packaging**: the server and engine become `ignaris-server.exe` (PyInstaller, `app/build/ignaris-server.spec`), and
+   electron-builder makes the NSIS installer. CI runs the engine's 65 rule checks, the seat and server tests, and the server
+   tests again against the packaged server before it builds the installer.
+
+Next:
+
+- **Phase 7, online play**: accounts and profiles, a hosted match server (the same `match.py` behind a public address),
+  private rooms with invite codes, and matchmaking.
+- **Polish (Phase 8)**: card images rendered by Card Studio in place of the website stand-ins, more animation (attacks,
+  shatters, Symbiote mutation), sound, and code signing for the installer.

@@ -12,6 +12,7 @@ import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT = os.path.normpath(os.path.join(HERE, '..', '..', 'engine', 'playtester'))     # the engine shipped inside the client
+if getattr(sys, 'frozen', False): DEFAULT = os.path.join(sys._MEIPASS, 'playtester')    # ... and inside the installed app
 
 
 def engine_dir():
@@ -24,6 +25,7 @@ def engine_dir():
 def ensure_assets(d):
     """engine.py imports assets.py, which the playtester's build_assets.py generates from cards.json and index.html."""
     out = os.path.join(d, 'assets.py')
+    if getattr(sys, 'frozen', False) and os.path.exists(out): return       # the installed app ships it built (read-only folder)
     srcs = [os.path.join(d, f) for f in ('cards.json', 'index.html', 'engine.py', 'fx.py', 'bots.py')]
     if os.path.exists(out) and os.path.getmtime(out) >= max(os.path.getmtime(f) for f in srcs): return
     cwd = os.getcwd()
@@ -43,7 +45,7 @@ def studio_data_dir():
     return os.path.join(base, 'Ignaris Card Studio', 'playtester')
 
 
-SNAPSHOT = os.path.join(HERE, '..', 'data', 'master_sheet.json')
+SNAPSHOT = os.path.normpath(os.path.join(HERE, '..', 'data', 'master_sheet.json'))
 
 
 def client_data_dir():

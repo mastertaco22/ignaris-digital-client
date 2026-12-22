@@ -8,13 +8,52 @@ your card edits, and card images exported from the Studio.
 
 Start with **[docs/AUDIT.md](docs/AUDIT.md)**: the repository audit, the architecture, the visual direction and the open rules questions.
 
-## What's here (Phase 1 and 2)
+## The desktop app
+
+**Ignaris Digital** is a Windows desktop app, installed like MTG Arena. Each push builds the installer on GitHub
+(`.github/workflows/build-windows.yml`) and publishes it as the **Latest build** release: download
+`IgnarisDigital-…-setup.exe` and run it. It is not code-signed yet, so if Windows SmartScreen appears, click More info → Run anyway.
+
+What you can do in it now:
+
+- **Play vs AI** at Easy, Normal or Hard (the playtester's Greedy, Careful and Spike bots). The bots see only what a player
+  at the table would see. You pick your deck, the opponent's deck (or a random starter) and who goes first.
+  You play on the board: click a hand card to play it; in the Strike Phase, click your attackers and then a target. Every
+  choice the rules give you (which Life Card, which card to take, responses and Counter Summons) comes up as a choice.
+- **Watch Bots Battle**: two decks, two bot levels, pause and resume, four speeds, restart, the action shown as it happens,
+  and the full log.
+- **Deck Builder and Collection**: all 124 cards with filters, live deck rules, import and export in the playtester's
+  decklist format. Your decks are saved in `%APPDATA%\Ignaris Digital\decks.json`.
+- **Play Online** is shown as coming soon (Phase 7).
+
+How it fits together: the window (`app/electron/main.ts`) starts the match server (`server/`, packaged with PyInstaller as
+`ignaris-server.exe`, with the rules engine inside) on `127.0.0.1` and shows the app's screens (`app/src`, React). The server
+runs every game, so solo, bot battles and later online play share one gameplay system, and the screens only ever see what
+that seat may see.
+
+### Running it from source
+
+Needs Node 22 and Python 3.12.
+
+```bash
+cd app
+npm install
+npm run dev
+```
+
+`npm run dev` starts the match server from source, the screens with live reload, and the Electron window. Other scripts:
+`npm run build` (typecheck and build), `npm run dist:win` (the Windows installer; run on Windows after building the server
+with `pyinstaller build/ignaris-server.spec --distpath build/server-dist --workpath build/pyi-work --noconfirm`).
+
+## What's here
 
 | Path | What |
 |---|---|
-| `prototypes/` | The three UI prototypes (main menu, battlefield, deck builder) and the shared design system `ignaris.css`. Open `prototypes/index.html` in a browser. No build or server needed. |
-| `server/ignaris_server/` | The start of the match server: `engine.py` loads the Card Studio playtester and its card data, `view.py` builds what each seat may see, and `seat.py` lets a person or a remote player take a seat. |
-| `server/tests/test_seat.py` | Proof that full games run through the remote-seat protocol, with no hidden-information leaks. |
+| `app/` | The desktop app: Electron window (`electron/`), screens (`src/`: main menu, match setup, battlefield, deck builder, collection), and the packaging recipes (`build/`). |
+| `server/ignaris_server/app.py`, `match.py` | The match server: HTTP + server-sent events on 127.0.0.1. One match thread per game runs the engine; people answer the engine's choices, bots are paced for watching. |
+| `prototypes/` | The Phase 2 UI prototypes (main menu, battlefield, deck builder) and the shared design system `ignaris.css`. Open `prototypes/index.html` in a browser. No build or server needed. |
+| `server/ignaris_server/` | `engine.py` loads the Card Studio playtester and its card data, `view.py` builds what each seat may see, and `seat.py` lets a person or a remote player take a seat. |
+| `server/tests/` | `test_seat.py`: full games through the seat protocol with no hidden-information leaks. `test_server.py`: full games over HTTP against every difficulty, and a bot battle with pause and resume (`IGNARIS_SERVER_EXE` runs it against the packaged server). |
 | `server/data/master_sheet.json` | Snapshot of The Ultimate Ignaris Master Sheet, used only on a computer without Card Studio. |
 | `engine/playtester/` | The rules engine, effects and bots from Card Studio, shipped inside the client so it runs as its own app (see `engine/README.md`). |
 | `engine-patches/` | The engine change the client needs (a person makes the choices the rules give a player; optional Sparr charging; Grimly fix), for the Card Studio playtester. |
@@ -38,10 +77,11 @@ from Card Studio's Export view as PNG (without bleed) and pass the folder:
 python tools/import_assets.py --studio-images "path/to/export folder"
 ```
 
-Run the engine integration test:
+Run the tests:
 
 ```bash
 python server/tests/test_seat.py
+python server/tests/test_server.py
 ```
 
 `IGNARIS_ENGINE` points at another playtester folder. `IGNARIS_DATA` points at another Card Studio data folder (the default is

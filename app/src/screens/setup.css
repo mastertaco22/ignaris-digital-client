@@ -1,0 +1,27 @@
+.setup-screen { position: fixed; inset: 0; display: grid; grid-template-rows: 64px 1fr auto; background: #000; }
+.setup-screen .setup-bg { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.6), rgba(0,0,0,.92)), url('/assets/brand/prologue-illus-3.webp') center / cover; z-index: 0; }
+.setup-screen > * { position: relative; z-index: 1; }
+.setup-screen .screen-top { position: relative; }
+.setup-screen .setup-body { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 8px 22px; min-height: 0; }
+.setup-screen .setup-col { padding: 14px; display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: auto; }
+.setup-screen .picker-title { font-size: 13px; color: var(--sparr); margin-bottom: 8px; }
+.setup-screen .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.setup-screen .deck-tile { display: grid; justify-items: center; gap: 4px; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.5); border: 1.5px solid var(--line); cursor: pointer; text-align: center; transition: .15s; }
+.setup-screen .deck-tile:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+.setup-screen .deck-tile.on { border-color: var(--sparr); box-shadow: var(--sparr-glow); background: rgba(10, 80, 105, .45); }
+.setup-screen .deck-tile.illegal { opacity: .45; cursor: not-allowed; }
+.setup-screen .deck-tile b { font-family: var(--label); text-transform: uppercase; letter-spacing: .05em; font-size: 13px; }
+.setup-screen .deck-tile small { font-size: 11px; }
+.setup-screen .deck-cover { width: 74px; }
+.setup-screen .levels { display: grid; gap: 8px; }
+.setup-screen .level-btn { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; text-align: left; background: rgba(0,0,0,.5); border: 1.5px solid var(--line); }
+.setup-screen .level-btn b { display: block; font-size: 16px; }
+.setup-screen .level-btn small { font-size: 12px; }
+.setup-screen .level-btn.on { border-color: var(--sparr); box-shadow: var(--sparr-glow); background: rgba(10, 80, 105, .45); }
+.setup-screen .setup-foot { display: flex; align-items: center; gap: 26px; padding: 14px 22px 20px; }
+.setup-screen .setup-foot .opt { display: grid; gap: 6px; }
+.setup-screen .setup-foot .opt .label { font-size: 12px; color: var(--muted); }
+.setup-screen .seg { display: flex; border-radius: 999px; overflow: hidden; border: 1.5px solid var(--line-strong); width: max-content; }
+.setup-screen .seg button { background: #000; border: 0; padding: 7px 14px; font-family: var(--label); font-size: 13px; letter-spacing: .06em; cursor: pointer; color: var(--muted); text-transform: uppercase; }
+.setup-screen .seg button.on { background: var(--sparr); color: #000; }
+.setup-screen .start-btn { font-size: 22px; padding: .6em 2em; }

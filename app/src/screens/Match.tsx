@@ -1,0 +1,401 @@
+// The battlefield: one match, drawn from what the server sends for your seat. Every move you make is one of the options the
+// engine offered (clicked on the board or in the options list); the server checks it again.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { api, card as lookup, icon, cap, ENTITY, type Decision, type Msg, type Option, type VEnt, type View, type CardDef, type VLife } from '../api';
+import { CardBack, CardFace } from '../ui/Card';
+import type { Screen } from '../App';
+import type { MatchConfig } from './MatchSetup';
+import './match.css';
+
+const PHASES: [string, string][] = [
+  ['Resurge', 'M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-6-6V3zm0 0 4 3-4 3z'], ['Draw', 'M4 6h11v14H4zM8 3h12v14h-2V5H8z'],
+  ['Main', 'M12 2l2.5 5.5L20 6l-2.5 5.5L22 14l-5.6 1L15 21l-3-4.5L9 21l-1.4-6L2 14l4.5-2.5L4 6l5.5 1.5z'],
+  ['Strike', 'M13 2 4 14h6l-2 8 10-13h-6z'], ['Discard', 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z'],
+];
+const PHASE_OF: Record<string, number> = { main: 2, strike: 3, discard: 4, mulligan: 0 };
+const REASON: Record<string, string> = {
+  life_cards: 'The last Life Card was shattered', ancient_loop: 'An Ancient struck its rival Ancient: the Ancient loop',
+  turn_limit: 'The turn limit was reached', deck_out: 'A deck ran out',
+};
+const sameSet = (a: number[], b: number[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+
+type Inspect = { def: CardDef; ent?: VEnt } | null;
+
+export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Screen) => void }) {
+  const watch = config.mode === 'watch';
+  const [id, setId] = useState<string | null>(null);
+  const [view, setView] = useState<View | null>(null);
+  const [decision, setDecision] = useState<Decision | null>(null);
+  const [over, setOver] = useState<{ winner: number | null; reason: string | null } | null>(null);
+  const [error, setError] = useState('');
+  const [toast, setToast] = useState<{ seat: number; label: string; k: number } | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState(config.speed);
+  const [phase, setPhase] = useState(1);
+  const [attackers, setAttackers] = useState<number[]>([]);
+  const [handSel, setHandSel] = useState<number | null>(null);
+  const [menu, setMenu] = useState<{ title: string; opts: Option[] } | null>(null);
+  const [inspect, setInspect] = useState<Inspect>(null);
+  const [hideChoice, setHideChoice] = useState(false);
+  const [banner, setBanner] = useState(false);
+  const prevUids = useRef<Set<number>>(new Set());
+  const [fresh, setFresh] = useState<Set<number>>(new Set());
+  const lastTurn = useRef(0);
+  const logRef = useRef<HTMLDivElement>(null);
+
+  // ---------- connect ----------
+  useEffect(() => {
+    let stop = () => {}; let alive = true;
+    const body: Record<string, unknown> = { mode: config.mode, speed: config.speed, first: config.first, manualCharge: config.manualCharge, name: config.name,
+      decks: config.decks.map((d) => (d ? { cards: d.cards } : null)) };
+    if (watch) body.bots = config.bots; else body.difficulty = config.difficulty;
+    api.startMatch(body).then(({ id }) => {
+      if (!alive) { api.control(id, 'close'); return; }
+      setId(id);
+      stop = api.follow(id, (m: Msg) => {
+        if (m.type === 'state') { setView(m.view); if (m.action) { setToast({ ...m.action, k: m.seq }); setPhase(PHASE_OF[m.action.what] ?? 2); } }
+        else if (m.type === 'decision') { setView(m.decision.view); setDecision(m.decision); setHideChoice(false); setPhase(PHASE_OF[m.decision.what] ?? 2); }
+        else if (m.type === 'over') { setView(m.view); setOver({ winner: m.winner, reason: m.reason }); setDecision(null); setTimeout(() => setBanner(true), 900); stop(); }
+        else if (m.type === 'control') { setPaused(m.paused); setSpeed(m.speed); }
+        else if (m.type === 'error') setError(m.message);
+      });
+    }).catch((e) => setError(String(e.message || e)));
+    return () => { alive = false; stop(); };
+  }, []);
+  useEffect(() => () => { if (id) api.control(id, 'close').catch(() => {}); }, [id]);
+
+  // new turn: draw phase; newly arrived Entities pop in
+  useEffect(() => {
+    if (!view) return;
+    if (view.turn !== lastTurn.current) { lastTurn.current = view.turn; setPhase(1); }
+    const now = new Set<number>(); view.players.forEach((p) => p.field.forEach((e) => e.uid != null && now.add(e.uid)));
+    const added = new Set([...now].filter((u) => !prevUids.current.has(u)));
+    prevUids.current = now; if (added.size) setFresh(added);
+    if (logRef.current) logRef.current.scrollTop = 1e6;
+  }, [view]);
+  useEffect(() => { setAttackers([]); setHandSel(null); setMenu(null); }, [decision?.id]);
+
+  const answer = (o: Option) => {
+    if (!decision || !id) return;
+    const i = decision.options.indexOf(o); if (i < 0) return;
+    setDecision(null); setMenu(null); setAttackers([]); setHandSel(null);
+    api.answer(id, decision.id, i).catch((e) => setError(String(e.message || e)));
+  };
+  const control = (action: string, extra: Record<string, unknown> = {}) => id && api.control(id, action, extra).catch(() => {});
+  const leave = () => go({ name: 'menu' });            // leaving closes the match (the effect above)
+  const rematch = () => go({ name: 'match', config: { ...config, nonce: Date.now() } });
+
+  if (error) return <div className="boot"><div className="display">Something went wrong</div><p>{error}</p><button className="btn sparr" onClick={leave}>Main menu</button></div>;
+  if (!view) return <div className="boot"><div className="display glow">Shuffling…</div><p className="label">{watch ? 'Setting up the bot battle' : 'Dealing your hand'}</p></div>;
+
+  const me = watch ? 0 : (view.you ?? 0);
+  const names = view.names;
+  const board = decision && (decision.what === 'main' || decision.what === 'strike') ? decision : null;
+  const opts = board?.options || [];
+  const P = view.players[me], O = view.players[1 - me];
+
+  // ---------- what the engine lets you do, mapped onto the board ----------
+  const attackOpts = opts.filter((o) => o.kind === 'attack');
+  const canAttackWith = new Set(attackOpts.flatMap((o) => o.attackers || []));
+  const matchingAttacks = attackers.length ? attackOpts.filter((o) => sameSet(o.attackers!, attackers)) : [];
+  const targetOpt = (t: (string | number)[]) => matchingAttacks.find((o) => JSON.stringify(o.target) === JSON.stringify(t));
+  const handOpts = (k: number) => opts.filter((o) => o.hand === k && ['summon', 'rune', 'charge', 'mutate'].includes(o.kind));
+  const mutateOpts = handSel != null ? opts.filter((o) => o.kind === 'mutate' && o.hand === handSel) : [];
+  const abilityOpts = (slot: number) => opts.filter((o) => o.kind === 'ability' && o.slot === slot);
+  const reviveOpts = opts.filter((o) => o.kind === 'revive');
+  const endOpt = opts.find((o) => o.kind === 'end');
+
+  const clickHand = (k: number) => {
+    const os = handOpts(k);
+    if (!os.length) return;
+    const muts = os.filter((o) => o.kind === 'mutate'), other = os.filter((o) => o.kind !== 'mutate');
+    if (muts.length && !other.length) { setHandSel(handSel === k ? null : k); return; }
+    if (other.length === 1 && !muts.length) return answer(other[0]);
+    setMenu({ title: P.hand?.[k]?.name || 'Card', opts: os });
+  };
+  const clickOwnEnt = (e: VEnt) => {
+    if (handSel != null) { const m = mutateOpts.find((o) => o.slot === e.slot); if (m) return answer(m); }
+    if (attackers.length) { const t = targetOpt(['own', e.slot]); if (t && !attackers.includes(e.slot)) return answer(t); }
+    if (board?.what === 'strike' && canAttackWith.has(e.slot)) {
+      setAttackers((a) => (a.includes(e.slot) ? a.filter((x) => x !== e.slot) : [...a, e.slot])); return;
+    }
+    const ab = abilityOpts(e.slot);
+    if (ab.length === 1) return answer(ab[0]);
+    if (ab.length > 1) setMenu({ title: `${e.name}'s effect`, opts: ab });
+  };
+  const clickOppEnt = (e: VEnt) => { const t = targetOpt(['ent', e.slot]); if (t) answer(t); };
+  const clickOppLife = (l: VLife) => { const t = targetOpt(l.up ? ['life', l.index] : ['life', 'down']); if (t) answer(t); };
+
+  const show = (name?: string | null, ent?: VEnt) => { const d = lookup(name); if (d) setInspect({ def: d, ent }); };
+
+  // ---------- pieces ----------
+  const entity = (e: VEnt, seat: number) => {
+    const mine = seat === me && !watch;
+    const cls = ['ent', e.exerted && 'exerted', e.weakened && 'weakened', e.uid != null && fresh.has(e.uid) && 'summoned',
+      mine && board?.what === 'strike' && canAttackWith.has(e.slot) && 'ready', mine && attackers.includes(e.slot) && 'chosen',
+      mine && handSel != null && mutateOpts.some((o) => o.slot === e.slot) && 'mutable',
+      mine && !attackers.length && handSel == null && abilityOpts(e.slot).length > 0 && 'has-ability',
+      seat !== me && !!targetOpt(['ent', e.slot]) && 'can-target', mine && attackers.length > 0 && !!targetOpt(['own', e.slot]) && 'can-target'].filter(Boolean).join(' ');
+    const ud = (v: number, b: number) => (v > b ? 'up' : v < b ? 'down' : '');
+    return (
+      <div className={cls} onMouseEnter={() => show(e.rulesName, e)} onClick={() => (mine ? clickOwnEnt(e) : clickOppEnt(e))}>
+        {e.symbiotes.length > 0 && <div className="syms">{e.symbiotes.map((y, k) =>
+          <CardFace key={y.uid} name={y.rulesName} style={{ ['--r' as string]: `${(k - (e.symbiotes.length - 1) / 2) * 14}deg` }} onMouseEnter={(ev) => { ev.stopPropagation(); show(y.rulesName); }} />)}</div>}
+        <CardFace name={e.token && !lookup(e.rulesName) ? undefined : e.rulesName} />
+        <div className="stats"><span className={`stat atk ${ud(e.atk, e.baseAtk)}`}><small>ATK</small>{e.atk}</span>
+          <span className={`stat hp ${e.weakened ? 'down' : ud(e.hp, e.baseHp)}`}><small>HP</small>{e.hp}</span></div>
+        <div className="tags">{e.weakened && <span className="tag weak">Weakened</span>}{e.exerted && <span className="tag ex">Exerted</span>}</div>
+        <div className="marks">{e.mount && <span className="tag info">+{e.mount.name}</span>}{e.paralysed && <span className="tag info">Paralysed</span>}
+          {e.blinded && <span className="tag info">Blind</span>}{e.protected && <span className="tag info">Forcefield</span>}{e.negated && <span className="tag ex">Negated</span>}
+          {e.seals > 0 && <span className="tag info">{e.seals} seal{e.seals > 1 ? 's' : ''}</span>}</div>
+      </div>
+    );
+  };
+
+  const side = (seat: number) => {
+    const S = view.players[seat], top = seat !== me;
+    const zl = (t: string) => <span className={`zl ${top ? 'tl' : 'bl'}`}>{t}</span>;
+    return {
+      field: (
+        <div className="row" style={{ position: 'relative' }}>
+          <div className="zone field"><span className={`zl ${top ? 'tl' : 'bl'}`}>Field</span>
+            {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k}><span className="n">{k + 1}</span>{e && entity(e, seat)}</div>; })}
+            {S.field.slice(4).map((e) => <div className="slot" key={'x' + e.slot}>{entity(e, seat)}</div>)}
+          </div>
+          <div className="runes">{S.runes.map((r) => <CardFace key={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
+        </div>
+      ),
+      back: (
+        <div className="row">
+          <div className="zone life">{zl('Life Cards')}
+            {[0, 1, 2, 3].map((k) => {
+              const l = S.life[k];
+              if (!l) return <div className="lifecard gone" key={k} />;
+              const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
+              return (
+                <div key={k} className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''}`} onClick={() => top && clickOppLife(l)}
+                  onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
+                  {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
+                  {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
+                </div>
+              );
+            })}
+          </div>
+          <div className="zone charge"><span className={`zl ${top ? 'tr' : 'br'}`}>Charge Zone</span>
+            <div className="sparrs" onMouseEnter={() => show('Sparr')}>
+              {Array.from({ length: Math.min(S.sparr.charged, 14) }, (_, k) => <CardFace key={k} name="Sparr" className={k >= S.sparr.charged - S.sparr.exerted ? 'ex' : ''} style={{ ['--k' as string]: k }} />)}
+            </div>
+            <div className="level"><div className="lbl">Sparr Level<small>{S.sparr.charged} charged · {S.sparr.exerted} exerted{S.sparr.mirror ? ` · Mirror ${S.sparr.mirror}` : ''}</small></div>
+              <div className="hex ring sparr"><span>{S.sparr.effectiveLevel}</span></div></div>
+          </div>
+          <div className="pile">
+            <div className="stack" title={`Deck · ${S.deck} cards`}><CardBack /><CardBack /><CardBack /><div className="count"><div className="hex ring"><span>{S.deck}</span></div></div></div>
+            <span className={`zl ${top ? 'tl' : 'bl'}`} style={{ position: 'static', alignSelf: top ? 'flex-start' : 'flex-end' }}>Deck</span>
+            <div className={`stack gy ${seat === me && reviveOpts.length ? 'clickable' : ''}`} title={`Graveyard · ${S.graveyard.length} cards`}
+              onMouseEnter={() => S.graveyard.length && show(S.graveyard[S.graveyard.length - 1].rulesName)}
+              onClick={() => (seat === me && reviveOpts.length ? setMenu({ title: 'Revive from your Graveyard', opts: reviveOpts }) : setMenu({ title: `${names[seat]}'s Graveyard`, opts: [] }))}>
+              {S.graveyard.slice(-3).map((g) => <CardFace key={g.uid} name={g.rulesName} />)}
+              <div className="count"><div className="hex ring"><span>{S.graveyard.length}</span></div></div></div>
+            <span className={`zl ${top ? 'tl' : 'bl'}`} style={{ position: 'static', alignSelf: top ? 'flex-start' : 'flex-end' }}>Graveyard</span>
+          </div>
+        </div>
+      ),
+    };
+  };
+
+  const hand = (seat: number) => {
+    const S = view.players[seat], open = S.hand != null, bottom = seat === me;
+    const n = open ? S.hand!.length : S.handCount;
+    return (
+      <div className={`hand ${bottom ? 'me' : 'opp'} ${watch ? 'watching' : ''} ${open && !bottom ? 'open' : ''}`}>
+        {Array.from({ length: n }, (_, k) => {
+          const off = k - (n - 1) / 2;
+          const style = { ['--rot' as string]: `${(bottom ? 1 : -1) * off * 4.5}deg`, ['--dy' as string]: `${off * off * (bottom ? 3 : -3)}px` };
+          if (!open) return <CardBack key={k} style={style} />;
+          const c = S.hand![k]; const playable = bottom && !watch && handOpts(k).length > 0;
+          return <CardFace key={c.uid} name={c.rulesName} small={!bottom} style={style} className={`${playable ? 'playable' : ''} ${handSel === k ? 'selected' : ''}`}
+            onMouseEnter={() => show(c.rulesName)} onClick={() => bottom && !watch && clickHand(k)} />;
+        })}
+      </div>
+    );
+  };
+
+  const total = attackers.reduce((s, i) => s + (P.field[i]?.atk || 0), 0);
+  const listed = opts.filter((o) => o.kind !== 'attack' && o.kind !== 'end');
+  const shownPhase = decision ? PHASE_OF[decision.what] ?? phase : phase;
+  const whose = view.turn === 0 ? 'Opening hands' : view.current == null ? '' : watch ? names[view.current] : view.current === me ? 'Your turn' : `${names[view.current]}'s turn`;
+  const won = over && over.winner === me;
+
+  return (
+    <div className={`match-screen ${watch ? 'watch' : ''}`}>
+      {/* ================= LEFT RAIL: players + card inspector ================= */}
+      <aside className="rail left">
+        <Plate name={names[1 - me]} p={O} active={view.current === 1 - me} art="kerugel" color="var(--lord)" sub={watch ? (config.bots?.[1 - me] || '') : ''} />
+        <div className="inspector">
+          {inspect ? <>
+            <CardFace def={inspect.def} small={false} className="big" />
+            <div className="panel info">
+              <h3 className={`t-${inspect.def.type}`}><img className="emblem" style={{ width: 26, height: 26 }} src={icon(inspect.def.type)} alt="" />{inspect.def.name}</h3>
+              <div className="kv"><span className={`rarity r-${inspect.def.rarity}`}>{cap(inspect.def.rarity)}</span><span>{cap(inspect.def.type)}</span>
+                {inspect.def.level != null && <span>Level <b>{inspect.def.level}</b></span>}{inspect.def.gy_cost != null && <span>GY cost <b>{inspect.def.gy_cost}</b></span>}
+                {inspect.def.summon && <span>{cap(inspect.def.summon)}</span>}</div>
+              {inspect.ent && <div className="kv"><span>ATK <b>{inspect.ent.atk}</b>{inspect.ent.atk !== inspect.ent.baseAtk && <small> (printed {inspect.ent.baseAtk})</small>}</span>
+                <span>HP <b>{inspect.ent.hp}</b>{inspect.ent.weakened && <small style={{ color: '#ff8090' }}> weakened</small>}</span>
+                {inspect.ent.symbiotes.length > 0 && <span>Symbiotes <b>{inspect.ent.symbiotes.map((s) => s.name).join(', ')}</b></span>}</div>}
+              {!inspect.ent && inspect.def.hp != null && <div className="kv"><span>ATK <b>{inspect.def.atk}</b></span><span>HP <b>{inspect.def.hp}</b> / weak <b>{inspect.def.hp_weak}</b></span></div>}
+              <p>{inspect.def.effect || <span className="muted">No effect.</span>}</p>
+            </div></> : <div className="panel info"><div className="hint">Point at any card to read it</div></div>}
+        </div>
+        <Plate name={names[me]} p={P} active={view.current === me} art="arichi" color="var(--sparr)" sub={watch ? (config.bots?.[me] || '') : ''} deck={watch ? undefined : config.decks[0]?.name} />
+      </aside>
+
+      {/* ================= BOARD ================= */}
+      <main className="board">
+        <div className="mat opp" /><div className="mat me" />
+        <div />
+        {side(1 - me).back}
+        {side(1 - me).field}
+        <div className="divider">
+          <div className="turnbadge"><div className="hex ring sparr" style={{ ['--size' as string]: '44px' }}><span>{view.turn}</span></div>
+            <div><small>Turn</small><div className="display">{over ? 'Game over' : whose}</div></div></div>
+          <div className="phases">{PHASES.map(([n, d], i) =>
+            <div key={n} className={`phase ${i < shownPhase ? 'done' : i === shownPhase ? 'now' : ''}`}><svg viewBox="0 0 24 24"><path d={d} /></svg>{n}</div>)}</div>
+        </div>
+        {side(me).field}
+        {side(me).back}
+        <div />
+        {hand(1 - me)}
+        {hand(me)}
+        {toast && !over && <div key={toast.k} className="toast" style={{ ['--c' as string]: toast.seat === me && !watch ? 'var(--sparr)' : '#ff9aa5' }}><b>{names[toast.seat]}</b>{toast.label}</div>}
+        {decision && !board && <ChoiceDialog d={decision} hidden={hideChoice} setHidden={setHideChoice} answer={answer} names={names} me={me} onInspect={show} />}
+        {menu && <div className="panel choice">
+          <div className="tools"><h3>{menu.title}</h3><button className="btn sm ghost" onClick={() => setMenu(null)}>Close</button></div>
+          {menu.opts.length ? <div className="row">{menu.opts.map((o, i) => <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={show} />)}</div>
+            : <div className="opts">{view.players[menu.title.startsWith(names[me]) ? me : menu.title.startsWith(names[1 - me]) ? 1 - me : me].graveyard.map((g) =>
+              <div key={g.uid} className="opt-card"><CardFace name={g.rulesName} onMouseEnter={() => show(g.rulesName)} /><span>{g.name}</span></div>)}</div>}
+        </div>}
+      </main>
+
+      {/* ================= RIGHT RAIL: options, log ================= */}
+      <aside className="rail right">
+        {watch ? (
+          <div className="panel controls">
+            <div className="label" style={{ fontSize: 12 }}>Bot battle</div>
+            <div className="row">
+              <button className="btn sm ghost" disabled={!!over} onClick={() => control(paused ? 'resume' : 'pause')}>{paused ? '▶ Resume' : '❚❚ Pause'}</button>
+              <button className="btn sm ghost" onClick={rematch}>⟲ Restart</button>
+              <button className="btn sm ghost" onClick={leave}>Exit</button>
+            </div>
+            <div className="seg">{[['slow', '½×'], ['normal', '1×'], ['fast', '2×'], ['instant', 'Max']].map(([v, l]) =>
+              <button key={v} className={speed === v ? 'on' : ''} onClick={() => control('speed', { speed: v })}>{l}</button>)}</div>
+          </div>
+        ) : (
+          <div className="panel actions">
+            <div className="panel-head"><span className="label" style={{ fontSize: 12 }}>{board ? `${board.what === 'main' ? 'Main' : 'Strike'} Phase · your options` : over ? 'Match over' : 'Waiting'}</span></div>
+            <div className="list">
+              {!board && !over && <div className="waiting"><i />{decision ? 'Make your choice on the board' : `${names[1 - me]} is thinking…`}</div>}
+              {board?.what === 'strike' && <div className="acts-hint">{attackers.length
+                ? `${attackers.length} attacker${attackers.length > 1 ? 's' : ''}: ${total} ATK. Now click a target, or click an attacker again to drop it.`
+                : attackOpts.length ? 'Click your glowing Entities to choose attackers, then click a target.' : 'None of your Entities can attack now.'}</div>}
+              {matchingAttacks.map((o, i) => <button key={'a' + i} className="act attack" onClick={() => answer(o)}><span>{o.label}</span></button>)}
+              {handSel != null && <div className="acts-hint">Click one of your Entities (glowing green) to mutate it with {P.hand?.[handSel]?.name}.</div>}
+              {listed.map((o, i) => {
+                const d = lookup(o.name) || lookup(o.label.replace(/^(Cast|Summon|Revive|Counter Summon) /, '').replace(/'s effect$/, ''));
+                return <button key={i} className={`act ${handSel != null && o.hand === handSel ? 'hl' : ''}`} onClick={() => answer(o)} onMouseEnter={() => d && setInspect({ def: d })}>
+                  {d && <img src={icon(d.type)} alt="" />}<span>{o.label}</span><span className="k">{o.kind}</span></button>;
+              })}
+            </div>
+          </div>
+        )}
+        <div className="panel log"><div className="panel-head"><span className="label" style={{ fontSize: 12 }}>Match log</span></div>
+          <div className="lines" ref={logRef}>{view.log.map((l, i) => <LogLine key={i} line={l} names={names} me={watch ? -1 : me} />)}</div></div>
+        {!watch && <button className="btn sparr endbtn" disabled={!endOpt} onClick={() => endOpt && answer(endOpt)}>
+          {board?.what === 'strike' ? 'End turn ➜' : board?.what === 'main' ? 'End Main Phase ➜' : 'Waiting…'}</button>}
+        {!watch && !over && <div className="left-tools"><button className="btn sm ghost menu-btn" onClick={() => { if (confirm('Concede this match?')) leave(); }}>Concede</button></div>}
+      </aside>
+
+      <div className={`banner ${banner ? 'on' : ''}`}>
+        {over && <div className="inner">
+          <div className={`display ${watch || won ? '' : 'lose'}`}>{watch ? (over.winner == null ? 'Draw' : `${names[over.winner]} wins`) : over.winner == null ? 'Draw' : won ? 'Victory' : 'Defeat'}</div>
+          <div className="sub">{REASON[over.reason || ''] || over.reason}</div>
+          <div className="stats">Turn {view.turn} · {view.players[me].life.length} of your Life Cards left · {view.players[1 - me].life.length} of theirs</div>
+          <div style={{ display: 'flex', gap: 12 }}><button className="btn sparr" onClick={rematch}>{watch ? 'Run again' : 'Rematch'}</button>
+            <button className="btn ghost" onClick={() => setBanner(false)}>See the board</button><button className="btn ghost" onClick={leave}>Main menu</button></div>
+        </div>}
+      </div>
+      {over && !banner && <button className="btn sparr" style={{ position: 'fixed', left: '50%', top: 12, translate: '-50% 0', zIndex: 90 }} onClick={() => setBanner(true)}>Match over · results</button>}
+    </div>
+  );
+}
+
+function Plate({ name, p, active, art, color, sub, deck }: { name: string; p: View['players'][0]; active: boolean; art: string; color: string; sub?: string; deck?: string }) {
+  return (
+    <div className={`panel plate ${active ? 'active' : ''}`} style={{ ['--pc' as string]: color }}>
+      <div className="ava" style={{ backgroundImage: `url(/assets/brand/${art}.webp)` }} />
+      <div style={{ flex: 1 }}><b>{name}</b><small>{p.handCount} in hand · {p.deck} in deck{sub ? ` · ${cap(sub)}` : ''}{deck ? ` · ${deck}` : ''}</small>
+        <div className="lifegems">{[0, 1, 2, 3].map((k) => <i key={k} className={k < p.life.length ? '' : 'lost'} />)}</div></div>
+    </div>
+  );
+}
+
+function OptButton({ o, onClick, onInspect }: { o: Option; onClick: () => void; onInspect: (n?: string | null) => void }) {
+  const d = lookup(o.name);
+  if (d && ['card', 'entity', 'summon', 'rune', 'revive', 'counter', 'mutate', 'charge', 'ability'].includes(o.kind))
+    return <button className="opt-card" onClick={onClick} onMouseEnter={() => onInspect(o.name)}><CardFace def={d} /><span>{o.label}</span></button>;
+  return <button className={`btn sm ${o.kind === 'pass' ? 'ghost' : ''}`} onClick={onClick}>{o.label}</button>;
+}
+
+function ChoiceDialog({ d, hidden, setHidden, answer, names, me, onInspect }: {
+  d: Decision; hidden: boolean; setHidden: (h: boolean) => void; answer: (o: Option) => void; names: string[]; me: number; onInspect: (n?: string | null) => void;
+}) {
+  if (hidden) return <div className="panel choice min"><button className="btn sm sparr" onClick={() => setHidden(false)}>Show the choice</button></div>;
+  let title = '', sub: ReactNode = '', body: ReactNode;
+  const P = d.view.players[me];
+  if (d.what === 'mulligan') {
+    title = 'Your opening hand'; sub = 'Keep these six cards, or shuffle them back and draw six new ones (up to 2 mulligans).';
+    body = <>
+      <div className="opts">{(P.hand || []).map((c) => <div key={c.uid} className="opt-card"><CardFace name={c.rulesName} onMouseEnter={() => onInspect(c.rulesName)} /></div>)}</div>
+      <div className="row"><button className="btn sparr" onClick={() => answer(d.options[0])}>Keep hand</button><button className="btn ghost" onClick={() => answer(d.options[1])}>Mulligan</button></div></>;
+  } else if (d.what === 'discard') {
+    title = 'Discard a card'; sub = 'Your hand is over 9 cards at the end of the turn. Choose one to send to the Graveyard.';
+    body = <div className="opts">{d.options.map((o, i) => <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={onInspect} />)}</div>;
+  } else if (d.what === 'respond' || d.what === 'counter') {
+    title = d.what === 'respond' ? 'You are attacked' : 'Counter Summon?';
+    sub = d.what === 'respond' ? 'Respond with a Counter Summon, or let the attack happen.' : `${names[1 - me]} ${d.when === 'strike' ? 'is in the Strike Phase' : 'just acted'}. You may play a Counter Summon now.`;
+    body = <div className="row">{d.options.map((o, i) => <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={onInspect} />)}</div>;
+  } else {
+    title = d.text || 'Choose'; sub = '';
+    const cards = d.options.every((o) => o.kind === 'card' || o.kind === 'entity' || o.kind === 'life');
+    body = cards
+      ? <div className="opts">{d.options.map((o, i) => o.kind === 'life'
+        ? <button key={i} className="opt-card" onClick={() => answer(o)}>{/face down/.test(o.label) ? <CardBack /> : <CardFace name={o.label.replace(/^Life Card /, '')} />}
+          <span>{o.owner === me ? 'Your' : `${names[o.owner ?? 1 - me]}'s`} Life Card {(o.index ?? 0) + 1}</span></button>
+        : <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={onInspect} />)}</div>
+      : <div className="row">{d.options.map((o, i) => <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={onInspect} />)}</div>;
+  }
+  return (
+    <div className="panel choice">
+      <div className="tools"><h3>{title}</h3><button className="btn sm ghost" onClick={() => setHidden(true)}>Look at the board</button></div>
+      {sub && <div className="sub">{sub}</div>}
+      {body}
+    </div>
+  );
+}
+
+function LogLine({ line, names, me }: { line: string; names: string[]; me: number }) {
+  const who = (p: string) => (+p === me ? 'You' : names[+p]);
+  if (line.startsWith('---')) { const m = line.match(/Turn (\d+): Player (\d)/); return m ? <div className="turn">Turn {m[1]} · {who(m[2])}</div> : null; }
+  const l = line.trim().replace(/\['?([^\]]*?)'?\]/g, (_, s) => s.split("', '").join(' + ')).replace('attacks ent with', 'attacks an Entity with')
+    .replace('attacks life with', 'attacks a Life Card with').replace('attacks own with', 'attacks its own Entity with');
+  const m = l.match(/^P(\d) (.*)$/);
+  if (!m) return <div>{l}</div>;
+  const p = m[1], rest = m[2];
+  const cls = +p === me ? 'you' : 'them';
+  const s = rest.replace(/ slain$/, ' is slain').replace(/^life card shattered: (.*)$/, 'Life Card $1 is shattered').replace(/^uses ability (\w+)/, (_, a) => `uses ${cap(a)}'s effect`);
+  const mine = +p === me;
+  const verb = mine ? s.replace(/^(summons|mutates|attacks|plays|uses|responds|charges|revives|draws|casts)\b/, (v) => v.replace(/s$/, '')) : s;
+  const possessive = /^(.*) is slain$|^Life Card/.test(s);
+  return <div><span className={cls}>{possessive ? (mine ? 'Your' : `${names[+p]}'s`) : who(p)}</span> {verb}</div>;
+}
+
+export { ENTITY };

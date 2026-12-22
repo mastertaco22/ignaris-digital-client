@@ -1,0 +1,77 @@
+name: Build Windows installer
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**', 'prototypes/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write # to publish the "Latest build" release
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The rules engine (Card Studio's playtester, in engine/playtester) and the match server around it.
+      - name: Rules engine checks
+        working-directory: engine/playtester
+        run: |
+          python build_assets.py
+          python tests.py
+      - name: Match server checks
+        env:
+          IGNARIS_CLIENT_DATA: ${{ runner.temp }}/client-cards
+        run: |
+          python server/tests/test_seat.py 20
+          python server/tests/test_server.py
+
+      # The match server ships inside the installer as its own program (no Python needed on the player's PC).
+      - name: Build the match server
+        working-directory: app
+        run: |
+          pip install pyinstaller
+          pyinstaller build/ignaris-server.spec --distpath build/server-dist --workpath build/pyi-work --noconfirm
+      - name: Check the packaged match server plays full games
+        env:
+          IGNARIS_CLIENT_DATA: ${{ runner.temp }}/client cards packaged
+          IGNARIS_SERVER_EXE: ${{ github.workspace }}/app/build/server-dist/ignaris-server/ignaris-server.exe
+          IGNARIS_ASSETS: ${{ github.workspace }}/assets
+        run: python server/tests/test_server.py
+
+      - name: Build the installer
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm ci
+          npm run dist:win
+
+      # Published as a release (not a workflow artifact) so downloads don't count against the artifact storage quota.
+      # Each build replaces the last.
+      - name: Publish "Latest build" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-build --yes --cleanup-tag || true
+          gh release create latest-build app/release/*.exe \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Ignaris Digital – latest build" \
+            --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Download **IgnarisDigital-…-setup.exe** and run it to install Ignaris Digital. The app is not code-signed: if Windows SmartScreen appears, click More info → Run anyway."

@@ -72,6 +72,10 @@ def _describe(g, p, x):
 
 # What the engine is asking in a pick (Game.pick / Game.choose / Game.may), in words for the client.
 PROMPTS = {
+    'nyk': "Nykrone: choose an opponent's Entity to return to their hand",
+    'groak': 'Groak: revive it now by paying its Graveyard cost? (double ATK until slayed)',
+    'tx_target': 'Choose the target of the effect', 'tx_may': 'Use the effect?', 'tx_revive': 'Choose a card to revive',
+    'tx_summon': 'Choose an Entity to summon', 'tx_shatter': 'Choose a Life Card to shatter', 'tx_dig': 'Choose a card to put in your hand',
     'life_down': 'Choose which face-down Life Card to attack', 'reflect': 'Reflect: redirect the attack',
     'flick': 'Flick: choose an attacking Entity to return to its hand', 'swap_in': 'Swap: choose an Entity from your hand',
     'vert_life': 'Vertunos: choose one of their Life Cards', 'vc': 'Vertunos: choose a card from their hand',
