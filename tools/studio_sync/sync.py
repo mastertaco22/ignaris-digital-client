@@ -30,7 +30,8 @@ def log(*a):
 
 
 def git(*args, check=True):
-    r = subprocess.run([GIT, '-C', REPO, *args], capture_output=True, text=True, encoding='utf-8',
+    env = dict(os.environ, GCM_INTERACTIVE='never', GIT_TERMINAL_PROMPT='0')     # never pop up a sign-in from the background
+    r = subprocess.run([GIT, '-C', REPO, *args], capture_output=True, text=True, encoding='utf-8', env=env,
                        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     if check and r.returncode: raise RuntimeError(f'git {" ".join(args)}: {r.stderr.strip() or r.stdout.strip()}')
     return r.stdout.strip()
