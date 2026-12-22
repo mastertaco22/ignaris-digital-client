@@ -1,87 +1,146 @@
-"""Build the client's card catalogue and copy brand assets from the sibling Ignaris repositories.
+"""Build the client's card catalogue (assets/catalog.json) from Ignaris Card Studio, and copy the brand assets.
 
-Sources (checked out next to this repo):
-  Card Studio's playtester engine                    rules data: its built-in cards.json PLUS the edits saved in Card Studio
-                                                     (card_edits.json in its data folder), via server/ignaris_server/engine.py
-  ../ignaristcg.com/src/data/sets.json               set names, card numbers and official card images
-  ../ignaristcg.com/public/...                       logos, key art, fonts
+Cards (names, stats, wording) come from Card Studio, which follows The Ultimate Ignaris Master Sheet:
+  - With Card Studio on this PC: the Studio's playtester and its data folder (edits synced from the master sheet, trials).
+  - Without it: the client's snapshot of the master sheet (server/data/master_sheet.json), applied with the Studio's own
+    sheet-sync code. Either way via server/ignaris_server/engine.py. Names are printed with the master sheet's spelling.
+Card numbers and sets come from the master sheet (Card Number, Set name).
 
-Output:
-  assets/catalog.json        every card: engine fields + set, number, image paths
-  assets/cards/<set>/...     card images (full 750x1050 and 360px thumbnails)
-  assets/brand/...           logos, key art, playmat art, creature art crops
-  assets/fonts/chineserocks.woff2
+Card images come from Card Studio: the PNGs its Export view writes (or tools/render-studio-cards renders from the Studio
+project), copied into assets/cards/studio/<card-slug>.png. A card without a Studio image uses the scan from the
+ignaristcg.com repository as a stand-in, marked imageSource='website-standin' in the catalogue, until the Studio export is added.
 
-Run:  python tools/import_assets.py [--studio PATH] [--site PATH]
-New expansion: add it to the playtester's cards.json and the website's sets.json, then re-run this script.
+Brand assets (logos, key art, fonts) come from the ignaristcg.com repository.
+
+Run:  python tools/import_assets.py [--studio PATH] [--site PATH] [--studio-images FOLDER]
 """
 import argparse, json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# The website and the playtester spell a few names differently. Key: website spelling -> engine spelling.
-ALIASES = {'kelegrin': 'Keligrin', 'gekune': 'Geckune', 'rotsblok': 'Rotblok'}
-SET_CODES = {'FM': 'fierce-mutations', 'ES': 'echospawn'}
 BRAND = ['logo.webp', 'ignaris-fiercemutations-logo.webp', 'ignaris-echospawn-logo.webp', 'ignaris-syntheticremnants-logo.webp',
          'hero-key-art.webp', 'prologue-illus-3.webp', 'prologue-illus-4.webp', 'kickstarterimage-ignaris-instagram.webp',
          'toroth-redesign.webp', 'volox.webp', 'kerugel.webp', 'arichi.webp', 'agath.webp', 'skru.webp', 'sparr.webp', 'dispell.webp']
+FIELDS = ('type', 'rarity', 'level', 'summon', 'gy_cost', 'seals', 'hp', 'hp_weak', 'atk', 'effect')
 
 
 def slug(s): return re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
+
+
+def studio_key(imgs, name, rules, number):
+    """The exported file for a card: named exactly after it, or ending with its name (e.g. FM_073_Kelegrin)."""
+    for n in (name, rules):
+        k = slug(n)
+        if k in imgs: return k
+        ends = [x for x in imgs if x.endswith('-' + k)]
+        if len(ends) > 1 and number: ends = [x for x in ends if ('-' + str(number) + '-') in ('-' + x)] or ends
+        if ends: return ends[0]
+    return None
+
+
+def import_studio_pngs(src, dst):
+    """Copy Card Studio's exported PNGs in, as WebP at the client's card size when Pillow is available."""
+    try: from PIL import Image
+    except ImportError: Image = None
+    n = 0
+    for f in sorted(os.listdir(src)):
+        if not f.lower().endswith('.png'): continue
+        k = slug(os.path.splitext(f)[0]); n += 1
+        if Image is None: shutil.copy2(os.path.join(src, f), os.path.join(dst, k + '.png')); continue
+        im = Image.open(os.path.join(src, f)).convert('RGBA')
+        im.resize((750, 1050), Image.LANCZOS).save(os.path.join(dst, k + '.webp'), quality=90)
+        im.resize((360, 504), Image.LANCZOS).save(os.path.join(dst, k + '-sm.webp'), quality=86)
+    print(f'{n} Card Studio images imported from {src}')
+
+
+def sheet_meta(tabs):
+    """printed name (lower) -> dict(number, setName) from the master sheet; and the set order."""
+    out, order = {}, []
+    for tab, rows in tabs.items():
+        head = [str(h).strip().lower() for h in rows[0]]
+        col = lambda k: head.index(k) if k in head else None
+        n, num, st = col('name'), col('card number'), col('set name')
+        for r in rows[1:]:
+            if n is None or n >= len(r) or not r[n].strip(): continue
+            set_name = (r[st] if st is not None and st < len(r) else '') or tab.split(':')[-1].strip()
+            if set_name not in order: order.append(set_name)
+            out[r[n].strip().lower()] = dict(number=(r[num] if num is not None and num < len(r) else None) or None, setName=set_name)
+    return out, order
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--studio', default=os.path.join(ROOT, '..', 'affinity-card-automator'))
     ap.add_argument('--site', default=os.path.join(ROOT, '..', 'ignaristcg.com'))
+    ap.add_argument('--studio-images', default=None, help='folder of PNGs exported from Card Studio (file names = card names)')
     a = ap.parse_args()
     out = os.path.join(ROOT, 'assets'); os.makedirs(out, exist_ok=True)
 
     os.environ.setdefault('IGNARIS_ENGINE', os.path.join(a.studio, 'playtester'))
     sys.path.insert(0, os.path.join(ROOT, 'server'))
-    from ignaris_server.engine import card_list, engine_dir, studio_data_dir
-    print('engine:', engine_dir(), '| Card Studio data:', studio_data_dir(), '(found)' if os.path.isdir(studio_data_dir()) else '(not on this PC: built-in list only)')
-    engine_cards = [{k: d[k] for k in ('name', 'set', 'type', 'rarity', 'level', 'summon', 'gy_cost', 'seals', 'hp', 'hp_weak', 'atk', 'effect')}
-                    for d in card_list() if d['type'] != 'SPARR']
-    by_name = {c['name'].lower(): c for c in engine_cards}
-    sets = json.load(open(os.path.join(a.site, 'src', 'data', 'sets.json'), encoding='utf-8'))
-    pub = os.path.join(a.site, 'public')
+    from ignaris_server.engine import card_list, engine_dir, printed, SOURCE, SNAPSHOT
+    print('engine:', engine_dir(), '| cards from:', SOURCE)
+    meta, set_order = sheet_meta(json.load(open(SNAPSHOT, encoding='utf-8'))['tabs'])
 
-    catalog, seen, problems = [], set(), []
+    # Card Studio images: an export folder from the Studio's Export view (PNG, without bleed). Its default file names are
+    # {Set}_{Number}_{Name}.png; any pattern that ends with the card name works. Converted to 750x1050 + 360px WebP if Pillow is installed.
+    sdir = os.path.join(out, 'cards', 'studio'); os.makedirs(sdir, exist_ok=True)
+    if a.studio_images: import_studio_pngs(a.studio_images, sdir)
+    studio_imgs = {}
+    for f in sorted(os.listdir(sdir)):
+        stem, ext = os.path.splitext(f)
+        if ext.lower() in ('.png', '.webp') and not stem.endswith('-sm'): studio_imgs[stem] = f
+
+    # Website scans: stand-ins only, matched by printed name (the website uses the master sheet's spelling too)
+    site_imgs = {}
+    sets_json = os.path.join(a.site, 'src', 'data', 'sets.json'); pub = os.path.join(a.site, 'public')
+    sets = json.load(open(sets_json, encoding='utf-8')) if os.path.exists(sets_json) else []
     for s in sets:
         dst = os.path.join(out, 'cards', s['slug']); os.makedirs(dst, exist_ok=True)
         for wc in s['cards']:
-            key = wc['name'].lower(); key = ALIASES.get(key, wc['name']).lower()
-            for k in ('image', 'thumb'):
-                shutil.copy2(os.path.join(pub, wc[k].lstrip('/')), dst)
-            img = f"cards/{s['slug']}/{os.path.basename(wc['image'])}"; thumb = f"cards/{s['slug']}/{os.path.basename(wc['thumb'])}"
-            if key == 'sparr':
-                catalog.append(dict(name='Sparr', set=s['slug'], setName=s['name'], number=wc['number'], type='SPARR', rarity='COMMON',
-                                    level=None, summon=None, gy_cost=None, seals=None, hp=None, hp_weak=None, atk=None,
-                                    effect=None, image=img, thumb=thumb))
-                continue
-            c = by_name.get(key)
-            if c is None: problems.append(f"website card not in engine: {wc['name']}"); continue
-            seen.add(c['name'])
-            catalog.append(dict(c, set=s['slug'], setName=s['name'], number=wc['number'], image=img, thumb=thumb))
-    for c in engine_cards:
-        if c['name'] not in seen:
-            problems.append(f"no official image yet (the client draws it from its data): {c['name']}")
-            catalog.append(dict(c, set=SET_CODES.get(c['set'], slug(c['set'])), setName=c['set'], number=None, image=None, thumb=None))
+            for k in ('image', 'thumb'): shutil.copy2(os.path.join(pub, wc[k].lstrip('/')), dst)
+            site_imgs[slug(wc['name'])] = (f"cards/{s['slug']}/{os.path.basename(wc['image'])}", f"cards/{s['slug']}/{os.path.basename(wc['thumb'])}")
 
-    meta = dict(sets=[dict(slug=s['slug'], name=s['name'], label=s['label'], logo='brand/' + os.path.basename(s['logo'])) for s in sets],
-                cards=catalog)
-    json.dump(meta, open(os.path.join(out, 'catalog.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+    catalog, problems = [], []
+    for d in card_list():
+        name = printed(d['name']); m = meta.get(name.lower()) or meta.get(d['name'].lower()) or {}
+        set_name = m.get('setName') or d.get('set') or ''
+        c = dict(name=name, rulesName=d['name'], set=slug(set_name), setName=set_name, number=m.get('number'),
+                 **{k: d.get(k) for k in FIELDS})
+        k = slug(name); sk = studio_key(studio_imgs, name, d['name'], m.get('number'))
+        if sk:
+            f = studio_imgs[sk]; small = os.path.splitext(f)[0] + '-sm' + os.path.splitext(f)[1]
+            c.update(image=f'cards/studio/{f}', thumb=f'cards/studio/{small}' if os.path.exists(os.path.join(sdir, small)) else f'cards/studio/{f}',
+                     imageSource='studio')
+        elif k in site_imgs or slug(d['name']) in site_imgs:
+            im = site_imgs.get(k) or site_imgs[slug(d['name'])]
+            c.update(image=im[0], thumb=im[1], imageSource='website-standin')
+        else:
+            c.update(image=None, thumb=None, imageSource=None); problems.append(f'no image: {name} (the client draws its frame from the data)')
+        if not m: problems.append(f'not on the master sheet snapshot: {name}')
+        catalog.append(c)
+    catalog.sort(key=lambda c: (set_order.index(c['setName']) if c['setName'] in set_order else 99, str(c['number'] or '999').zfill(3)))
+
+    site_sets = {s['name'].lower(): s for s in sets}
+    meta_out = dict(
+        source=dict(cards=SOURCE.get('kind'), names='The Ultimate Ignaris Master Sheet'),
+        sets=[dict(slug=slug(n), name=n, label=(site_sets.get(n.lower()) or {}).get('label', n),
+                   logo='brand/' + os.path.basename((site_sets.get(n.lower()) or {}).get('logo', 'logo.webp'))) for n in set_order],
+        cards=catalog)
+    json.dump(meta_out, open(os.path.join(out, 'catalog.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
     # Same data as a script, so pages opened straight from disk (file://, where fetch() is blocked) can read it
-    open(os.path.join(out, 'catalog.js'), 'w', encoding='utf-8').write('window.IGNARIS_CATALOG = ' + json.dumps(meta, ensure_ascii=False) + ';\n')
+    open(os.path.join(out, 'catalog.js'), 'w', encoding='utf-8').write('window.IGNARIS_CATALOG = ' + json.dumps(meta_out, ensure_ascii=False) + ';\n')
 
-    bd = os.path.join(out, 'brand'); os.makedirs(bd, exist_ok=True)
-    for f in BRAND: shutil.copy2(os.path.join(pub, 'images', 'site', f), bd)
-    for f in ('sparr-core-playmat.webp', 'planet-void-playmat.webp'): shutil.copy2(os.path.join(pub, 'images', 'shop', f), bd)
-    shutil.copy2(os.path.join(pub, 'images', 'torn-edge.svg'), bd)
-    fd = os.path.join(out, 'fonts'); os.makedirs(fd, exist_ok=True)
-    shutil.copy2(os.path.join(pub, 'fonts', 'chineserocks.woff2'), fd)
+    if os.path.isdir(pub):
+        bd = os.path.join(out, 'brand'); os.makedirs(bd, exist_ok=True)
+        for f in BRAND: shutil.copy2(os.path.join(pub, 'images', 'site', f), bd)
+        for f in ('sparr-core-playmat.webp', 'planet-void-playmat.webp'): shutil.copy2(os.path.join(pub, 'images', 'shop', f), bd)
+        shutil.copy2(os.path.join(pub, 'images', 'torn-edge.svg'), bd)
+        fd = os.path.join(out, 'fonts'); os.makedirs(fd, exist_ok=True)
+        shutil.copy2(os.path.join(pub, 'fonts', 'chineserocks.woff2'), fd)
 
-    print(f'{len(catalog)} cards in catalog.json')
+    src = {}
+    for c in catalog: src[c['imageSource']] = src.get(c['imageSource'], 0) + 1
+    print(f'{len(catalog)} cards in catalog.json; images: {src}')
     for p in problems: print('  !', p)
 
 

@@ -30,19 +30,41 @@ The engine works out the legal options; the seat only chooses one.
 
 So a person, local or online, is just another kind of seat. `server/ignaris_server/seat.py` (`RemoteSeat`) implements that
 interface by sending each decision out as JSON (the legal options plus that seat's view of the table) and waiting for an option
-index. **No engine change is needed for interactive play.** Proof, `server/tests/test_seat.py`: 60 complete games with seats
-answering through the JSON round trip. Every decision type was exercised (1,459 main, 1,098 strike, 277 effect choices,
-136 mulligans, 111 discards, 20 attack responses and 14 Counter Summons). The engine's card-count invariant held after every
-game, and no decision ever contained the opponent's hand or a face-down Life Card.
+index. Proof, `server/tests/test_seat.py`: 60 complete games with seats answering through the JSON round trip, every decision type
+exercised, the engine's card-count invariant held after every game, and no decision ever contained the opponent's hand or a
+face-down Life Card.
 
-### Card data is linked to Card Studio
+One small engine change was needed (answers 4 to 6 below), so that a person makes the choices the rules give a player. It is in
+`engine-patches/0001-...patch`, for the Card Studio playtester. It is not yet pushed, because any push to that repository
+publishes a new "Latest build" installer.
+
+### Card data is linked to Card Studio and The Ultimate Ignaris Master Sheet
 
 `server/ignaris_server/engine.py` loads the playtester from the Card Studio checkout and points it at Card Studio's data folder
-(`%APPDATA%\Ignaris Card Studio\playtester` on Windows). The client therefore uses exactly the cards the Studio uses: the built-in
-list, your `card_edits.json`, cards on trial, and effects programmed on your PC. `refresh_cards()` picks up a Studio edit between
-matches without a restart. We only read that folder, never write to it.
-`tools/import_assets.py` builds the client catalogue from that live list and matches each card to its official image.
-A card you add in the Studio before it has art is drawn from its data (`.card-drawn` in the design system).
+(`%APPDATA%\Ignaris Card Studio\playtester` on Windows). The client therefore uses exactly the cards the Studio uses: its cards as
+synced from the master sheet (`card_edits.json`), cards on trial, and effects programmed on your PC. `refresh_cards()` picks up a
+Studio edit between matches without a restart. We only read that folder, never write to it.
+
+On a computer without Card Studio, the client applies its own snapshot of the master sheet (`server/data/master_sheet.json`, read on
+2026-12-22) with the Studio's own sheet-sync code, into a folder of its own. Either way the stats and wording are the sheet's.
+
+**Names are printed with the master sheet's spelling** (Kelegrin, Gekune, Rotsblok, Dispel). The Studio's sync deliberately keeps
+its internal names for these (Keligrin, Geckune, Rotblok, Dispell) so their programmed effects stay attached, so the server
+translates every name it sends (`printed()`, `printed_text()`; `rulesName` is the engine's name). Decklists in either spelling work.
+
+I compared the whole sheet with the engine using the Studio's own code: all 123 cards match by name, and **every current
+wording is already played correctly**: 79 programmed, 20 Symbiotes read from their wording, 24 with no effect. The sheet differs
+from the playtester's built-in list in 59 places (wording updates, plus Grackle ATK 220, Vorlakk ATK 280 and Entaloon now Prime).
+A Studio that has synced already has these; the client's snapshot has them too.
+
+**Card images come from Card Studio.** Its Export view writes print PNGs (default file names `{Set}_{Number}_{Name}.png`);
+`python tools/import_assets.py --studio-images <export folder>` matches each to its card and converts it to 750x1050 and 360px
+WebP in `assets/cards/studio/`. Until that export is added, the website scans stand in, marked `imageSource: "website-standin"` in
+`assets/catalog.json`. Phase 3 can go one step further: the Studio's renderer (`src/render/renderCard.ts`) needs only file reads
+from its platform layer, so the Electron client can render cards live from your Studio project (found through the Studio's
+`recent.json`) and pick up art changes without an export.
+
+**The card back** is the official one you sent (`assets/brand/card-back.webp`).
 
 ## 2. Recommended architecture
 
@@ -90,16 +112,25 @@ The interface is built from the physical product, not a generic TCG skin:
 
 Open the files directly in a browser (no server needed). Screenshots are in `docs/screenshots/`.
 
-## 4. Inconsistencies and questions (nothing below has been changed)
+## 4. Inconsistencies and questions: your answers and what was done
 
-1. **Which repository is canonical?** The newest playtester is on the **unmerged** Card Studio branch `claude/relaxed-einstein-mdk22r` (`main` is empty), and an older copy lives in `ignaris-playtester`. I am treating the Card Studio branch as the source of truth. Should it be merged to `main`?
-2. **Printed wording vs engine wording.** The card scans show older text for cards whose rules were later reworded in the master sheet. Example: printed Wendimort replaces the Life Card with "the top card of your deck", while the engine (and the sheet) uses "an unexerted charged Sparr card". Others reworded in the engine's history: Paralysis, Reflect, Watunga, Groak, Ignar and Amalgamation. The client plays the engine's rules. Should the card display also show the current wording when it differs from the print?
-3. **Name spellings.** The engine and the website spell 3 cards differently: Keligrin / **Kelegrin**, Geckune / **Gekune**, Rotblok / **Rotsblok**. Keligrin's own effect text says "Kelegrin". The importer maps them for now. Which spellings are correct?
-4. **Charging Sparr.** The guide says you *may* charge as many Sparr as you have, but the engine charges every Sparr in hand automatically. For a person playing, is charging optional (for example, holding Sparr back), or should it stay automatic?
-5. **Choices the engine makes for the player.** For bots these are fine, but a person should choose: Flick as a Counter Summon (the engine bounces the highest-ATK attacker), Swap (it brings in the highest-HP Entity), Reflect (it picks the new target), and Vertunos (it picks a random Life Card, including face-up ones). The fix routes each through the engine's existing `g.pick()`, which leaves the bots' choices unchanged. It would be a small change in the Card Studio playtester. May I make it?
-6. **One bot peeks.** The Greedy and Careful bots score Grimly's ability by looking at the levels of the cards in the opponent's hand (`bots.py`, `ab_score`, `grimly`). Spike does not peek. May I fix this, also in the Card Studio playtester?
-7. **Card images.** The website scans carry a large "IGNARIS TRADING CARD GAME" watermark across the art. For the game we need clean exports: Card Studio can export print PNGs. Where is the Studio project folder, or can you export the set without the watermark?
-8. **Card back.** There is no card-back file in the repositories, so the prototypes recreate it from the rulebook pages. Please send the official card back.
+1. **Canonical repository:** Card Studio (`affinity-card-automator`); the old `ignaris-playtester` is discontinued. The Studio code
+   is still only on branch `claude/relaxed-einstein-mdk22r` (`main` holds a README), which the client uses.
+2. **Wording and 3. spelling:** taken from Card Studio and The Ultimate Ignaris Master Sheet, as described above.
+4. **Charging Sparr is optional (but highly recommended).** A person's seat can now charge one Sparr at a time
+   (`('charge', i)` in the Main Phase, "Charge a Sparr card" in the client) when `manual_charge` is on. The client default stays
+   automatic. Bots always charge everything, as before.
+5. **The player picks, not random.** New `Game.choose()` in the engine: a person picks which face-down Life Card an attack hits,
+   which attacker Flick returns, which hand Entity Swap brings in, where Reflect redirects (another Entity, or which face-down Life
+   Card), which Life Card Vertunos switches, and which Life Card Wendimort and Furyko reveal. Bots keep the engine's own choice:
+   120 seeded games of every bot pairing gave identical results and logs before and after.
+6. **Grimly peek fixed.** GreedyBot (and Careful, which inherits it) now scores Grimly from the opponent's hand size, which is
+   public, instead of the levels of the cards in it.
+7. **Card images from Card Studio:** see above (Studio export import now; live rendering in Phase 3).
+8. **Card back:** installed.
+
+Tests: the Studio's `tests.py` passes (65 checks, including a new check 65 for all of the above), and `server/tests/test_seat.py`
+passes with charging and the new choices.
 
 ## 5. Next steps (Phase 3, Core Integration)
 

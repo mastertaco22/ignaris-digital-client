@@ -1,7 +1,9 @@
 // Shared helpers for the Ignaris Digital prototypes.
 (() => {
   const CAT = window.IGNARIS_CATALOG || { sets: [], cards: [] };
-  const byName = new Map(CAT.cards.map((c) => [c.name.toLowerCase(), c]));
+  // Cards are looked up by printed name (master sheet spelling) or by the engine's name for them (rulesName)
+  const byName = new Map();
+  for (const c of CAT.cards) { byName.set((c.rulesName || c.name).toLowerCase(), c); byName.set(c.name.toLowerCase(), c); }
   const A = '../assets/';
   const TYPES = ['BEAST', 'WARRIOR', 'LORD', 'RUNE', 'SYMBIOTE', 'SPARR'];
   const ENTITY = ['BEAST', 'WARRIOR', 'LORD'];

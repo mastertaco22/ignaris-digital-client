@@ -15,6 +15,7 @@
      {
       "uid": 45,
       "name": "Ensnare",
+      "rulesName": "Ensnare",
       "type": "RUNE",
       "rarity": "PRIME",
       "level": 5
@@ -22,6 +23,7 @@
      {
       "uid": 41,
       "name": "Emorth",
+      "rulesName": "Emorth",
       "type": "BEAST",
       "rarity": "ANCIENT",
       "level": 9
@@ -29,6 +31,7 @@
      {
       "uid": 23,
       "name": "Awaken",
+      "rulesName": "Awaken",
       "type": "RUNE",
       "rarity": "COMMON",
       "level": 3
@@ -36,6 +39,7 @@
      {
       "uid": 36,
       "name": "Arichi",
+      "rulesName": "Arichi",
       "type": "BEAST",
       "rarity": "COMMON",
       "level": 1
@@ -43,6 +47,7 @@
      {
       "uid": 20,
       "name": "Trigluub",
+      "rulesName": "Trigluub",
       "type": "BEAST",
       "rarity": "COMMON",
       "level": 1
@@ -50,6 +55,7 @@
      {
       "uid": 21,
       "name": "Evolve",
+      "rulesName": "Evolve",
       "type": "RUNE",
       "rarity": "COMMON",
       "level": 2
@@ -62,6 +68,7 @@
       "card": {
        "uid": 11,
        "name": "Trigluub",
+       "rulesName": "Trigluub",
        "type": "BEAST",
        "rarity": "COMMON",
        "level": 1
@@ -74,6 +81,7 @@
       "card": {
        "uid": 18,
        "name": "Arichi",
+       "rulesName": "Arichi",
        "type": "BEAST",
        "rarity": "COMMON",
        "level": 1
@@ -85,7 +93,7 @@
      {
       "slot": 0,
       "uid": 44,
-      "name": "Keligrin",
+      "name": "Kelegrin",
       "rulesName": "Keligrin",
       "type": "BEAST",
       "baseType": "BEAST",
@@ -106,6 +114,7 @@
        {
         "uid": 6,
         "name": "Midbuke",
+        "rulesName": "Midbuke",
         "type": "SYMBIOTE",
         "rarity": "GOLDEN",
         "level": null
@@ -113,6 +122,7 @@
        {
         "uid": 2,
         "name": "Enoga",
+        "rulesName": "Enoga",
         "type": "SYMBIOTE",
         "rarity": "PRIME",
         "level": null
@@ -222,6 +232,7 @@
      {
       "uid": 28,
       "name": "Evolve",
+      "rulesName": "Evolve",
       "type": "RUNE",
       "rarity": "COMMON",
       "level": 2
@@ -229,6 +240,7 @@
      {
       "uid": 12,
       "name": "Grukan",
+      "rulesName": "Grukan",
       "type": "SYMBIOTE",
       "rarity": "PRIME",
       "level": null
@@ -236,6 +248,7 @@
      {
       "uid": 38,
       "name": "Wretch",
+      "rulesName": "Wretch",
       "type": "SYMBIOTE",
       "rarity": "PRIME",
       "level": null
@@ -243,6 +256,7 @@
      {
       "uid": 10,
       "name": "Yaag",
+      "rulesName": "Yaag",
       "type": "LORD",
       "rarity": "COMMON",
       "level": 1
@@ -250,6 +264,7 @@
      {
       "uid": 8,
       "name": "Grillian",
+      "rulesName": "Grillian",
       "type": "LORD",
       "rarity": "COMMON",
       "level": 2
@@ -257,6 +272,7 @@
      {
       "uid": 43,
       "name": "Gogi",
+      "rulesName": "Gogi",
       "type": "LORD",
       "rarity": "COMMON",
       "level": 2
@@ -264,6 +280,7 @@
      {
       "uid": 35,
       "name": "Kerugel",
+      "rulesName": "Kerugel",
       "type": "LORD",
       "rarity": "COMMON",
       "level": 2
@@ -271,6 +288,7 @@
      {
       "uid": 27,
       "name": "Crocalops",
+      "rulesName": "Crocalops",
       "type": "BEAST",
       "rarity": "PRIME",
       "level": 5
@@ -278,6 +296,7 @@
      {
       "uid": 37,
       "name": "Neki",
+      "rulesName": "Neki",
       "type": "SYMBIOTE",
       "rarity": "PRIME",
       "level": null
@@ -305,6 +324,7 @@
       "card": {
        "uid": 91,
        "name": "Ryaakin",
+       "rulesName": "Ryaakin",
        "type": "BEAST",
        "rarity": "GOLDEN",
        "level": 7
@@ -337,6 +357,7 @@
        {
         "uid": 81,
         "name": "Krolu",
+        "rulesName": "Krolu",
         "type": "SYMBIOTE",
         "rarity": "GOLDEN",
         "level": null
@@ -446,6 +467,7 @@
      {
       "uid": 56,
       "name": "Krolu",
+      "rulesName": "Krolu",
       "type": "SYMBIOTE",
       "rarity": "GOLDEN",
       "level": null
@@ -453,6 +475,7 @@
      {
       "uid": 74,
       "name": "Neki",
+      "rulesName": "Neki",
       "type": "SYMBIOTE",
       "rarity": "PRIME",
       "level": null
@@ -460,6 +483,7 @@
      {
       "uid": 62,
       "name": "Gouch",
+      "rulesName": "Gouch",
       "type": "SYMBIOTE",
       "rarity": "PRIME",
       "level": null
@@ -467,6 +491,7 @@
      {
       "uid": 96,
       "name": "Conjure",
+      "rulesName": "Conjure",
       "type": "RUNE",
       "rarity": "COMMON",
       "level": 3
@@ -474,6 +499,7 @@
      {
       "uid": 65,
       "name": "Goum",
+      "rulesName": "Goum",
       "type": "BEAST",
       "rarity": "PRIME",
       "level": 6
@@ -481,13 +507,15 @@
      {
       "uid": 63,
       "name": "Chamber",
+      "rulesName": "Chamber",
       "type": "RUNE",
       "rarity": "PRIME",
       "level": 4
      },
      {
       "uid": 58,
-      "name": "Dispell",
+      "name": "Dispel",
+      "rulesName": "Dispell",
       "type": "RUNE",
       "rarity": "COMMON",
       "level": 4
@@ -507,14 +535,14 @@
   "log": [
    "  P1 attacks life with ['Arichi']",
    "--- Turn 4: Player 0 ---",
-   "  P0 summons Keligrin (hand)",
+   "  P0 summons Kelegrin (hand)",
    "  P0 summons Yaag (hand)",
-   "  P0 mutates Keligrin with Midbuke",
-   "  P0 mutates Keligrin with Enoga",
+   "  P0 mutates Kelegrin with Midbuke",
+   "  P0 mutates Kelegrin with Enoga",
    "  P0 summons Grillian (revive)",
    "  P0 uses ability grillian",
    "  P0 summons Trigluub (revive)",
-   "  P0 attacks life with ['Keligrin']",
+   "  P0 attacks life with ['Kelegrin']",
    "  P1 life card shattered: Narlah",
    "  P0 attacks life with ['Yaag']",
    "  P1 life card shattered: Barbom",
@@ -532,7 +560,7 @@
    "  P0 summons Grillian (revive)",
    "  P0 uses ability grillian",
    "  P0 summons Trigluub (revive)",
-   "  P0 attacks life with ['Keligrin']",
+   "  P0 attacks life with ['Kelegrin']",
    "  P0 attacks life with ['Gogi']",
    "  P1 life card shattered: Gouch",
    "--- Turn 7: Player 1 ---",
@@ -546,7 +574,7 @@
    "  P0 summons Crocalops (hand)",
    "  P0 summons Kerugel (hand)",
    "  P0 mutates Crocalops with Neki",
-   "  P0 attacks ent with ['Keligrin', 'Crocalops', 'Kerugel']",
+   "  P0 attacks ent with ['Kelegrin', 'Crocalops', 'Kerugel']",
    "  P1 Oceaa slain",
    "--- Turn 9: Player 1 ---",
    "  P1 summons Goum (hand)",
@@ -588,7 +616,7 @@
   },
   {
    "kind": "ability",
-   "label": "Mount Keligrin onto Mamalian",
+   "label": "Mount Kelegrin onto Mamalian",
    "ability": "mount",
    "slot": 3,
    "target": 0

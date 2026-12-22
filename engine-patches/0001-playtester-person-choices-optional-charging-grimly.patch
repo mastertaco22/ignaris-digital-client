@@ -1,0 +1,232 @@
+From 4a7e8686dfe327bebd0c214c21dfa51f84edf9dc Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 22 Dec 2026 19:28:38 +0000
+Subject: [PATCH] Playtester: choices for a person at the table, optional Sparr
+ charging, Grimly fix
+
+For the Ignaris Digital client, which seats a person through the bot interface:
+
+- Game.choose(p, kind, options, auto): a choice the rules give the player. A seat
+  with interactive = True is asked (which face-down Life Card an attack hits, which
+  Entity Flick returns, which hand Entity Swap brings in, where Reflect redirects,
+  which Life Card Vertunos switches, which Life Card Wendimort and Furyko reveal).
+  Bots keep the engine's own choice, so bot games are unchanged (same results and
+  logs over 120 seeded games of every bot pairing).
+- Charging Sparr is optional: a seat with manual_charge = True gets a ('charge', i)
+  main-phase action instead of auto-charging. Bots still charge everything.
+- GreedyBot's Grimly score no longer looks at the opponent's hand; it uses the hand
+  size, which is public.
+- tests.py: check 65 covers all of the above.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01GHJ1uWKwMtyXwHTMSrohQm
+---
+ playtester/bots.py   |  2 +-
+ playtester/engine.py | 28 ++++++++++++++++++++++++----
+ playtester/fx.py     | 20 ++++++++++++++------
+ playtester/tests.py  | 43 ++++++++++++++++++++++++++++++++++++++++++-
+ 4 files changed, 81 insertions(+), 12 deletions(-)
+
+diff --git a/playtester/bots.py b/playtester/bots.py
+index d71ba3f..3cc79ba 100644
+--- a/playtester/bots.py
++++ b/playtester/bots.py
+@@ -128,7 +128,7 @@ class GreedyBot:
+             c = O.gy[a[3]].d
+             if g.slots(1 - p) != MAX_FIELD - 1 or c['name'] in fx.ON_SUMMON: return 0
+             if any(WEAK_TO.get(x.type) == c['type'] for x in P.field): return 0          # it would weaken our Entities
+-            return 6 + (4 if any(x.d['type'] in ENTITY and x.d['level'] <= g.lvl(1 - p) for x in O.hand) else 0) - c['hp'] / 200
++            return 6 + (4 if len(O.hand) >= 3 else 0) - c['hp'] / 200          # their hand is hidden: only its size is known
+         if k == 'mount':
+             m = P.field[a[3]]; return 10 if not m.d['has_effect'] else 0
+         if k == 'oceaa': return 12
+diff --git a/playtester/engine.py b/playtester/engine.py
+index 1f42783..c06aaf9 100644
+--- a/playtester/engine.py
++++ b/playtester/engine.py
+@@ -159,6 +159,17 @@ class Game:
+         if len(options) == 1: return options[0]
+         return s.bots[p].pick(s, p, kind, options, key)
+ 
++    def human(s, p):
++        """A seat played by a person (the Ignaris Digital client): it makes the choices the rules leave to the player."""
++        return getattr(s.bots[p], 'interactive', False)
++
++    def choose(s, p, kind, options, auto):
++        """A choice the rules give the player (which face-down Life Card, which Entity to Flick...). A person picks;
++        a bot keeps the engine's own choice, auto(), so bot games play exactly as before."""
++        if not options: return None
++        if s.human(p) and len(options) > 1: return s.bots[p].pick(s, p, kind, options, None)
++        return auto()
++
+     def may(s, p, kind, key=None):
+         return s.bots[p].pick(s, p, kind, [True, False], key or (lambda x: 1 if x else 0))
+ 
+@@ -173,7 +184,10 @@ class Game:
+                 if s.tr: s.tr.seen[p].add(P.hand[-1].d['name'])
+ 
+     def charge(s, p):
++        """Charge every Sparr card in hand. Charging is optional: a seat with manual_charge charges with ('charge', i) actions
++        instead (a person may keep a Sparr in hand); bots, and people who leave it on, charge them all automatically."""
+         P = s.P[p]
++        if getattr(s.bots[p], 'manual_charge', False): return
+         while any(c.d['type'] == 'SPARR' for c in P.hand):
+             P.hand.remove(next(c for c in P.hand if c.d['type'] == 'SPARR')); P.charged += 1
+ 
+@@ -356,6 +370,9 @@ class Game:
+     # ---------- main phase ----------
+     def main_actions(s, p):
+         P = s.P[p]; L = s.lvl(p); acts = []; free = s.slots(p) < MAX_FIELD
++        if getattr(s.bots[p], 'manual_charge', False):
++            i = next((k for k, c in enumerate(P.hand) if c.d['type'] == 'SPARR'), None)
++            if i is not None: acts.append(('charge', i))
+         for i, c in enumerate(P.hand):
+             d = c.d; t = d['type']
+             if t in ENTITY:
+@@ -374,7 +391,8 @@ class Game:
+ 
+     def do_main(s, p, a):
+         P = s.P[p]; k = a[0]
+-        if k == 'summon': s.summon(p, P.hand.pop(a[1]))
++        if k == 'charge': P.hand.pop(a[1]); P.charged += 1; s.ev(f'  P{p} charges a Sparr card')
++        elif k == 'summon': s.summon(p, P.hand.pop(a[1]))
+         elif k == 'revive': s.revive(p, P.gy[a[1]])
+         elif k == 'mutate':
+             c = P.hand.pop(a[1]); e = P.field[a[2]]; old = s.atk(e); oh = s.hp(e); e.syms.append(c)
+@@ -446,7 +464,7 @@ class Game:
+         atts = [a for a in atts if a in s.P[a.ctrl].field]
+         if not atts: return
+         if tgt[0] == 'ent': s.battle(p, atts, tgt[1])
+-        else: s.attack_life(p, atts, tgt[1], tgt[2])
++        else: s.attack_life(p, atts, tgt[1], tgt[2], tgt[3] if len(tgt) > 3 else p)
+ 
+     def battle(s, p, atts, d):
+         total = sum(s.atk(a) for a in atts) + s.ens_bonus(atts, d)
+@@ -456,11 +474,13 @@ class Game:
+         if kill: s.slay(d, by=atts)
+         for a in lost: s.slay(a, by=[d])
+ 
+-    def attack_life(s, p, atts, vp, k):
++    def attack_life(s, p, atts, vp, k, chooser=None):
+         V = s.P[vp]; down = [i for i, sl in enumerate(V.life) if not sl.up]
+         if k == 'down':
+             if not down: return
+-            k = s.rng.choice(down)
++            c = p if chooser is None else chooser
++            sl = s.choose(c, 'life_down', [V.life[i] for i in down], lambda: V.life[s.rng.choice(down)])
++            k = V.life.index(sl)
+         if k >= len(V.life): return
+         slot = V.life[k]
+         if slot.chip:                                                    # Krona Chip: needs 2 attacks at once
+diff --git a/playtester/fx.py b/playtester/fx.py
+index 3f3bd2b..082039f 100644
+--- a/playtester/fx.py
++++ b/playtester/fx.py
+@@ -168,7 +168,7 @@ def on_mutate(g, p, e):
+     if e.name == 'Furyko':
+         O = g.P[1 - p]; ents = [c for c in O.hand if c.d['type'] in ENTITY]; down = [s for s in g.P[p].life if not s.up]
+         if ents and down and g.may(p, 'furyko'):
+-            g.rng.choice(down).up = True; c = g.pick(p, 'fury', ents, key=lambda c: val(c.d)); O.hand.remove(c); O.gy.append(c)
++            g.choose(p, 'furyko_reveal', down, lambda: g.rng.choice(down)).up = True; c = g.pick(p, 'fury', ents, key=lambda c: val(c.d)); O.hand.remove(c); O.gy.append(c)
+     if e.name == 'Ryaakin' and not once(g, e, 'r') and any(c.d['type'] == 'RUNE' for c in g.P[p].deck) and g.may(p, 'ryaakin'):
+         mark(g, e, 'r'); collect(g, p, lambda c: c.d['type'] == 'RUNE')
+ 
+@@ -255,7 +255,7 @@ def s_skelecrypt(g, p, e):
+ def s_vertunos(g, p, e):
+     V = g.P[1 - p]
+     if V.hand and V.life and g.may(p, 'vert'):
+-        c = g.pick(p, 'vc', V.hand, key=lambda c: -val(c.d)); sl = g.rng.choice(V.life)
++        c = g.pick(p, 'vc', V.hand, key=lambda c: -val(c.d)); sl = g.choose(p, 'vert_life', V.life, lambda: g.rng.choice(V.life))
+         if sl.chip: drop_chip(g, 1 - p, sl)
+         V.hand.remove(c); V.hand.append(sl.card); sl.card = c; sl.up = False
+ 
+@@ -615,15 +615,23 @@ def do_response(g, vp, p, ch, atts, tgt):
+     if k == 'flick':
+         t = unprot(atts)
+         if not t: return None
+-        g.bounce(max(t, key=lambda a: g.atk(a))); return [a for a in atts if a in g.P[a.ctrl].field], tgt
++        g.bounce(g.choose(vp, 'flick', t, lambda: max(t, key=lambda a: g.atk(a)))); return [a for a in atts if a in g.P[a.ctrl].field], tgt
+     if k == 'swap':
+-        y = max([c for c in V.hand if c.d['type'] in ENTITY], key=lambda c: c.d['hp']); n = swap_ent(g, vp, tgt[1], y); return atts, ('ent', n)
++        hs = [c for c in V.hand if c.d['type'] in ENTITY]
++        y = g.choose(vp, 'swap_in', hs, lambda: max(hs, key=lambda c: c.d['hp'])); n = swap_ent(g, vp, tgt[1], y); return atts, ('ent', n)
+     if k == 'upgrade': r_upgrade(g, vp, card); return None
+     if k == 'wipeout': r_wipeout_on(g, atts); return None
+     if k == 'reflect':
+         A = g.P[p]; others = [x for x in A.field if x not in atts and not x.noslot]
+         life_ok = bool(A.life) and not [x for x in others if not x.exerted]
+-        if life_ok: return atts, ('life', p, 'down')
++        if g.human(vp):                                  # a person redirects it: any other attacker-side Entity, or a Life Card
++            down = [sl for sl in A.life if not sl.up]
++            opts = (down if life_ok else []) + others
++            if not opts: return 'cancel'
++            ch = g.choose(vp, 'reflect', opts, lambda: opts[0])
++            if isinstance(ch, Slot): return atts, ('life', p, A.life.index(ch))
++            return atts, ('ent', ch)
++        if life_ok: return atts, ('life', p, 'down', vp)
+         if others:
+             good = [x for x in others if g.preview_ent(atts, x, not x.exerted)['kills']]
+             return atts, ('ent', max(good or others, key=lambda x: evalue(g, x)))
+@@ -760,7 +768,7 @@ def do_ability(g, p, a):
+     if k == 'wendimort':
+         known = [x for x in P.life if x.up and x.card.d['type'] == 'RUNE']   # a Life Card already face up (e.g. by Ignar) that is a Rune
+         down = [x for x in P.life if not x.up]
+-        sl = known[0] if known else g.rng.choice(down or P.life)   # otherwise a face-down one, which is a random one
++        sl = known[0] if known else g.choose(p, 'wendimort_reveal', down or P.life, lambda: g.rng.choice(down or P.life))   # the player picks a face-down one
+         if sl.card.d['type'] != 'RUNE': return
+         if wendimort_sparr(e.d):                         # new wording: may draw it; a charged Sparr takes its place
+             unex = wendimort_unexerted(e.d)              # current wording: it must be an unexerted Sparr, so it costs 1 Sparr Level
+diff --git a/playtester/tests.py b/playtester/tests.py
+index 0fa97ea..85ca90e 100644
+--- a/playtester/tests.py
++++ b/playtester/tests.py
+@@ -626,4 +626,45 @@ r = next(e for e in P.field if e.name == 'Groak'); g.slay(r, by=[me]); assert no
+ g.turn_count += 1; g3 = put(g, 0, 'Groak'); g.slay(g3, by=[me]); assert any(e.name == 'Groak' for e in P.field)           # next turn: again
+ fx.read_text(); assert DEFS['Watunga']['tfx'] is None and DEFS['Groak']['tfx'] is None
+ 
+-print('all rule checks passed (64 checks)')
++# 65 A person at the table (the Ignaris Digital client): charging Sparr is optional, and the choices the rules give the player are
++#    theirs (bots keep the engine's own choices, so their games are unchanged).
++class Person(Scripted):
++    interactive = True; manual_charge = True
++    def __init__(s, picks=None): s.picks = list(picks or []); s.asked = []
++    def pick(s, g, p, kind, options, key=None):
++        s.asked.append(kind); f = s.picks.pop(0) if s.picks else None
++        return f(options) if f else options[-1]
++g = mk(); me = Person(); g.bots[0] = me; P = g.P[0]; P.hand = []; give(g, 0, 'Sparr', 'Timagar', 'Sparr'); c0 = P.charged
++g.charge(0); assert P.charged == c0 and sum(c.d['type'] == 'SPARR' for c in P.hand) == 2          # not charged by itself
++acts = g.main_actions(0); ch = [a for a in acts if a[0] == 'charge']; assert len(ch) == 1          # one charge action (Sparr are alike)
++g.do_main(0, ch[0]); assert P.charged == c0 + 1 and sum(c.d['type'] == 'SPARR' for c in P.hand) == 1
++assert not [a for a in g.main_actions(1) if a[0] == 'charge']                                          # a bot never sees it
++# a face-down Life Card attack: the attacker picks which one
++g = mk(); me = Person([lambda o: o[2]]); g.bots[0] = me; a = put(g, 0, 'Timagar'); V = g.P[1]; set_life(g, 1, 'Sparr')
++want = V.life[2]; g.attack(0, (0,), ('life', 'down')); assert want.up and 'life_down' in me.asked and all(not s.up for s in V.life if s is not want)
++# Flick and Swap: the responding player picks
++g = mk(); me = Person([lambda o: next(x for x in o if x.name == 'Arichi')]); g.bots[1] = me
++x = put(g, 0, 'Timagar'); y = put(g, 0, 'Arichi'); d = put(g, 1, 'Bizak'); give(g, 1, 'Flick')
++fx.do_response(g, 1, 0, ('flick', 0), [x, y], ('ent', d)); assert inplay(g, x) and not inplay(g, y) and 'flick' in me.asked
++g = mk(); me = Person([lambda o: next(c for c in o if c.d['name'] == 'Arichi')]); g.bots[1] = me
++x = put(g, 0, 'Timagar'); d = put(g, 1, 'Bizak'); give(g, 1, 'Swap', 'Ogrim', 'Arichi')
++r = fx.do_response(g, 1, 0, ('swap', 0), [x], ('ent', d)); assert r[1][1].name == 'Arichi' and 'swap_in' in me.asked
++# Reflect: the player who redirects picks the Entity, or which face-down Life Card
++g = mk(); me = Person([lambda o: next(e for e in o if getattr(e, 'name', '') == 'Arichi')]); g.bots[1] = me
++x = put(g, 0, 'Timagar'); o1 = put(g, 0, 'Reek'); o2 = put(g, 0, 'Arichi'); d = put(g, 1, 'Bizak'); give(g, 1, 'Reflect')
++r = fx.do_response(g, 1, 0, ('reflect', 0), [x], ('ent', d)); assert r[1] == ('ent', o2)
++g = mk(); me = Person([lambda o: o[1]]); g.bots[1] = me; x = put(g, 0, 'Timagar'); d = put(g, 1, 'Bizak'); give(g, 1, 'Reflect')
++r = fx.do_response(g, 1, 0, ('reflect', 0), [x], ('ent', d)); assert r[1] == ('life', 0, 1)
++# Vertunos and Wendimort: the player picks the Life Card
++g = mk(); me = Person([lambda o: True, lambda o: o[3]]); g.bots[0] = me; give(g, 1, 'Ogrim'); V = g.P[1]; tgt = V.life[3]
++fx.s_vertunos(g, 0, put(g, 0, 'Vertunos')); assert tgt.card.d['name'] == 'Ogrim' and 'vert_life' in me.asked
++g = mk(); me = Person([lambda o: o[1], lambda o: True]); g.bots[0] = me; P = g.P[0]; set_life(g, 0, 'Sparr'); P.life[1].card = card(g, 0, 'Flick')
++e = put(g, 0, 'Wendimort'); fx.do_ability(g, 0, ('ab', 'wendimort', P.field.index(e))); assert 'wendimort_reveal' in me.asked
++assert any(c.d['name'] == 'Flick' for c in P.hand)
++# a full game with a person on each seat (always the last option) still keeps every card accounted for
++for sd in range(3):
++    import decks, random
++    r = random.Random(sd); dk = [decks.random_deck(r, sparr=15, runes=6, symbiotes=6) for _ in (0, 1)]
++    g = Game(dk, [Person(), Person()], seed=sd); g.max_turns = 60; g.play(); g.check()
++
++print('all rule checks passed (65 checks)')
+-- 
+2.43.0
+

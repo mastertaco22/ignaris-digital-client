@@ -22,6 +22,10 @@ def chooser(rng, stats):
     def ask(dec):
         json.loads(json.dumps(dec))            # everything a client receives must be plain JSON
         leaks(dec); stats[dec['what']] = stats.get(dec['what'], 0) + 1
+        if dec['what'] == 'pick': stats['pick:' + dec['prompt']] = stats.get('pick:' + dec['prompt'], 0) + 1
+        for o in dec['options']:
+            if o['kind'] == 'life': assert '(face down)' in o['label'] or dec['view']['players'][o['owner']]['life'][o['index']]['up']
+            if o['kind'] == 'charge': stats['charge'] = stats.get('charge', 0) + 1
         opts = dec['options']
         if dec['what'] in ('main', 'strike') and len(opts) > 1 and rng.random() < 0.85: return rng.randrange(len(opts) - 1)   # mostly act
         return rng.randrange(len(opts))
@@ -35,7 +39,7 @@ def main(games=40):
         rng = random.Random(seed)
         d0 = decks.random_deck(rng, sparr=14, runes=6, symbiotes=5); d1 = decks.random_deck(rng, sparr=14, runes=6, symbiotes=5)
         seat1 = RemoteSeat(ask=chooser(rng, stats)) if seed % 2 else BOTS['careful']()
-        g = Game([d0, d1], [RemoteSeat(ask=chooser(rng, stats)), seat1], seed=seed, max_turns=120, trace=True)
+        g = Game([d0, d1], [RemoteSeat(ask=chooser(rng, stats), manual_charge=seed % 3 == 0), seat1], seed=seed, max_turns=120, trace=True)
         g.play(); g.check(); done += 1
     print(f'{done} games completed through RemoteSeat; decisions answered: {stats}')
 

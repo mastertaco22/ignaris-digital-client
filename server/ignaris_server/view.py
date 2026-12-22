@@ -1,22 +1,23 @@
 """What one seat is allowed to see of a game, as JSON. The server sends only this, so no client can read hidden cards.
 
+Card names are the printed ones (The Ultimate Ignaris Master Sheet's spelling); rulesName is the engine's name for the card.
 Hidden from a seat: the opponent's hand and deck order, and every face-down Life Card (including its own: in Ignaris
 your own Life Cards are face down to you too). Spectators (seat None) see neither hand.
 """
-from .engine import engine, fx
+from .engine import engine, fx, printed, printed_text
 
 ENTITY = engine.ENTITY
 
 
 def card(c):
     d = c.d
-    return dict(uid=c.uid, name=d['name'], type=d['type'], rarity=d['rarity'], level=d['level'])
+    return dict(uid=c.uid, name=printed(d['name']), rulesName=d['name'], type=d['type'], rarity=d['rarity'], level=d['level'])
 
 
 def ent(g, e, i):
     d = e.d; base = e.ov if e.ov else (d['hp'], d['hp_weak'], d['atk'], d['seals'])
     return dict(
-        slot=i, uid=e.card.uid if e.card is not None else None, name=e.label, rulesName=e.name, type=e.type, baseType=d['type'],
+        slot=i, uid=e.card.uid if e.card is not None else None, name=printed_text(e.label), rulesName=e.name, type=e.type, baseType=d['type'],
         owner=e.owner, ctrl=e.ctrl, level=d['level'], seals=base[3],
         atk=g.atk(e), hp=g.hp(e), baseAtk=base[2], baseHp=base[0], weakHp=base[1], weakened=g.weakened(e),
         exerted=e.exerted, attacked=e.attacked, summonedTurn=e.turn,
@@ -44,4 +45,4 @@ def view(g, me=None):
     return dict(
         turn=g.turn_count, current=g.cur, first=g.first, winner=g.winner, reason=g.reason, you=None if full else me,
         players=[player(g, p, p if full else me) for p in (0, 1)],
-        log=list(g.log[-60:]))
+        log=[printed_text(x) for x in g.log[-60:]])

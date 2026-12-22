@@ -147,23 +147,11 @@ button { font: inherit; color: inherit; }
 }
 .card > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .card-back {
-  background:
-    radial-gradient(circle at 50% 46%, rgba(0,0,0,.95) 0 23%, transparent 23.5%),
-    radial-gradient(ellipse at 50% 30%, #2c8aa1 0%, #10475a 45%, #071f29 80%);
-  box-shadow: inset 0 0 0 3px #04141b, inset 0 0 0 5px rgba(143,227,255,.25), 0 0 0 1.5px #000, 0 8px 18px rgba(0,0,0,.6);
+  /* The official Ignaris card back */
+  background: url('../assets/brand/card-back-sm.webp') center / 100% 100% no-repeat;
+  box-shadow: 0 0 0 1.5px #000, 0 8px 18px rgba(0,0,0,.6);
 }
-.card-back::before {
-  content: ''; position: absolute; inset: 0; background: url('../assets/brand/logo.webp') center 46% / 86% auto no-repeat;
-  filter: drop-shadow(0 0 6px rgba(0,0,0,.9));
-}
-.card-back::after {
-  content: ''; position: absolute; left: 50%; top: 17%; width: 46%; height: 13%; translate: -50% 0;
-  background:
-    url('../assets/icons/beast.png') 0 50% / auto 100% no-repeat,
-    url('../assets/icons/lord.png') 50% 0 / auto 100% no-repeat,
-    url('../assets/icons/warrior.png') 100% 50% / auto 100% no-repeat;
-  opacity: .9;
-}
+.card-back.big { background-image: url('../assets/brand/card-back.webp'); }
 
 /* Sparr crystal particles used across screens */
 .shards { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

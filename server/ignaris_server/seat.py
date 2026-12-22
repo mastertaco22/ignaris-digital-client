@@ -8,7 +8,7 @@ seat's view of the table) and waiting for the answer, an option index. The engin
 of what is legal: a client can only ever choose one of the options the engine offered.
 """
 import queue, threading
-from .engine import engine
+from .engine import engine, printed_text
 from .view import view
 
 
@@ -17,11 +17,18 @@ class Abort(Exception):
 
 
 def _name(x):
-    return x.d['name'] if hasattr(x, 'd') else str(x)
+    return printed_text(x.d['name']) if hasattr(x, 'd') else str(x)
 
 
 def describe(g, p, x):
-    """A short, client-renderable description of one option the engine offers."""
+    """A short, client-renderable description of one option the engine offers (card names as printed)."""
+    d = _describe(g, p, x)
+    if 'label' in d: d['label'] = printed_text(d['label'])
+    if 'name' in d: d['name'] = printed_text(d['name'])
+    return d
+
+
+def _describe(g, p, x):
     P = g.P[p]; O = g.P[1 - p]
     if x is None: return dict(kind='pass', label='Pass')
     if isinstance(x, bool): return dict(kind='yesno', label='Yes' if x else 'No', value=x)
@@ -33,9 +40,13 @@ def describe(g, p, x):
         owner = 0 if x in g.P[0].life else 1
         return dict(kind='life', label='Life Card ' + (x.card.d['name'] if x.up else '(face down)'), owner=owner, index=g.P[owner].life.index(x))
     if isinstance(x, dict) and 'kind' in x: return dict(kind='rune', label=x['kind'], name=_name(x['card']))
+    if isinstance(x, tuple) and len(x) == 3 and isinstance(x[1], engine.Ent) and isinstance(x[2], str):   # Evolve: (worth, Entity, type)
+        return dict(kind='evolve', label=f'Turn {x[1].label} into a {x[2].capitalize()}', uid=x[1].card.uid if x[1].card is not None else None,
+                    ctrl=x[1].ctrl, type=x[2])
     if isinstance(x, tuple) and x:
         k = x[0]
         if k == 'end': return dict(kind='end', label='End phase')
+        if k == 'charge': return dict(kind='charge', label='Charge a Sparr card', hand=x[1], uid=P.hand[x[1]].uid)
         if k == 'summon': return dict(kind='summon', label=f'Summon {_name(P.hand[x[1]])}', hand=x[1], uid=P.hand[x[1]].uid)
         if k == 'revive': return dict(kind='revive', label=f'Revive {_name(P.gy[x[1]])}', gy=x[1], uid=P.gy[x[1]].uid)
         if k == 'rune': return dict(kind='rune', label=f'Cast {_name(P.hand[x[1]])}', hand=x[1], uid=P.hand[x[1]].uid)
@@ -59,11 +70,41 @@ def describe(g, p, x):
     return dict(kind='other', label=_name(x))
 
 
+# What the engine is asking in a pick (Game.pick / Game.choose / Game.may), in words for the client.
+PROMPTS = {
+    'life_down': 'Choose which face-down Life Card to attack', 'reflect': 'Reflect: redirect the attack',
+    'flick': 'Flick: choose an attacking Entity to return to its hand', 'swap_in': 'Swap: choose an Entity from your hand',
+    'vert_life': 'Vertunos: choose one of their Life Cards', 'vc': 'Vertunos: choose a card from their hand',
+    'wendimort_reveal': 'Wendimort: choose a Life Card to reveal', 'wendimort': 'Wendimort: draw it?',
+    'furyko_reveal': 'Furyko: choose one of your Life Cards to reveal', 'furyko': 'Furyko: reveal a Life Card to slay an Entity in their hand?',
+    'fury': 'Furyko: choose the Entity to slay', 'collect': 'Choose a card to collect',
+    'aguos': 'Aguos: collect a Warrior from your deck?', 'awk': 'Awaken: choose an Entity from your hand to summon',
+    'bl': 'Blind: choose an opponent Entity', 'chip': 'Krona Chip: choose one of your Life Cards', 'collect_sym': 'Collect a Symbiote?',
+    'copy': 'Kelegrin: choose the Beast whose effect it gains', 'deact': 'Deactivate: how many Sparr cards to exert (X)?',
+    'dis': 'Dispel: choose a Rune card in play', 'dispell': 'Dispel that Rune card?', 'eat': 'Eat: choose a mutated Beast to exert',
+    'emorth': 'Emorth: replace the shattered Life Card with Emorth?', 'evo': 'Evolve: choose an Entity and its new type',
+    'ff': 'Forcefield: choose an Entity to protect', 'fow': "Fowlimar: choose an opponent Entity to negate",
+    'gn': 'Gnock: choose a card to add to your hand', 'gnock': 'Gnock: reveal 6 cards from the top of your deck?',
+    'grackle': 'Grackle: take control of 2 opponent Entities?', 'jak': 'Jak: choose the Entity to duplicate',
+    'kerugel': 'Kerugel: collect a Symbiote from your deck?', 'lifecounter': 'Play this Counter Summon from your Life Card?',
+    'nim': "Nimian: choose the Lord whose summoning effect to perform", 'nimian': "Nimian: perform another Lord's summoning effect?",
+    'par': 'Paralysis: choose an Entity that cannot attack', 'pol': "Polymorth: choose an opponent Warrior", 'poly': 'Polymorth: gain control of a Warrior?',
+    'ryaakin': 'Ryaakin: collect a Rune card from your deck?', 'stoul': 'Stoul: resurge 1 Sparr card?',
+    'swx': 'Swap: choose your Entity on the field', 'swy': 'Swap: choose an Entity from your hand', 'tox': 'Toxitaloid: choose an opponent Entity to lose 50 HP',
+    'tyt': 'Tythal: choose the card to add to your hand', 'upg': 'Upgrade: choose an Entity', 'vert': 'Vertunos: switch a card in their hand with a Life Card?',
+    'yaag': 'Yaag: exert 2 Sparr cards to draw a card?', 'zanth': 'Zanthopolis: play a Rune card from your Graveyard for free?',
+    'zen': "Zenneth: choose an opponent Life Card to shatter", 'zrune': 'Zanthopolis: choose the Rune card',
+}
+
+
 class RemoteSeat:
     name = 'remote'
+    interactive = True          # the engine asks this seat the choices the rules give a player (Game.choose)
 
-    def __init__(s, ask=None, spectate_bot=None):
-        """ask(decision) -> option index. Default: post the decision to `outbox` and block until `answer()` is called."""
+    def __init__(s, ask=None, manual_charge=False):
+        """ask(decision) -> option index. Default: post the decision to `outbox` and block until `answer()` is called.
+        manual_charge: charge Sparr cards one at a time with a 'charge' action (charging is optional) instead of automatically."""
+        s.manual_charge = manual_charge
         s.outbox = queue.Queue(); s.inbox = queue.Queue(); s._ask = ask; s.closed = threading.Event()
 
     # ---------- plumbing ----------
@@ -86,7 +127,8 @@ class RemoteSeat:
     def main(s, g, p, acts): return s._decide(g, p, 'main', list(acts) + [('end',)])
     def strike(s, g, p, acts): return s._decide(g, p, 'strike', list(acts) + [('end',)])
     def discard(s, g, p): return g.P[p].hand.index(s._decide(g, p, 'discard', list(g.P[p].hand)))
-    def pick(s, g, p, kind, options, key=None): return s._decide(g, p, 'pick', list(options), dict(prompt=kind))
+    def pick(s, g, p, kind, options, key=None):
+        return s._decide(g, p, 'pick', list(options), dict(prompt=kind, text=PROMPTS.get(kind, str(kind).replace('_', ' ').capitalize())))
 
     def respond(s, g, p, ctx, opts):
         r = s._decide(g, p, 'respond', list(opts) + [None]); return r

@@ -2,8 +2,13 @@
 
 The playtester (engine.py, fx.py, bots.py ...) is the single source of truth for the rules. This client never copies or
 edits it: it puts the playtester folder on sys.path and imports it. Point IGNARIS_ENGINE at another checkout to test it.
+
+The cards come from Card Studio too. With the Studio installed, its data folder (card edits synced from The Ultimate Ignaris
+Master Sheet, trials, programmed effects) is used as is, read-only. Without it, the client applies its own snapshot of the
+master sheet (server/data/master_sheet.json) with the Studio's own sheet-sync code, into a folder of its own.
+Printed names (spelling) always follow the master sheet; the engine keeps its internal names so programmed effects stay attached.
 """
-import os, sys
+import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT = os.path.normpath(os.path.join(HERE, '..', '..', '..', 'affinity-card-automator', 'playtester'))
@@ -38,19 +43,91 @@ def studio_data_dir():
     return os.path.join(base, 'Ignaris Card Studio', 'playtester')
 
 
+SNAPSHOT = os.path.join(HERE, '..', 'data', 'master_sheet.json')
+
+
+def client_data_dir():
+    """The client's own card folder, used only when Card Studio is not installed on this computer."""
+    if os.environ.get('IGNARIS_CLIENT_DATA'): return os.environ['IGNARIS_CLIENT_DATA']
+    if sys.platform == 'win32': base = os.environ.get('APPDATA') or os.path.expanduser('~\\AppData\\Roaming')
+    elif sys.platform == 'darwin': base = os.path.expanduser('~/Library/Application Support')
+    else: base = os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
+    return os.path.join(base, 'Ignaris Digital', 'cards')
+
+
+SOURCE = {}          # where the cards came from: dict(kind='studio'|'snapshot', folder=...)
+
+
 def load():
     d = engine_dir(); ensure_assets(d)
     # Linked to Card Studio: the engine reads the Studio's card edits, trials, learned ratings and programmed effects from
     # IGNARIS_DATA at import, so every card added or changed in the Studio is in the client too. Read-only: we never write there.
     data = studio_data_dir()
-    if os.path.isdir(data): os.environ['IGNARIS_DATA'] = data
+    if os.path.isdir(data): SOURCE.update(kind='studio', folder=data)
+    else: data = client_data_dir(); os.makedirs(data, exist_ok=True); SOURCE.update(kind='snapshot', folder=data)
+    os.environ['IGNARIS_DATA'] = data
     if d not in sys.path: sys.path.insert(0, d)
     import engine, fx, bots, decks          # noqa: E401  (the playtester's own modules)
-    if os.path.isdir(data): bots.load_power(data)
+    if SOURCE['kind'] == 'studio': bots.load_power(data)
+    else: _apply_snapshot(engine)
+    if not hasattr(engine.Game, 'choose'):
+        raise RuntimeError('This Card Studio playtester is older than the client needs (no Game.choose: a person must make the choices '
+                           'the rules give a player). Apply engine-patches/ to it, or update Card Studio.')
     return engine, fx, bots, decks
 
 
+def _snapshot_tabs():
+    try: return json.load(open(SNAPSHOT, encoding='utf-8'))['tabs']
+    except (OSError, ValueError, KeyError): return None
+
+
+def _apply_snapshot(engine):
+    """No Card Studio here: make the master-sheet snapshot the card list, exactly as the Studio's Sync button would."""
+    import sheetsync
+    tabs = _snapshot_tabs(); edits = engine.edits_path()
+    if not tabs: return
+    if edits and os.path.exists(edits) and os.path.getmtime(edits) >= os.path.getmtime(SNAPSHOT): return
+    cards, problems, aliases = sheetsync.from_sheet(tabs); sheetsync.apply(cards); engine.reload_cards()
+
+
 engine, fx, bots, decks = load()
+
+
+# ---------------------------------------------------------------- printed names (The Ultimate Ignaris Master Sheet's spelling)
+def _print_names():
+    """Engine name -> name as printed on the card. The Studio's sheet sync keeps the engine's spelling for a card it knows
+    (Keligrin) so its programmed effect stays attached; the card itself is printed with the sheet's (Kelegrin)."""
+    import sheetsync
+    out = {}
+    last = (sheetsync.settings().get('last') or {}) if SOURCE['kind'] == 'studio' else {}
+    pairs = last.get('aliases')
+    if pairs is None:
+        tabs = _snapshot_tabs()
+        pairs = sheetsync.from_sheet(tabs)[2] if tabs else []
+    for sheet_name, engine_name in pairs: out[engine_name] = sheetsync.nice_name(sheet_name)
+    return out
+
+
+PRINT = _print_names()
+
+
+def printed(name):
+    """The card's name as printed (master sheet spelling)."""
+    return PRINT.get(name, name)
+
+
+def rules_name(name):
+    """A card name as a player or decklist writes it (printed spelling, any case) -> the engine's name, or None."""
+    k = str(name).strip().lower()
+    for n in engine.DEFS:
+        if n.lower() == k or printed(n).lower() == k: return n
+    return None
+
+
+def printed_text(text):
+    """Any engine text (a label like 'Jak (Keligrin)', a log line) with the printed spelling of every card name."""
+    if not PRINT or not text: return text
+    return re.sub(r'\b(' + '|'.join(re.escape(n) for n in sorted(PRINT, key=len, reverse=True)) + r')\b', lambda m: PRINT[m.group(1)], text)
 
 
 def _edits_stamp():
@@ -66,7 +143,7 @@ def refresh_cards():
     import custom
     s = _edits_stamp()
     if s == _stamp[0] and not custom.stale(): return False       # custom: effects programmed on the PC (<data>/effects)
-    _stamp[0] = s; engine.reload_cards()
+    _stamp[0] = s; engine.reload_cards(); PRINT.clear(); PRINT.update(_print_names())
     return True
 
 
