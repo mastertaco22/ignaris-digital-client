@@ -11,9 +11,9 @@ export function CardFace({ name, def, small = true, className = '', style, ...re
   const c = def || lookup(name);
   if (!c) return <div className={`card card-drawn ${className}`} style={style} {...rest}><div className="cd-top"><b>{name}</b></div></div>;
   const src = img(c, small);
-  if (src) return <div className={`card t-${c.type} ${className}`} style={style} {...rest}><img src={src} alt={c.name} draggable={false} loading="lazy" /></div>;
+  if (src) return <div className={`card t-${c.type} ${className}`} style={style} data-name={c.rulesName} {...rest}><img src={src} alt={c.name} draggable={false} loading="lazy" /></div>;
   return (
-    <div className={`card card-drawn t-${c.type} ${className}`} style={style} {...rest}>
+    <div className={`card card-drawn t-${c.type} ${className}`} style={style} data-name={c.rulesName} {...rest}>
       <div className="cd-top"><span className="hex ring"><span>{c.level ?? ''}</span></span><b>{c.name}</b><img src={icon(c.type)} alt="" /></div>
       <div className="cd-art" /><div className="cd-text">{c.effect || ''}</div>
       {c.hp != null && <div className="cd-stats"><span>HP {c.hp}</span><span>ATK {c.atk}</span></div>}

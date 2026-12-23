@@ -109,11 +109,11 @@
 .match-screen .lifegems i.lost { background: #1b2229; box-shadow: none; border-color: #33404b; }
 .match-screen .inspector { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .match-screen .inspector .big { width: 100%; max-width: 270px; margin: 0 auto; transition: opacity .2s; }
-.match-screen .inspector .info { padding: 10px 12px; font-size: 12.5px; display: grid; gap: 6px; overflow: auto; }
-.match-screen .inspector .info h3 { margin: 0; font-family: var(--display); font-style: italic; font-size: 22px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
-.match-screen .inspector .kv { display: flex; gap: 12px; flex-wrap: wrap; font-family: var(--label); text-transform: uppercase; letter-spacing: .06em; font-size: 11.5px; color: var(--muted); }
-.match-screen .inspector .kv b { color: #fff; font-weight: 600; }
-.match-screen .inspector p { margin: 0; color: #cfdde8; }
+.match-screen .inspector .info, .match-screen .zoom > .info { padding: 10px 12px; font-size: 12.5px; display: grid; gap: 6px; overflow: auto; }
+.match-screen .inspector .info h3, .match-screen .zoom .info h3 { margin: 0; font-family: var(--display); font-style: italic; font-size: 22px; text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+.match-screen .inspector .kv, .match-screen .zoom .kv { display: flex; gap: 12px; flex-wrap: wrap; font-family: var(--label); text-transform: uppercase; letter-spacing: .06em; font-size: 11.5px; color: var(--muted); }
+.match-screen .inspector .kv b, .match-screen .zoom .kv b { color: #fff; font-weight: 600; }
+.match-screen .inspector p, .match-screen .zoom .info p { margin: 0; color: #cfdde8; }
 .match-screen .hint { font-size: 11.5px; color: var(--muted); text-align: center; }
 .match-screen .actions { padding: 0; display: flex; flex-direction: column; min-height: 0; }
 .match-screen .actions .list { display: grid; gap: 6px; padding: 10px; overflow: auto; }
@@ -332,3 +332,30 @@
 .phone .match-screen .reveal .card { height: min(44vh, 230px); }
 .phone .match-screen .turnbadge .display { font-size: 15px; max-width: 92px; line-height: 1.05; white-space: normal; }
 .phone .match-screen .turnbadge .hex { --size: 34px !important; }
+
+/* ---------- phones: field cards are ~57 px wide, so HP / ATK become one strip that fits inside the card ---------- */
+.phone .match-screen .stats { left: 0; right: 0; bottom: -5%; gap: 0; background: #000; border-radius: 4px; box-shadow: 0 0 0 1px rgba(255,255,255,.18), 0 2px 6px rgba(0,0,0,.7); overflow: hidden; }
+.phone .match-screen .stat { min-width: 0; flex: 1 1 0; gap: 1px; padding: 1px 0; border: 0; border-radius: 0; box-shadow: inset 0 -2px 0 var(--c);
+    font-size: 12.5px; line-height: 1.1; white-space: nowrap; letter-spacing: -.02em; background: none; }
+.phone .match-screen .stat + .stat { border-left: 1px solid rgba(255,255,255,.18); }
+.phone .match-screen .stat small { font-size: 6.5px; letter-spacing: 0; }
+.phone .match-screen .tags { top: 3%; gap: 2px; }
+.phone .match-screen .tag { font-size: 7px; letter-spacing: .04em; padding: 0 3px; white-space: nowrap; line-height: 1.5; }
+.phone .match-screen .ent .marks { bottom: 13%; flex-wrap: wrap; justify-content: center; width: 104%; }
+.phone .match-screen .ent .marks .tag { font-size: 6.5px; }
+.phone .match-screen .ent .symcount { min-width: 18px; height: 18px; font-size: 11px; right: -7px; }
+
+/* ---------- Android: a card seen big (tap a card with nothing to do, or hold any card) ---------- */
+.match-screen .zoom { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; gap: 26px; padding: 3vh 4vw 5vh;
+    background: rgba(0,0,0,.84); backdrop-filter: blur(4px); animation: zoom-fade .18s ease both; }
+@keyframes zoom-fade { from { opacity: 0; } }
+.match-screen .zoom > .card { height: min(86vh, 720px); width: auto; flex: none; border-radius: 12px; animation: zoom-in .32s var(--ease-pop) both;
+    box-shadow: 0 0 0 2px #000, 0 0 40px rgba(143,227,255,.35), 0 24px 60px rgba(0,0,0,.8); }
+@keyframes zoom-in { from { transform: scale(.6); opacity: 0; } }
+.match-screen .zoom > .panel.info { width: min(380px, 36vw); max-height: 86vh; overflow: auto; animation: zoom-fade .3s .08s ease both; }
+.match-screen .zoom-hint { position: absolute; bottom: 1.6vh; left: 50%; translate: -50% 0; font-family: var(--label); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+/* the big view's text is larger: it has the room */
+.match-screen .zoom > .info { padding: 18px 20px; gap: 10px; font-size: 16px; }
+.match-screen .zoom .info h3 { font-size: 30px; }
+.match-screen .zoom .info h3 .emblem { width: 34px !important; height: 34px !important; }
+.match-screen .zoom .kv { font-size: 14px; gap: 8px 16px; }

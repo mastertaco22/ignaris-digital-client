@@ -8,6 +8,9 @@ import type { MatchConfig } from './MatchSetup';
 import { Flights, land, plan, type Flight } from './flights';
 import './match.css';
 
+// The Android app: tap a card that has nothing to do right now, or hold any card, to see it big.
+const ANDROID = typeof navigator !== 'undefined' && /IgnarisAndroid/.test(navigator.userAgent);
+
 const PHASES: [string, string][] = [
   ['Resurge', 'M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-6-6V3zm0 0 4 3-4 3z'], ['Draw', 'M4 6h11v14H4zM8 3h12v14h-2V5H8z'],
   ['Main', 'M12 2l2.5 5.5L20 6l-2.5 5.5L22 14l-5.6 1L15 21l-3-4.5L9 21l-1.4-6L2 14l4.5-2.5L4 6l5.5 1.5z'],
@@ -65,6 +68,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const [handSel, setHandSel] = useState<number | null>(null);
   const [menu, setMenu] = useState<{ title: string; opts: Option[] } | null>(null);
   const [inspect, setInspect] = useState<Inspect>(null);
+  const [zoom, setZoom] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [hideChoice, setHideChoice] = useState(false);
   const [banner, setBanner] = useState(false);
   const prevUids = useRef<Set<number>>(new Set());
@@ -173,6 +178,37 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const rematch = () => (net ? leave() : go({ name: 'match', config: { ...config, nonce: Date.now() } }));
   const concede = () => { if (!confirm('Concede this match?')) return; if (net) control('concede'); else leave(); };
 
+  // Android: tap a card with nothing to do right now, or hold any card, to see it big (the hooks sit above the early returns)
+  const viewRef = useRef<View | null>(null); viewRef.current = view;
+  const inspectRef = useRef<(el: Element) => boolean>(() => false);
+  useEffect(() => {
+    const root = rootRef.current; if (!ANDROID || !root) return;
+    let timer = 0, sx = 0, sy = 0, swallow = false;
+    const clear = () => { clearTimeout(timer); timer = 0; };
+    const down = (e: PointerEvent) => {
+      swallow = false; clear();
+      const el = e.target as Element; if (el.closest('.zoom') || !el.closest('.card, .ent')) return;
+      sx = e.clientX; sy = e.clientY;
+      timer = window.setTimeout(() => { timer = 0; if (inspectRef.current(el)) { swallow = true; setZoom(true); navigator.vibrate?.(12); } }, 430);
+    };
+    const move = (e: PointerEvent) => { if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) clear(); };
+    const click = (e: MouseEvent) => {
+      if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); return; }       // the hold already opened it
+      const el = e.target as Element;
+      // a tap that plays, attacks, targets, mutates or answers a prompt does that, as before
+      if (el.closest('.zoom, button, .opt-card, .playable, .selected, .ready, .chosen, .mutable, .has-ability, .can-target')) return;
+      if (el.closest('.card, .ent') && inspectRef.current(el)) setZoom(true);
+    };
+    const menu = (e: Event) => e.preventDefault();
+    root.addEventListener('pointerdown', down, true); root.addEventListener('pointermove', move, true);
+    root.addEventListener('pointerup', clear, true); root.addEventListener('pointercancel', clear, true);
+    root.addEventListener('click', click, true); root.addEventListener('contextmenu', menu);
+    return () => {
+      clear(); root.removeEventListener('pointerdown', down, true); root.removeEventListener('pointermove', move, true);
+      root.removeEventListener('pointerup', clear, true); root.removeEventListener('pointercancel', clear, true);
+      root.removeEventListener('click', click, true); root.removeEventListener('contextmenu', menu);
+    };
+  }, [view == null]);
   if (error) return <div className="boot"><div className="display">Something went wrong</div><p>{error}</p><button className="btn sparr" onClick={leave}>{net ? 'Back' : 'Main menu'}</button></div>;
   if (!view) return <div className="boot"><div className="display glow">{net ? 'Connecting…' : 'Shuffling…'}</div><p className="label">{watch ? 'Setting up the bot battle' : net ? `Your match against ${net.opponent.handle}` : 'Dealing your hand'}</p></div>;
 
@@ -249,7 +285,20 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const clickOppLife = (l: VLife) => { const t = targetOpt(l.up ? ['life', l.index] : ['life', 'down']); if (t) answer(t); };
 
   const show = (name?: string | null, ent?: VEnt) => { const d = lookup(name); if (d) setInspect({ def: d, ent }); };
-
+  // which card a touch landed on: an Entity with its live stats, one of its Symbiotes, or any other card face
+  const inspectEl = (el: Element) => {
+    const sym = el.closest('.ent .syms .card') as HTMLElement | null;
+    if (sym?.dataset.name) { show(sym.dataset.name); return true; }
+    const ent = el.closest('.ent') as HTMLElement | null;
+    if (ent?.dataset.uid) {
+      const uid = Number(ent.dataset.uid), e = viewRef.current?.players.flatMap((x) => x.field).find((x) => x.uid === uid);
+      if (e && lookup(e.rulesName)) { show(e.rulesName, e); return true; }
+    }
+    const c = el.closest('[data-name]') as HTMLElement | null;
+    if (c?.dataset.name && lookup(c.dataset.name)) { show(c.dataset.name); return true; }
+    return false;
+  };
+  inspectRef.current = inspectEl;
   // ---------- pieces ----------
   const entity = (e: VEnt, seat: number) => {
     const mine = seat === me && !watch;
@@ -359,25 +408,28 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const won = over && over.winner === me;
   const left = net && decision ? Math.max(0, (decision.seconds || 0) - (now - decAt) / 1000) : null;     // online: time left to decide
 
+  const info = inspect && (
+        <div className="panel info">
+          <h3 className={`t-${inspect.def.type}`}><img className="emblem" style={{ width: 26, height: 26 }} src={icon(inspect.def.type)} alt="" />{inspect.def.name}</h3>
+          <div className="kv"><span className={`rarity r-${inspect.def.rarity}`}>{cap(inspect.def.rarity)}</span><span>{cap(inspect.def.type)}</span>
+            {inspect.def.level != null && <span>Level <b>{inspect.def.level}</b></span>}{inspect.def.gy_cost != null && <span>GY cost <b>{inspect.def.gy_cost}</b></span>}
+            {inspect.def.summon && <span>{cap(inspect.def.summon)}</span>}</div>
+          {inspect.ent && <div className="kv"><span>HP <b>{inspect.ent.hp}</b>{inspect.ent.weakened && <small style={{ color: '#ff8090' }}> weakened</small>}</span>
+            <span>ATK <b>{inspect.ent.atk}</b>{inspect.ent.atk !== inspect.ent.baseAtk && <small> (printed {inspect.ent.baseAtk})</small>}</span>
+            {inspect.ent.symbiotes.length > 0 && <span>Symbiotes <b>{inspect.ent.symbiotes.map((s) => s.name).join(', ')}</b></span>}</div>}
+          {!inspect.ent && inspect.def.hp != null && <div className="kv"><span>HP <b>{inspect.def.hp}</b> / weak <b>{inspect.def.hp_weak}</b></span><span>ATK <b>{inspect.def.atk}</b></span></div>}
+          <p>{inspect.def.effect || <span className="muted">No effect.</span>}</p>
+        </div>
+  );
   return (
-    <div className={`match-screen ${watch ? 'watch' : ''}`}>
+    <div ref={rootRef} className={`match-screen ${watch ? 'watch' : ''}`}>
       {/* ================= LEFT RAIL: players + card inspector ================= */}
       <aside className="rail left">
         <Plate name={names[1 - me]} p={O} active={view.current === 1 - me} art="kerugel" color="var(--lord)" sub={watch ? (config.bots?.[1 - me] || '') : ''} deck={net ? net.opponent.deck : undefined} />
         <div className="inspector">
           {inspect ? <>
             <CardFace def={inspect.def} small={false} className="big" />
-            <div className="panel info">
-              <h3 className={`t-${inspect.def.type}`}><img className="emblem" style={{ width: 26, height: 26 }} src={icon(inspect.def.type)} alt="" />{inspect.def.name}</h3>
-              <div className="kv"><span className={`rarity r-${inspect.def.rarity}`}>{cap(inspect.def.rarity)}</span><span>{cap(inspect.def.type)}</span>
-                {inspect.def.level != null && <span>Level <b>{inspect.def.level}</b></span>}{inspect.def.gy_cost != null && <span>GY cost <b>{inspect.def.gy_cost}</b></span>}
-                {inspect.def.summon && <span>{cap(inspect.def.summon)}</span>}</div>
-              {inspect.ent && <div className="kv"><span>HP <b>{inspect.ent.hp}</b>{inspect.ent.weakened && <small style={{ color: '#ff8090' }}> weakened</small>}</span>
-                <span>ATK <b>{inspect.ent.atk}</b>{inspect.ent.atk !== inspect.ent.baseAtk && <small> (printed {inspect.ent.baseAtk})</small>}</span>
-                {inspect.ent.symbiotes.length > 0 && <span>Symbiotes <b>{inspect.ent.symbiotes.map((s) => s.name).join(', ')}</b></span>}</div>}
-              {!inspect.ent && inspect.def.hp != null && <div className="kv"><span>HP <b>{inspect.def.hp}</b> / weak <b>{inspect.def.hp_weak}</b></span><span>ATK <b>{inspect.def.atk}</b></span></div>}
-              <p>{inspect.def.effect || <span className="muted">No effect.</span>}</p>
-            </div></> : <div className="panel info"><div className="hint">Point at any card to read it</div></div>}
+            {info}</> : <div className="panel info"><div className="hint">{ANDROID ? 'Tap any card to read it. Hold a card to see it big' : 'Point at any card to read it'}</div></div>}
         </div>
         <Plate name={names[me]} p={P} active={view.current === me} art="arichi" color="var(--sparr)" sub={watch ? (config.bots?.[me] || '') : ''} deck={watch ? undefined : config.decks[0]?.name || ''} />
       </aside>
@@ -407,6 +459,11 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
               <div key={g.uid} className="opt-card"><CardFace name={g.rulesName} onMouseEnter={() => show(g.rulesName)} /><span>{g.name}</span></div>)}</div>}
         </div>}
       </main>
+      {ANDROID && zoom && inspect && <div className="zoom" onClick={() => setZoom(false)}>
+        <CardFace def={inspect.def} small={false} />
+        {info}
+        <div className="zoom-hint">Tap anywhere to close</div>
+      </div>}
       <div className="overlay">
         <Flights list={flights} />
         {acting?.card && (watch || acting.seat !== me) && ['summon', 'rune', 'mutate', 'revive', 'counter', 'charge'].includes(acting.kind || '') &&
