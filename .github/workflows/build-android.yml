@@ -1,0 +1,73 @@
+name: Build Android app
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**', 'prototypes/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write # to publish the "Latest Android build" release
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - name: Build the screens
+        working-directory: app
+        run: |
+          npm ci
+          npx vite build
+
+      # Chaquopy runs Python 3.13 on the phone; the same version here builds and checks the engine and server.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Rules engine card list and server checks
+        env:
+          IGNARIS_CLIENT_DATA: ${{ runner.temp }}/client-cards
+        run: |
+          (cd engine/playtester && python build_assets.py)
+          python server/tests/test_server.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Build the APK
+        working-directory: android
+        env:
+          IGNARIS_VERSION_CODE: ${{ github.run_number }}
+          IGNARIS_VERSION_NAME: 0.1.${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          mkdir -p out
+          cp app/build/outputs/apk/release/app-release.apk out/IgnarisDigital-android.apk
+          ls -la out
+
+      - name: Check the APK
+        working-directory: android
+        run: |
+          unzip -l out/IgnarisDigital-android.apk | grep -E "assets/game/(files.txt|server/ignaris_server/app.py|ui/index.html|engine/playtester/assets.py)"
+          unzip -l out/IgnarisDigital-android.apk | grep -c "assets/game/assets/cards/studio/" 
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs out/IgnarisDigital-android.apk | head -3
+
+      # Its own release, so the Windows build (which replaces "latest-build") never removes it. Each build replaces the last.
+      - name: Publish "Latest Android build" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-android --yes --cleanup-tag || true
+          gh release create latest-android android/out/IgnarisDigital-android.apk \
+            --title "Latest Android build" --prerelease --target "$GITHUB_SHA" \
+            --notes "Ignaris Digital for Android (0.1.${{ github.run_number }}), built from ${GITHUB_SHA::7}. Install the APK on your phone (allow installing from your browser or files app when asked)."

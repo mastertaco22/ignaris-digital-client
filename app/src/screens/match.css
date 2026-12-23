@@ -317,3 +317,18 @@
 .match-screen .hex.bump { animation: bump .6s var(--ease-pop); }
 @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.35); filter: brightness(1.8) drop-shadow(0 0 14px var(--sparr)); } 100% { transform: scale(1); } }
 .match-screen .ent { isolation: isolate; }
+
+/* touch: a finger on a hand card drags it instead of scrolling the page */
+.match-screen .hand.me .card { touch-action: none; }
+
+/* ---------- phones (the Android app on a small screen: the page is 1180 px wide, scaled to fit) ---------- */
+.phone .match-screen { grid-template-columns: 196px 1fr 206px; --hh: min(30vh, 15vw); }
+.phone .match-screen .hand.me { bottom: calc(var(--hh) * -.52); }
+.phone .match-screen .hand.me .card:hover { transform: rotate(0deg) translateY(-48%) scale(1.3); }
+.phone .match-screen .tbl .charge .lbl small, .phone .match-screen .tbl .charge > .in-l { display: none; }
+.phone .match-screen .tbl .charge .lbl { font-size: 11px; }
+.phone .match-screen .tbl .in-l { font-size: 8px; }
+.phone .match-screen .reveal { width: 168px; left: 14px; }
+.phone .match-screen .reveal .card { height: min(44vh, 230px); }
+.phone .match-screen .turnbadge .display { font-size: 15px; max-width: 92px; line-height: 1.05; white-space: normal; }
+.phone .match-screen .turnbadge .hex { --size: 34px !important; }

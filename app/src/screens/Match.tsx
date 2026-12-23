@@ -222,7 +222,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       d.moved = true; setDrag({ k: d.k, x: e.clientX, y: e.clientY, over: dropAt(e.clientX, e.clientY) });
     };
     const up = (e: PointerEvent) => {
-      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      if (e.type === 'pointercancel') { setDrag(null); dragStart.current = null; return; }
       const d = dragStart.current; setDrag(null);
       if (!d?.moved) { dragStart.current = null; return; }                    // a plain click: onClick handles it
       setTimeout(() => { dragStart.current = null; }, 0);                     // swallow the click that follows the drop
@@ -230,7 +231,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       const os = dropOpts(d.k, where);
       if (os.length === 1) answer(os[0]); else if (os.length > 1) setMenu({ title: P.hand?.[d.k]?.name || 'Card', opts: os });
     };
-    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   };
   const dropCls = (where: string) => (drag ? (dropOpts(drag.k, where).length ? (drag.over === where ? 'drop-ok drop-over' : 'drop-ok') : '') : '');
 

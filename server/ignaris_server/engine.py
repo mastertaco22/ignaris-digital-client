@@ -26,7 +26,8 @@ def engine_dir():
 def ensure_assets(d):
     """engine.py imports assets.py, which the playtester's build_assets.py generates from cards.json and index.html."""
     out = os.path.join(d, 'assets.py')
-    if getattr(sys, 'frozen', False) and os.path.exists(out): return       # the installed app ships it built (read-only folder)
+    shipped = getattr(sys, 'frozen', False) or os.environ.get('IGNARIS_ENGINE_BUILT')                  # the PC installer and the Android app
+    if shipped and os.path.exists(out): return                                                      # ship it built
     srcs = [os.path.join(d, f) for f in ('cards.json', 'index.html', 'engine.py', 'fx.py', 'bots.py')]
     if os.path.exists(out) and os.path.getmtime(out) >= max(os.path.getmtime(f) for f in srcs): return
     cwd = os.getcwd()

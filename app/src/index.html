@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // The Android app (its WebView adds "IgnarisAndroid" to the user agent): lay the screens out as on a small laptop screen,
+  // 1180 pixels wide, scaled to fit the phone, so the table keeps its layout. Tablets wide enough use their own width.
+  if (/IgnarisAndroid/.test(navigator.userAgent) && Math.max(screen.width, screen.height) < 1180)
+  { document.querySelector('meta[name=viewport]').setAttribute('content', 'width=1180, user-scalable=no');
+    document.documentElement.classList.add('phone'); }
+</script>
 <title>Ignaris Digital</title>
 <link rel="icon" href="/assets/icons/sparr.png">
 </head>

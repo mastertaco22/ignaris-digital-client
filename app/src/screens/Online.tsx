@@ -37,7 +37,7 @@ export function Online({ go, store }: { go: (s: Screen) => void; store: DeckStor
 
   /** Open (or reopen) the hosted game: start this PC's game server and its Cloudflare address, then open the room. */
   const host = async (quiet = false) => {
-    if (!desktop?.host) return setErr('Hosting needs the Ignaris Digital desktop app.');
+    if (!desktop?.host) return setErr('Hosting a game needs the Ignaris Digital PC app. Here you can join a friend\'s game with their code.');
     if (!nameOk) return setErr('Enter your name first (at least 2 letters).');
     setBusy('host'); setErr('');
     try {
@@ -158,7 +158,7 @@ export function Online({ go, store }: { go: (s: Screen) => void; store: DeckStor
               <p className="muted">Your PC runs the game. You get a code to send your friend: no account, no setup.</p>
               {busy === 'host' ? <><div className="search-anim"><i /><i /><i /></div><span className="label muted">Opening your game… (up to 30 seconds)</span></>
                 : <button className="btn sparr" disabled={locked || !deck || !desktop?.host} onClick={() => host()}>Host a game</button>}
-              {!desktop?.host && <small className="muted">Hosting needs the desktop app.</small>}
+              {!desktop?.host && <small className="muted">Hosting needs the PC app; you can join here.</small>}
             </>}
           </div>
 
