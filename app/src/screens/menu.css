@@ -98,3 +98,29 @@
 .menu-screen .input { background: #000; border: 1.5px solid var(--line-strong); border-radius: 10px; color: #fff; padding: 10px 12px; font: inherit; }
 .menu-screen .version { display: flex; align-items: center; gap: 10px; }
 .menu-screen .version .htcg { width: 34px; opacity: .8; filter: drop-shadow(0 2px 0 #000); }
+
+/* ---------- short screens (phones held sideways: the page is about 1180 x 545) ---------- */
+@media (max-height: 640px) {
+  .menu-screen .topbar { height: 60px; padding: 0 20px; }
+  .menu-screen .avatar, .menu-screen .icon-btn { width: 38px; height: 38px; }
+  .menu-screen .left { left: 34px; width: 450px; top: 52%; }
+  .menu-screen .logo { width: 210px; margin: 0 0 0 -8px; }
+  .menu-screen .tagline { font-size: 14px; margin: 0 0 12px; }
+  .menu-screen .menu { gap: 7px; }
+  .menu-screen .mi { grid-template-columns: 40px 1fr auto; gap: 12px; padding: 6px 16px 6px 8px; }
+  .menu-screen .mi .emblem { width: 40px; height: 40px; }
+  .menu-screen .mi .display { font-size: 23px; }
+  .menu-screen .mi small { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .menu-screen .mi.primary { padding-block: 9px; }
+  .menu-screen .mi.primary .display { font-size: 31px; }
+  .menu-screen .row2 { gap: 7px; }
+  .menu-screen .row2 .mi { grid-template-columns: 34px 1fr; }
+  .menu-screen .row2 .mi .emblem { width: 34px; height: 34px; }
+  .menu-screen .row2 .mi .display { font-size: 19px; }
+  .menu-screen .fan { width: min(440px, 64vh); height: 66vh; right: 7vw; translate: 0 -58%; }
+  .menu-screen .set-panel { display: none; }
+  .menu-screen .bottom { padding: 0 20px 14px; }
+  .menu-screen .deck-panel { width: 290px; padding: 9px 13px; gap: 6px; }
+  .menu-screen .deck-panel .mini { width: 34px; }
+  .menu-screen .version { left: auto; right: 330px; bottom: 16px; }
+}
