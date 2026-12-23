@@ -18,7 +18,7 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("IGNARIS_VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("IGNARIS_VERSION_NAME") ?: "0.1.0"
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64")          // 64-bit phones (Chaquopy 17 has no 32-bit Python), and emulators }
     }
 
     // CI signs with the project's key (GitHub secret), so each new APK installs over the last; without it, the debug key.

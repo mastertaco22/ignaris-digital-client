@@ -27,7 +27,7 @@ jobs:
           npm ci
           npx vite build
 
-      # Chaquopy runs Python 3.12 on the phone (3.13 dropped 32-bit phones); the same version here builds and checks the engine and server.
+      # Chaquopy runs Python 3.12 on the phone (as the PC app's server); the same version here builds and checks the engine and server.
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
