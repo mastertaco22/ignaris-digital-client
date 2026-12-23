@@ -59,7 +59,9 @@ jobs:
         working-directory: android
         run: |
           unzip -l out/IgnarisDigital-android.apk | grep -E "assets/game/(files.txt|server/ignaris_server/app.py|ui/index.html|engine/playtester/assets.py)"
-          unzip -l out/IgnarisDigital-android.apk | grep -c "assets/game/assets/cards/studio/" 
+          unzip -l out/IgnarisDigital-android.apk | grep -c "assets/game/assets/cards/studio/"
+          # every file the app will unpack must be in the APK
+          python3 -I -c "import zipfile,sys; z=zipfile.ZipFile(sys.argv[1]); n=set(z.namelist()); l=z.read('assets/game/files.txt').decode().splitlines()[1:]; m=[f for f in l if 'assets/game/'+f not in n]; print(len(l),'files listed; missing:',m); sys.exit(1 if m else 0)" out/IgnarisDigital-android.apk
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs out/IgnarisDigital-android.apk | head -3
 
       # Its own release, so the Windows build (which replaces "latest-build") never removes it. Each build replaces the last.

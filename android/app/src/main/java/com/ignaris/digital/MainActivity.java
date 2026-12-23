@@ -127,8 +127,11 @@ public class MainActivity extends Activity {
         for (String f : files) {
             File out = new File(dir, f);
             out.getParentFile().mkdirs();
-            try (InputStream in = am.open("game/" + f); OutputStream o = new FileOutputStream(out)) {
-                for (int n; (n = in.read(buf)) > 0; ) o.write(buf, 0, n);
+            InputStream in;
+            try { in = am.open("game/" + f); }
+            catch (java.io.FileNotFoundException e) { Log.w(TAG, "not in the APK, skipped: " + f); continue; }
+            try (InputStream i = in; OutputStream o = new FileOutputStream(out)) {
+                for (int n; (n = i.read(buf)) > 0; ) o.write(buf, 0, n);
             }
         }
         try (OutputStream o = new FileOutputStream(mark)) { o.write(stamp.getBytes(StandardCharsets.UTF_8)); }

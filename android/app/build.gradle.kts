@@ -67,6 +67,7 @@ chaquopy {
 // its first line is a stamp of their contents.
 val gameFiles = tasks.register<Sync>("gameFiles") {
     into(gameDir.map { it.dir("game") })
+    exclude("**/.*")                       // Android leaves files named .something out of the APK (e.g. .gitkeep)
     from(File(repo, "server")) { into("server"); include("ignaris_server/*.py", "data/**"); exclude("**/__pycache__/**") }
     from(File(repo, "engine/playtester")) { into("engine/playtester"); include("*.py", "*.json"); exclude("tests.py", "sim.py") }
     from(File(repo, "app/dist")) { into("ui") }
