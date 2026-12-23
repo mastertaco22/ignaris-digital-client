@@ -25,14 +25,14 @@ function parseList(text: string): Record<string, number> {
 const exportList = (cards: Record<string, number>) => Object.entries(cards)
   .sort(([a], [b]) => Number(a !== 'Sparr') - Number(b !== 'Sparr') || a.localeCompare(b)).map(([k, v]) => `${v} ${lookup(k)?.name || k}`).join('\n');
 
-export function DeckBuilder({ go, store, collection }: { go: (s: Screen) => void; store: DeckStore; collection: boolean }) {
+export function DeckBuilder({ go, store, collection, type }: { go: (s: Screen) => void; store: DeckStore; collection: boolean; type?: string }) {
   const CARDS = catalog().cards;
   const all = [...store.decks, ...store.starters];
   const [curId, setCurId] = useState(all.find((d) => d.id === store.active)?.id || all[0]?.id);
   const cur = all.find((d) => d.id === curId) || all[0];
   const starter = !!cur?.id?.startsWith('starter:');
   const [q, setQ] = useState('');
-  const [fType, setFType] = useState(new Set<string>()), [fRar, setFRar] = useState(new Set<string>()), [fLvl, setFLvl] = useState(new Set<number>()), [fSet, setFSet] = useState(new Set<string>());
+  const [fType, setFType] = useState(new Set<string>(type ? [type] : [])), [fRar, setFRar] = useState(new Set<string>()), [fLvl, setFLvl] = useState(new Set<number>()), [fSet, setFSet] = useState(new Set<string>());
   const [sort, setSort] = useState('set');
   const [peek, setPeek] = useState<{ c: CardDef; x: number; y: number } | null>(null);
   const [toast, setToast] = useState(''); const tt = useRef(0);

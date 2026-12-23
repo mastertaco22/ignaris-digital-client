@@ -8,7 +8,7 @@ import { Online } from './screens/Online';
 
 export type Screen =
   | { name: 'menu' } | { name: 'setup'; mode: 'solo' | 'watch' } | { name: 'match'; config: MatchConfig }
-  | { name: 'decks' } | { name: 'collection' } | { name: 'online' };
+  | { name: 'decks' } | { name: 'collection'; type?: string } | { name: 'online' };
 
 export interface Settings { playerName: string; manualCharge: boolean; speed: string }
 const SETTINGS_KEY = 'ignaris.settings.v1';
@@ -49,7 +49,7 @@ export function App() {
     case 'setup': return <MatchSetup mode={screen.mode} go={go} store={store} />;
     case 'match': return <MatchScreen key={screen.config.nonce} config={screen.config} go={go} />;
     case 'decks': return <DeckBuilder go={go} store={store} collection={false} />;
-    case 'collection': return <DeckBuilder go={go} store={store} collection />;
+    case 'collection': return <DeckBuilder key={screen.type || 'all'} go={go} store={store} collection type={screen.type} />;
     case 'online': return <Online go={go} store={store} />;
   }
 }
