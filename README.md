@@ -47,6 +47,22 @@ npm run dev
 `npm run build` (typecheck and build), `npm run dist:win` (the Windows installer; run on Windows after building the server
 with `pyinstaller build/ignaris-server.spec --distpath build/server-dist --workpath build/pyi-work --noconfirm`).
 
+## The Android app
+
+The same game on Android phones (64-bit, Android 7 or newer), landscape. The APK carries the match server and the Card
+Studio rules engine (run on the phone by [Chaquopy](https://chaquo.com/chaquopy/)) and the same screens, so Player vs Bot,
+Bot vs Bot, the collection and the deck builder work offline with exactly the PC app's rules. Joining a friend's game by
+code works; hosting one still needs the PC app.
+
+* Download: the **Latest Android build** release (`IgnarisDigital-android.apk`), rebuilt by
+  `.github/workflows/build-android.yml` on every push. On the phone, open the APK and allow installing from your browser
+  or files app when asked. Each new APK installs over the last and keeps your decks.
+* Build it yourself: `cd app && npm ci && npx vite build`, `cd engine/playtester && python build_assets.py`, then
+  `cd android && ./gradlew assembleRelease` (needs the Android SDK and JDK 17).
+* On small screens the screens lay out 1180 pixels wide and scale to fit; drag cards with a finger.
+* `android/debug.keystore` signs every build alike (password `android`, as any Android debug key). A Play Store
+  release would need a private key instead.
+
 ## What's here
 
 | Path | What |
