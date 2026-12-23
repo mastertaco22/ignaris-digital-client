@@ -26,7 +26,8 @@
 .db-screen .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .db-screen .levels button { cursor: pointer; border: 0; background: none; padding: 0; display: grid; place-items: center; }
 .db-screen .levels .hex { --size: 36px; transition: .15s; opacity: .55; }
-.db-screen .levels button.on .hex { opacity: 1; background: var(--sparr); filter: drop-shadow(0 0 6px var(--sparr)); }
+.db-screen .levels button.on .hex { opacity: 1; background-image: var(--hex-sparr); filter: drop-shadow(0 0 6px var(--sparr)); }
+.db-screen .levels button.on .hex > span { color: var(--sparr-hot); }
 .db-screen .sets { display: grid; gap: 8px; }
 .db-screen .setbtn { display: flex; align-items: center; justify-content: center; height: 64px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.1); background: #000; cursor: pointer; opacity: .6; transition: .15s; }
 .db-screen .setbtn img { height: 54px; }
