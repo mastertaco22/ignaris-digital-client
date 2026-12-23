@@ -27,10 +27,10 @@ jobs:
           npm ci
           npx vite build
 
-      # Chaquopy runs Python 3.13 on the phone; the same version here builds and checks the engine and server.
+      # Chaquopy runs Python 3.12 on the phone (3.13 dropped 32-bit phones); the same version here builds and checks the engine and server.
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.13'
+          python-version: '3.12'
       - name: Rules engine card list and server checks
         env:
           IGNARIS_CLIENT_DATA: ${{ runner.temp }}/client-cards
