@@ -359,3 +359,10 @@
 .match-screen .zoom .info h3 { font-size: 30px; }
 .match-screen .zoom .info h3 .emblem { width: 34px !important; height: 34px !important; }
 .match-screen .zoom .kv { font-size: 14px; gap: 8px 16px; }
+
+/* Kelegrin: the effect it gained, under its own */
+.match-screen .info p.gained { padding-top: 8px; border-top: 1px solid rgba(143,227,255,.25); }
+.match-screen .info p.gained b { color: var(--sparr, #8fe3ff); font-family: var(--label); letter-spacing: .06em; text-transform: uppercase; font-size: .92em; }
+.phone .match-screen .stack .count .hex { --size: 26px; font-size: 13px; }
+/* phones: the bottom row's Deck / Graveyard labels sit at the top of their zones, clear of the count badges */
+.phone .match-screen .tbl.bottom .deckspot > .in-l, .phone .match-screen .tbl.bottom .gyzone > .in-l { top: 6px; bottom: auto; }

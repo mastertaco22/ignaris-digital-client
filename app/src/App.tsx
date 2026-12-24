@@ -42,7 +42,7 @@ export function App() {
   };
 
   if (err) return <div className="boot"><div className="display">Ignaris</div><p>Could not reach the game server: {err}</p></div>;
-  if (!cat) return <div className="boot"><div className="display glow">Ignaris</div><p className="label">Summoning…</p></div>;
+  if (!cat) return <div className="boot logo-only"><img className="boot-logo" src="/assets/brand/logos/ignaris.webp" alt="Ignaris" /></div>;
 
   switch (screen.name) {
     case 'menu': return <MainMenu go={go} store={store} />;

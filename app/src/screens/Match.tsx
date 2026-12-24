@@ -44,7 +44,7 @@ function diff(a: View, b: View, k: number) {
     if (!n) dying.push({ k, seat, slot, ent: e, slain: inGy.has(e.uid) });
     else if (n.hp !== e.hp) floats[e.uid] = { k, delta: n.hp - e.hp };
   }));
-  a.players.forEach((p, seat) => { for (let i = b.players[seat].life.length; i < p.life.length; i++) shat.push({ k, seat, index: i }); });
+  a.players.forEach((p, seat) => p.life.forEach((l) => { if (!b.players[seat].life.some((x) => x.pos === l.pos)) shat.push({ k, seat, index: l.pos }); }));   // by table seat
   return { dying, shat, floats };
 }
 
@@ -171,6 +171,15 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     setDecision(null); setMenu(null); setAttackers([]); setHandSel(null);
     api.answer(id, decision.id, i, remote).catch((e) => { if (!net) setError(String(e.message || e)); });   // online: a late answer is just refused
   };
+  const lifePick = useRef<number | null>(null);
+  useEffect(() => {
+    if (!decision) return;
+    const pos = lifePick.current;
+    if (decision.prompt !== 'life_down') { if (decision.what === 'main' || decision.what === 'strike') lifePick.current = null; return; }
+    lifePick.current = null;
+    const o = pos == null ? undefined : decision.options.find((x) => x.kind === 'life' && x.pos === pos);
+    if (o) answer(o);
+  }, [decision]);
   const control = (action: string, extra: Record<string, unknown> = {}) => id && api.control(id, action, extra, remote).catch(() => {});
   const leave = () => {                                  // leaving closes a local match (the effect above)
     if (net) { if (over) gameServer(net.remote.base).post('finished').catch(() => {}); go({ name: 'online' }); } else go({ name: 'menu' });
@@ -282,7 +291,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     if (ab.length > 1) setMenu({ title: `${e.name}'s effect`, opts: ab });
   };
   const clickOppEnt = (e: VEnt) => { const t = targetOpt(['ent', e.slot]); if (t) answer(t); };
-  const clickOppLife = (l: VLife) => { const t = targetOpt(l.up ? ['life', l.index] : ['life', 'down']); if (t) answer(t); };
+  // a face-down Life Card you tapped on the table: when the engine then asks which face-down card, it is that one
+  const clickOppLife = (l: VLife) => { const t = targetOpt(l.up ? ['life', l.index] : ['life', 'down']); if (t) { lifePick.current = l.up ? null : l.pos; answer(t); } };
 
   const show = (name?: string | null, ent?: VEnt) => { const d = lookup(name); if (d) setInspect({ def: d, ent }); };
   // which card a touch landed on: an Entity with its live stats, one of its Symbiotes, or any other card face
@@ -323,7 +333,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         <div className="stats"><span className={`stat hp ${e.weakened ? 'down' : ud(e.hp, e.baseHp)}`}><small>HP</small>{e.hp}</span>
           <span className={`stat atk ${ud(e.atk, e.baseAtk)}`}><small>ATK</small>{e.atk}</span></div>
         <div className="tags">{e.weakened && <span className="tag weak">Weakened</span>}{e.exerted && <span className="tag ex">Exerted</span>}</div>
-        <div className="marks">{e.mount && <span className="tag info">+{e.mount.name}</span>}{e.paralysed && <span className="tag info">Paralysed</span>}
+        <div className="marks">{e.gained && <span className="tag info" title={`Gained ${e.gained.name}'s effect`}>{e.gained.name} effect</span>}{e.mount && <span className="tag info">+{e.mount.name}</span>}{e.paralysed && <span className="tag info">Paralysed</span>}
           {e.blinded && <span className="tag info">Blind</span>}{e.protected && <span className="tag info">Forcefield</span>}{e.negated && <span className="tag ex">Negated</span>}
           {e.seals > 0 && <span className="tag info">{e.seals} seal{e.seals > 1 ? 's' : ''}</span>}</div>
         {acting && acting.kind === 'ability' && acting.seat === seat && acting.slot === e.slot && <span key={'b' + toast?.k} className="burst" />}
@@ -354,9 +364,9 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         </div>
         <div className="lifeband" />
         {[0, 1, 2, 3].map((k) => {
-          const l = S.life[k];
+          const l = S.life.find((x) => (x.pos ?? x.index) === k);   // every Life Card keeps its seat
           const sh = shattered.find((x) => x.seat === seat && x.index === k);
-          const aimed = acting?.target?.[0] === 'life' && seat === 1 - acting.seat && (acting.target[1] === k || (acting.target[1] === 'down' && l && !l.up));
+          const aimed = acting?.target?.[0] === 'life' && seat === 1 - acting.seat && (acting.target[1] === l?.index || (acting.target[1] === 'down' && l && !l.up));
           if (!l) return <div className="zone lslot" key={k} data-z={`life-${seat}-${k}`} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className="lifecard gone" />
             {sh && <div key={sh.k} className="shatter"><i /><i /></div>}</div>;
           const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
@@ -419,6 +429,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
             {inspect.ent.symbiotes.length > 0 && <span>Symbiotes <b>{inspect.ent.symbiotes.map((s) => s.name).join(', ')}</b></span>}</div>}
           {!inspect.ent && inspect.def.hp != null && <div className="kv"><span>HP <b>{inspect.def.hp}</b> / weak <b>{inspect.def.hp_weak}</b></span><span>ATK <b>{inspect.def.atk}</b></span></div>}
           <p>{inspect.def.effect || <span className="muted">No effect.</span>}</p>
+          {inspect.ent?.gained && <p className="gained"><b>Gained effect: {inspect.ent.gained.name}</b><br />{lookup(inspect.ent.gained.rulesName)?.effect || <span className="muted">No effect.</span>}</p>}
         </div>
   );
   return (
@@ -566,7 +577,7 @@ function ChoiceDialog({ d, hidden, setHidden, answer, names, me, onInspect, left
     body = cards
       ? <div className="opts">{d.options.map((o, i) => o.kind === 'life'
         ? <button key={i} className="opt-card" onClick={() => answer(o)}>{/face down/.test(o.label) ? <CardBack /> : <CardFace name={o.label.replace(/^Life Card /, '')} />}
-          <span>{o.owner === me ? 'Your' : `${names[o.owner ?? 1 - me]}'s`} Life Card {(o.index ?? 0) + 1}</span></button>
+          <span>{o.owner === me ? 'Your' : `${names[o.owner ?? 1 - me]}'s`} Life Card {(o.pos ?? o.index ?? 0) + 1}</span></button>
         : <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={onInspect} />)}</div>
       : <div className="row">{d.options.map((o, i) => <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={onInspect} />)}</div>;
   }

@@ -74,18 +74,18 @@ button { font: inherit; color: inherit; }
 /* ---------- Emblems & badges ---------- */
 .emblem { width: 34px; height: 34px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px #000, 0 2px 6px rgba(0,0,0,.6); }
 .hex {
-  --size: 34px; width: var(--size); height: calc(var(--size) * 1.08); flex: none;
+  --size: 34px; width: calc(var(--size) * 1.12); height: calc(var(--size) * .97); flex: none;   /* a regular hexagon: 2 : 1.73 */
   display: grid; place-items: center; background: #000; color: #fff;
   clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
   font-family: var(--display); font-style: italic; font-size: calc(var(--size) * .62); line-height: 1;
   position: relative;
 }
 .hex::before { content: ''; position: absolute; inset: 2px; background: #000; z-index: -1; }
-:root { --hex-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 108' preserveAspectRatio='none'%3E%3Cpolygon points='26,4 74,4 97,54 74,104 26,104 3,54' fill='%23000' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
-  --hex-sparr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 108' preserveAspectRatio='none'%3E%3Cpolygon points='26,4 74,4 97,54 74,104 26,104 3,54' fill='%23000' stroke='%238fe3ff' stroke-width='2.4' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
+:root { --hex-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 100'%3E%3Cpolygon points='30.5,3 85.5,3 113,50 85.5,97 30.5,97 3,50' fill='%23000' stroke='%23fff' stroke-width='2.2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --hex-sparr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 116 100'%3E%3Cpolygon points='30.5,3 85.5,3 113,50 85.5,97 30.5,97 3,50' fill='%23000' stroke='%238fe3ff' stroke-width='2.4' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E"); }
 /* Framed badges: an outlined hexagon drawn as an image, so the frame is the same width on all six sides at any size or
    zoom, and the number is never clipped. */
-.hex.ring { clip-path: none; background: var(--hex-white) center / 100% 100% no-repeat; }
+.hex.ring { clip-path: none; background: var(--hex-white) center / contain no-repeat; }
 .hex.ring::before { display: none; }
 .hex.ring > span { width: 100%; height: 100%; display: grid; place-items: center; padding-right: .06em; letter-spacing: -.02em; }
 .hex.sparr { background-image: var(--hex-sparr);

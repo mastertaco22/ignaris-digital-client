@@ -18,8 +18,9 @@ export interface VEnt {
   level: number | null; seals: number; atk: number; hp: number; baseAtk: number; baseHp: number; weakHp: number; weakened: boolean;
   exerted: boolean; attacked: boolean; summonedTurn: number; symbiotes: VCard[]; token: boolean; noSlot: boolean;
   paralysed: boolean; blinded: boolean; protected: boolean; negated: boolean; mount: VEnt | null; canAttack: boolean;
+  gained?: { name: string; rulesName: string } | null;   // Kelegrin: the Beast whose effect it gained
 }
-export interface VLife { index: number; up: boolean; card: VCard | null; chip: boolean }
+export interface VLife { index: number; pos: number; up: boolean; card: VCard | null; chip: boolean }
 export interface VPlayer {
   seat: number; deck: number; handCount: number; hand: VCard[] | null; life: VLife[]; field: VEnt[]; graveyard: VCard[];
   runes: { kind: string; card: VCard }[]; sparr: { charged: number; exerted: number; level: number; effectiveLevel: number; mirror: number | null };
@@ -31,7 +32,7 @@ export interface View {
 }
 export interface Option {
   kind: string; label: string; uid?: number | null; name?: string; hand?: number; gy?: number; slot?: number | null; target?: any;
-  attackers?: number[]; ctrl?: number; owner?: number; index?: number; value?: any; ability?: string; type?: string;
+  attackers?: number[]; ctrl?: number; owner?: number; index?: number; pos?: number; value?: any; ability?: string; type?: string;
 }
 export interface Decision {
   id: number; seat: number; what: 'mulligan' | 'main' | 'strike' | 'discard' | 'pick' | 'respond' | 'counter';

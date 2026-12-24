@@ -21,6 +21,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.chaquo.python.PyObject;
@@ -46,6 +47,7 @@ public class MainActivity extends Activity {
     private static final String TAG = "Ignaris";
     private WebView web;
     private TextView status;
+    private ImageView logo;
     private String home;
 
     @Override
@@ -59,11 +61,22 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.BLACK);
         web.setVisibility(View.INVISIBLE);
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
-        status = new TextView(this);
+        // while the game starts: just the Ignaris logo
+        logo = new ImageView(this);
+        logo.setImageResource(R.drawable.splash_logo);
+        logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int side = Math.min(getResources().getDisplayMetrics().widthPixels, getResources().getDisplayMetrics().heightPixels);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (side * .62), -2, Gravity.CENTER);
+        logo.setAdjustViewBounds(true);
+        root.addView(logo, lp);
+        logo.setAlpha(0f); logo.animate().alpha(1f).setDuration(500).start();
+        status = new TextView(this);                         // shown only if the game cannot start
         status.setTextColor(Color.parseColor("#9FE6FF"));
-        status.setTextSize(18);
+        status.setTextSize(16);
         status.setGravity(Gravity.CENTER);
-        status.setText("IGNARIS DIGITAL\n\nShuffling the decks…");
+        status.setPadding(48, 48, 48, 48);
+        status.setBackgroundColor(Color.BLACK);
+        status.setVisibility(View.GONE);
         root.addView(status, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         immersive();
@@ -91,7 +104,7 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(Intent.ACTION_VIEW, u));      // links out of the game open in the browser
                 return true;
             }
-            @Override public void onPageFinished(WebView v, String url) { v.setVisibility(View.VISIBLE); status.setVisibility(View.GONE); }
+            @Override public void onPageFinished(WebView v, String url) { v.setVisibility(View.VISIBLE); status.setVisibility(View.GONE); logo.setVisibility(View.GONE); }
         });
 
         new Thread(this::startGame, "ignaris-start").start();
@@ -107,7 +120,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> web.loadUrl(home));
         } catch (Throwable t) {
             Log.e(TAG, "could not start", t);
-            runOnUiThread(() -> status.setText("Ignaris Digital could not start.\n\n" + t));
+            runOnUiThread(() -> { status.setText("Ignaris Digital could not start.\n\n" + t); status.setVisibility(View.VISIBLE); });
         }
     }
 
@@ -121,7 +134,6 @@ public class MainActivity extends Activity {
         String stamp = files.remove(0);
         File dir = new File(getFilesDir(), "game"), mark = new File(dir, ".stamp");
         if (mark.exists() && stamp.equals(read(mark))) return dir;
-        runOnUiThread(() -> status.setText("IGNARIS DIGITAL\n\nUnpacking the cards…"));
         delete(dir);
         byte[] buf = new byte[1 << 16];
         for (String f : files) {

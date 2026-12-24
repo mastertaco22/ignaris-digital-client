@@ -7,3 +7,9 @@
 .screen-top .title { font-size: 34px; }
 .spacer { flex: 1; }
 .back-btn { font-size: 13px; }
+
+/* opening the app: just the Ignaris logo */
+.boot.logo-only { background: #000; }
+.boot-logo { width: min(440px, 46vw); animation: boot-in .6s ease both, boot-glow 2.4s ease-in-out infinite; filter: drop-shadow(0 0 18px rgba(143,227,255,.3)); }
+@keyframes boot-in { from { opacity: 0; transform: scale(.94); } }
+@keyframes boot-glow { 50% { filter: drop-shadow(0 0 34px rgba(143,227,255,.55)); } }

@@ -14,10 +14,25 @@ def card(c):
     return dict(uid=c.uid, name=printed(d['name']), rulesName=d['name'], type=d['type'], rarity=d['rarity'], level=d['level'])
 
 
+def gained(e):
+    """The card whose effect this Entity gained (Kelegrin), or None. The Entity keeps its own card and stats."""
+    n = getattr(e, 'fxn', None)
+    if not n or n == 'stay' or n == e.d['name'] or n not in engine.DEFS: return None
+    return dict(name=printed(n), rulesName=n)
+
+
+def base_name(e):
+    """The engine's name for the Entity's own card: gaining another card's effect (Kelegrin) does not change the card."""
+    if not gained(e): return e.name
+    fxn = e.fxn; e.fxn = None
+    try: return e.name
+    finally: e.fxn = fxn
+
+
 def ent(g, e, i):
     d = e.d; base = e.ov if e.ov else (d['hp'], d['hp_weak'], d['atk'], d['seals'])
     return dict(
-        slot=i, uid=e.card.uid if e.card is not None else None, name=printed_text(e.label), rulesName=e.name, type=e.type, baseType=d['type'],
+        slot=i, uid=e.card.uid if e.card is not None else None, name=printed_text(e.label), rulesName=base_name(e), gained=gained(e), type=e.type, baseType=d['type'],
         owner=e.owner, ctrl=e.ctrl, level=d['level'], seals=base[3],
         atk=g.atk(e), hp=g.hp(e), baseAtk=base[2], baseHp=base[0], weakHp=base[1], weakened=g.weakened(e),
         exerted=e.exerted, attacked=e.attacked, summonedTurn=e.turn,
@@ -27,11 +42,30 @@ def ent(g, e, i):
         canAttack=g.can_attack(e))
 
 
+def life_seats(g, p):
+    """Where each Life Card sits on the table (4 seats). The engine keeps a plain list, so a shattered card closes the
+    gap; on the table every card keeps its seat, and a new one (Emorth, Ronabeak, Restart) takes a free seat."""
+    seats = g.__dict__.setdefault('_life_seats', {}).setdefault(p, [None] * 4)
+    life = g.P[p].life
+    for k, sl in enumerate(seats):
+        if sl is not None and not any(sl is x for x in life): seats[k] = None
+    for sl in life:
+        if not any(sl is x for x in seats):
+            k = next((k for k, x in enumerate(seats) if x is None), None)
+            if k is None: seats.append(sl)
+            else: seats[k] = sl
+    return seats
+
+
+def life_pos(g, p, sl):
+    return next(k for k, x in enumerate(life_seats(g, p)) if x is sl)
+
+
 def player(g, p, me):
     P = g.P[p]; own = me == p
     return dict(
         seat=p, deck=len(P.deck), handCount=len(P.hand), hand=[card(c) for c in P.hand] if own else None,
-        life=[dict(index=k, up=sl.up, card=card(sl.card) if sl.up else None, chip=bool(sl.chip)) for k, sl in enumerate(P.life)],
+        life=[dict(index=k, pos=life_pos(g, p, sl), up=sl.up, card=card(sl.card) if sl.up else None, chip=bool(sl.chip)) for k, sl in enumerate(P.life)],
         field=[ent(g, e, i) for i, e in enumerate(P.field)],
         graveyard=[card(c) for c in P.gy],
         runes=[dict(kind=r['kind'], card=card(r['card'])) for r in P.runes],

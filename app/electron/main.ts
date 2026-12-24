@@ -3,15 +3,27 @@
 import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron';
 import { spawn, type ChildProcess } from 'node:child_process';
 import * as path from 'node:path';
+import * as fs from 'node:fs';
 import { registerHosting, stopHosting } from './host';
 
 const isDev = !!process.env.VITE_DEV_SERVER_URL;
 let win: BrowserWindow | null = null;
 let server: ChildProcess | null = null;
 
-const SPLASH = `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><html><body style="margin:0;height:100vh;display:grid;place-items:center;
-  background:radial-gradient(circle at 50% 45%,#0b4a5e,#000 70%);color:#8fe3ff;font:600 15px/1.4 'Segoe UI',sans-serif;letter-spacing:.2em;text-transform:uppercase">
-  <div style="text-align:center"><div style="font-size:42px;letter-spacing:.12em;color:#d9f7ff;text-shadow:0 0 24px #8fe3ff">IGNARIS</div>Summoning…</div></body></html>`)}`;
+/** The window shown while the match server starts: just the Ignaris logo. */
+function splash(): string {
+  let logo = '';
+  try {
+    const f = app.isPackaged ? path.join(process.resourcesPath, 'assets', 'brand', 'logos', 'ignaris.webp')
+      : path.join(app.getAppPath(), '..', 'assets', 'brand', 'logos', 'ignaris.webp');
+    logo = 'data:image/webp;base64,' + fs.readFileSync(f).toString('base64');
+  } catch { /* no logo file: a plain black window */ }
+  return `data:text/html;charset=utf-8,${encodeURIComponent(`<!doctype html><html><head><style>
+    @keyframes in { from { opacity: 0; transform: scale(.94); } } @keyframes glow { 50% { filter: drop-shadow(0 0 34px rgba(143,227,255,.55)); } }
+    </style></head><body style="margin:0;height:100vh;display:grid;place-items:center;background:#000;overflow:hidden">
+    ${logo ? `<img src="${logo}" alt="Ignaris" style="width:min(440px,46vw);animation:in .6s ease both, glow 2.4s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(143,227,255,.3))">` : ''}
+    </body></html>`)}`;
+}
 
 /** Start a match server process. It prints IGNARIS_PORT <port> when ready. extraEnv: e.g. the friend-host settings. */
 export function spawnServer(extraEnv: NodeJS.ProcessEnv = {}, onExit?: (code: number | null, err: string) => void): Promise<{ port: number; proc: ChildProcess }> {
@@ -62,7 +74,7 @@ async function createWindow() {
   });
   win.removeMenu();
   win.once('ready-to-show', () => { win?.maximize(); win?.show(); });
-  await win.loadURL(SPLASH);
+  await win.loadURL(splash());
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   try {
     const port = await startServer();
