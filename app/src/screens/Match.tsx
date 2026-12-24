@@ -27,8 +27,8 @@ const sameSet = (a: number[], b: number[]) => a.length === b.length && [...a].so
 type Inspect = { def: CardDef; ent?: VEnt } | null;
 
 // Pacing: each change of the table stays on screen at least this long (ms), so a move and what it causes can be followed.
-const GAP: Record<string, number> = { slow: 1800, normal: 1100, fast: 450, instant: 0 };
-const FX_MS = 1050;                                   // deaths, shattered Life Cards and damage numbers play this long
+const GAP: Record<string, number> = { slow: 2500, normal: 1600, fast: 700, instant: 0 };
+const FX_MS = 1450;                                   // deaths, shattered Life Cards and damage numbers play this long
 type Dying = { k: number; seat: number; slot: number; ent: VEnt; slain: boolean };
 type Shatter = { k: number; seat: number; index: number };
 type Float = { k: number; delta: number };
@@ -77,6 +77,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const [shattered, setShattered] = useState<Shatter[]>([]);
   const [floats, setFloats] = useState<Record<number, Float>>({});
   const [acting, setActing] = useState<Action | null>(null);
+  const [quake, setQuake] = useState<{ k: number; shatter: boolean } | null>(null);
   const [drag, setDrag] = useState<{ k: number; x: number; y: number; over: string | null } | null>(null);
   const dragStart = useRef<{ k: number; x: number; y: number; moved: boolean } | null>(null);
   const queue = useRef<Msg[]>([]); const busy = useRef(false); const shown = useRef<View | null>(null);
@@ -100,6 +101,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         landing.current = fl.flights;
         if (d.dying.length) setDying((x) => [...x, ...d.dying]);
         if (d.shat.length) setShattered((x) => [...x, ...d.shat]);
+        // impact: the table shakes when an Entity is slain or a Life Card shatters, and flashes on a shatter
+        if (d.shat.length || d.dying.some((x) => x.slain)) { setQuake({ k, shatter: d.shat.length > 0 }); setTimeout(() => setQuake((q) => (q?.k === k ? null : q)), 650); }
         if (Object.keys(d.floats).length) setFloats((x) => ({ ...x, ...d.floats }));
         const any = d.dying.length + d.shat.length + Object.keys(d.floats).length;
         if (any) setTimeout(() => { setDying((x) => x.filter((y) => y.k !== k)); setShattered((x) => x.filter((y) => y.k !== k));
@@ -111,7 +114,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           const fx = show(m.view);
           if (m.action) { setToast({ ...m.action, k: m.seq }); setPhase(PHASE_OF[m.action.what] ?? 2); setActing(m.action); }
           if (speedRef.current === 'instant') return 0;
-          return Math.max(m.action ? GAP[speedRef.current] ?? 1100 : 0, fx ? fx + 120 : 0);
+          return Math.max(m.action ? GAP[speedRef.current] ?? 1600 : 0, fx ? fx + 260 : 0);
         }
         setActing(null);
         if (m.type === 'decision') { show(m.decision.view); setDecision(m.decision); setDecAt(Date.now()); setHideChoice(false); setPhase(PHASE_OF[m.decision.what] ?? 2); }
@@ -318,6 +321,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       mine && !attackers.length && handSel == null && abilityOpts(e.slot).length > 0 && 'has-ability',
       seat !== me && !!targetOpt(['ent', e.slot]) && 'can-target', mine && attackers.length > 0 && !!targetOpt(['own', e.slot]) && 'can-target',
       acting && acting.seat === seat && (acting.attackers?.includes(e.slot) || (acting.slot === e.slot && acting.kind !== 'summon')) && 'acting',
+      acting && acting.kind === 'attack' && acting.seat === seat && acting.attackers?.includes(e.slot) && (seat === me ? 'lunge-up' : 'lunge-down'),
+      e.uid != null && floats[e.uid] && floats[e.uid].delta < 0 && 'hit',
       acting && acting.target && ((acting.target[0] === 'ent' && seat === 1 - acting.seat) || (acting.target[0] === 'own' && seat === acting.seat)) && acting.target[1] === e.slot && 'targeted',
     ].filter(Boolean).join(' ');
     const fl = e.uid != null ? floats[e.uid] : undefined;
@@ -446,7 +451,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       </aside>
 
       {/* ================= BOARD ================= */}
-      <main className="board">
+      <main className={`board ${quake ? 'quake' : ''}`}>
+        {quake?.shatter && <div key={'imp' + quake.k} className="impact" />}
         <div className="mat opp" /><div className="mat me" />
         <div />
         {side(1 - me)}

@@ -21,7 +21,7 @@ from .seat import RemoteSeat, Abort, describe
 from .view import view
 
 DIFFICULTY = {'easy': 'greedy', 'normal': 'careful', 'hard': 'spike'}       # the playtester's bots, weakest to strongest
-SPEEDS = {'slow': 2.2, 'normal': 1.3, 'fast': 0.5, 'instant': 0.0}            # seconds a bot's choice stays on screen
+SPEEDS = {'slow': 2.8, 'normal': 1.75, 'fast': 0.75, 'instant': 0.0}            # seconds a bot's choice stays on screen
 
 DECISION_SECONDS = float(os.environ.get('IGNARIS_DECISION_SECONDS') or 90)         # online: time for each decision; when it runs out the server makes the safe choice for you
 STRIKES_TO_FORFEIT = 3         # online: decisions timed out in a row before a player forfeits (they have left)

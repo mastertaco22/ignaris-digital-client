@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { View } from '../api';
 import { CardBack, CardFace } from '../ui/Card';
 
-export const FLY_MS = 560;                 // one card's flight
+export const FLY_MS = 700;                 // one card's flight
 const STAGGER = 110;                       // between cards that move together
 const SLAIN_HOLD = 520;                    // a slain Entity shakes on the Field this long before it travels
 
