@@ -262,7 +262,7 @@
 @keyframes aimed { from { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px rgba(255,61,94,.7), 0 0 14px rgba(255,61,94,.5); }
   to { box-shadow: 0 0 0 1.5px #000, 0 0 0 5px var(--shatter), 0 0 38px rgba(255,61,94,.95); } }
 .match-screen .float { position: absolute; left: 50%; top: 30%; z-index: 9; translate: -50% 0; pointer-events: none; font-family: var(--display);
-  font-style: italic; font-size: clamp(26px, 2.7vw, 42px); line-height: 1; -webkit-text-stroke: 1.5px #000; paint-order: stroke fill;
+  font-style: italic; font-size: clamp(22px, 2.2vw, 34px); line-height: 1; -webkit-text-stroke: 1.5px #000; paint-order: stroke fill;
   text-shadow: 0 3px 0 #000, 0 0 18px currentColor; animation: float-up 1.45s ease-out forwards; }
 .match-screen .float.down { color: #ff4d64; } .match-screen .float.up { color: #6dff8a; }
 @keyframes float-up { 0% { opacity: 0; transform: translateY(20%) scale(.6); } 15% { opacity: 1; transform: translateY(0) scale(1.15); }
@@ -366,28 +366,3 @@
 .phone .match-screen .stack .count .hex { --size: 26px; font-size: 13px; }
 /* phones: the bottom row's Deck / Graveyard labels sit at the top of their zones, clear of the count badges */
 .phone .match-screen .tbl.bottom .deckspot > .in-l, .phone .match-screen .tbl.bottom .gyzone > .in-l { top: 6px; bottom: auto; }
-
-/* ---------- impact ---------- */
-/* an attacker winds up and strikes toward the other side of the table */
-.match-screen .ent.lunge-up > .card { animation: lunge-up .75s cubic-bezier(.5,0,.3,1) .15s both; }
-.match-screen .ent.lunge-down > .card { animation: lunge-down .75s cubic-bezier(.5,0,.3,1) .15s both; }
-@keyframes lunge-up { 0% { transform: translateY(-7%) scale(1.06); } 35% { transform: translateY(6%) scale(1.02); }
-  62% { transform: translateY(-34%) scale(1.14); filter: brightness(1.35); } 100% { transform: translateY(-7%) scale(1.06); } }
-@keyframes lunge-down { 0% { transform: translateY(7%) scale(1.06); } 35% { transform: translateY(-6%) scale(1.02); }
-  62% { transform: translateY(34%) scale(1.14); filter: brightness(1.35); } 100% { transform: translateY(7%) scale(1.06); } }
-/* an Entity that takes damage flashes red and recoils */
-.match-screen .ent.hit > .card { animation: hit .65s ease-out; }
-@keyframes hit { 0% { filter: brightness(2.6) saturate(0) sepia(1) hue-rotate(-50deg) saturate(6); box-shadow: 0 0 0 3px #ff3d5e, 0 0 40px rgba(255,61,94,.95); }
-  18% { translate: -7% 3%; rotate: -3deg; } 36% { translate: 6% -2%; rotate: 2.5deg; } 56% { translate: -3% 1%; rotate: -1deg; filter: brightness(1.3); }
-  100% { translate: 0 0; rotate: 0deg; filter: none; } }
-/* the table shakes when something is slain or a Life Card shatters */
-.match-screen .board.quake .tbl, .match-screen .board.quake .midline { animation: quake .55s cubic-bezier(.36,.07,.19,.97) both; }
-@keyframes quake { 10%, 90% { transform: translate(-2px, 1px); } 20%, 80% { transform: translate(4px, -2px); }
-  30%, 50%, 70% { transform: translate(-7px, 3px); } 40%, 60% { transform: translate(7px, -3px); } }
-/* a shattered Life Card flashes the whole table */
-.match-screen .impact { position: fixed; inset: 0; z-index: 55; pointer-events: none;
-  background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.28), rgba(255,61,94,.22) 35%, transparent 70%); animation: impact .6s ease-out forwards; }
-@keyframes impact { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .match-screen .board.quake .tbl, .match-screen .board.quake .midline, .match-screen .ent.lunge-up > .card, .match-screen .ent.lunge-down > .card { animation: none; }
-}
