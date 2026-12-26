@@ -366,3 +366,12 @@
 .phone .match-screen .stack .count .hex { --size: 26px; font-size: 13px; }
 /* phones: the bottom row's Deck / Graveyard labels sit at the top of their zones, clear of the count badges */
 .phone .match-screen .tbl.bottom .deckspot > .in-l, .phone .match-screen .tbl.bottom .gyzone > .in-l { top: 6px; bottom: auto; }
+
+/* an effect's choice made on the board: the cards that can be chosen pulse light blue */
+.match-screen .ent.pickable, .match-screen .lifecard.pickable { cursor: pointer; }
+.match-screen .ent.pickable > .card, .match-screen .lifecard.pickable { animation: pickable 1s ease-in-out infinite alternate; }
+@keyframes pickable { from { box-shadow: 0 0 0 1.5px #000, 0 0 0 3px rgba(143,227,255,.6), 0 0 10px rgba(143,227,255,.35); }
+  to { box-shadow: 0 0 0 1.5px #000, 0 0 0 4px var(--sparr), 0 0 26px rgba(143,227,255,.85); } }
+.match-screen .pick-prompt { display: grid; gap: 8px; padding: 4px 2px; }
+.match-screen .pick-prompt h4 { margin: 0; font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 19px; line-height: 1.15; color: var(--sparr-hot); }
+.match-screen .pick-prompt .btn { justify-self: start; }

@@ -9,7 +9,7 @@ of what is legal: a client can only ever choose one of the options the engine of
 """
 import queue, threading
 from .engine import engine, printed_text
-from .view import view, life_pos
+from .view import view, life_pos, base_name
 
 
 class Abort(Exception):
@@ -34,7 +34,7 @@ def _describe(g, p, x):
     if isinstance(x, bool): return dict(kind='yesno', label='Yes' if x else 'No', value=x)
     if isinstance(x, int): return dict(kind='number', label=str(x), value=x)
     if isinstance(x, engine.Card): return dict(kind='card', label=x.d['name'], uid=x.uid, name=x.d['name'])
-    if isinstance(x, engine.Ent): return dict(kind='entity', label=x.label, uid=x.card.uid if x.card is not None else None, ctrl=x.ctrl,
+    if isinstance(x, engine.Ent): return dict(kind='entity', label=x.label, name=base_name(x), uid=x.card.uid if x.card is not None else None, ctrl=x.ctrl,
                                               slot=g.P[x.ctrl].field.index(x) if x in g.P[x.ctrl].field else None)
     if isinstance(x, engine.Slot):
         owner = 0 if x in g.P[0].life else 1

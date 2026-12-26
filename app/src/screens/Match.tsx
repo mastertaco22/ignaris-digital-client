@@ -77,6 +77,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const [shattered, setShattered] = useState<Shatter[]>([]);
   const [floats, setFloats] = useState<Record<number, Float>>({});
   const [acting, setActing] = useState<Action | null>(null);
+  const [pickList, setPickList] = useState(false);   // an on-table choice shown as a list instead
   const [drag, setDrag] = useState<{ k: number; x: number; y: number; over: string | null } | null>(null);
   const dragStart = useRef<{ k: number; x: number; y: number; moved: boolean } | null>(null);
   const queue = useRef<Msg[]>([]); const busy = useRef(false); const shown = useRef<View | null>(null);
@@ -157,7 +158,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     prevUids.current = now; if (added.size && !landing.current.length) setFresh(added);
     if (logRef.current) logRef.current.scrollTop = 1e6;
   }, [view]);
-  useEffect(() => { setAttackers([]); setHandSel(null); setMenu(null); }, [decision?.id]);
+  useEffect(() => { setAttackers([]); setHandSel(null); setMenu(null); setPickList(false); }, [decision?.id]);
   useLayoutEffect(() => {
     if (!landing.current.length) return;
     const fs = land(landing.current); landing.current = [];
@@ -205,7 +206,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       if (swallow) { swallow = false; e.stopPropagation(); e.preventDefault(); return; }       // the hold already opened it
       const el = e.target as Element;
       // a tap that plays, attacks, targets, mutates or answers a prompt does that, as before
-      if (el.closest('.zoom, button, .opt-card, .playable, .selected, .ready, .chosen, .mutable, .has-ability, .can-target')) return;
+      if (el.closest('.zoom, button, .opt-card, .playable, .selected, .ready, .chosen, .mutable, .has-ability, .can-target, .pickable')) return;
       if (el.closest('.card, .ent') && inspectRef.current(el)) setZoom(true);
     };
     const menu = (e: Event) => e.preventDefault();
@@ -224,6 +225,12 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const me = watch ? 0 : (view.you ?? 0);
   const names = view.names;
   const board = decision && (decision.what === 'main' || decision.what === 'strike') ? decision : null;
+  // an effect asks to choose Entities or Life Cards that are on the table: they glow on the board and are chosen there
+  const onTable = (o: Option) => (o.kind === 'entity' && o.slot != null && o.ctrl != null) || o.kind === 'life';
+  const boardPick = decision && decision.what === 'pick' && !pickList && decision.options.some(onTable)
+    && decision.options.every((o) => onTable(o) || o.kind === 'pass' || o.kind === 'yesno') ? decision : null;
+  const pickEnt = (seat: number, e: VEnt) => boardPick?.options.find((o) => o.kind === 'entity' && o.ctrl === seat && o.slot === e.slot);
+  const pickLife = (seat: number, l?: VLife) => (l ? boardPick?.options.find((o) => o.kind === 'life' && o.owner === seat && o.index === l.index) : undefined);
   const opts = board?.options || [];
   const P = view.players[me], O = view.players[1 - me];
 
@@ -316,7 +323,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       mine && board?.what === 'strike' && canAttackWith.has(e.slot) && 'ready', mine && attackers.includes(e.slot) && 'chosen',
       mine && handSel != null && mutateOpts.some((o) => o.slot === e.slot) && 'mutable',
       mine && !attackers.length && handSel == null && abilityOpts(e.slot).length > 0 && 'has-ability',
-      seat !== me && !!targetOpt(['ent', e.slot]) && 'can-target', mine && attackers.length > 0 && !!targetOpt(['own', e.slot]) && 'can-target',
+      seat !== me && !!targetOpt(['ent', e.slot]) && 'can-target', !!pickEnt(seat, e) && 'pickable', mine && attackers.length > 0 && !!targetOpt(['own', e.slot]) && 'can-target',
       acting && acting.seat === seat && (acting.attackers?.includes(e.slot) || (acting.slot === e.slot && acting.kind !== 'summon')) && 'acting',
       acting && acting.target && ((acting.target[0] === 'ent' && seat === 1 - acting.seat) || (acting.target[0] === 'own' && seat === acting.seat)) && acting.target[1] === e.slot && 'targeted',
     ].filter(Boolean).join(' ');
@@ -325,7 +332,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     const ud = (v: number, b: number) => (v > b ? 'up' : v < b ? 'down' : '');
     return (
       <div className={`${cls} ${dz.includes('drop-over') && drag && dropOpts(drag.k, 'ent:' + e.slot).some((o) => o.kind === 'mutate') ? 'drop-over' : ''}`}
-        data-drop={mine ? 'ent:' + e.slot : undefined} data-uid={e.uid ?? undefined} onMouseEnter={() => show(e.rulesName, e)} onClick={() => (mine ? clickOwnEnt(e) : clickOppEnt(e))}>
+        data-drop={mine ? 'ent:' + e.slot : undefined} data-uid={e.uid ?? undefined} onMouseEnter={() => show(e.rulesName, e)} onClick={() => { const po = pickEnt(seat, e); if (po) return answer(po); mine ? clickOwnEnt(e) : clickOppEnt(e); }}>
         {e.symbiotes.length > 0 && <span className="symcount" title={e.symbiotes.map((y) => y.name).join(', ')}>+{e.symbiotes.length}</span>}
         {e.symbiotes.length > 0 && <div className="syms">{e.symbiotes.map((y, k) =>
           <CardFace key={y.uid} data-uid={y.uid} name={y.rulesName} style={{ ['--i' as string]: e.symbiotes.length - k, zIndex: -1 - (e.symbiotes.length - k) }} onMouseEnter={(ev) => { ev.stopPropagation(); show(y.rulesName); }} />)}</div>}
@@ -369,11 +376,14 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           const aimed = acting?.target?.[0] === 'life' && seat === 1 - acting.seat && (acting.target[1] === l?.index || (acting.target[1] === 'down' && l && !l.up));
           if (!l) return <div className="zone lslot" key={k} data-z={`life-${seat}-${k}`} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className="lifecard gone" />
             {sh && <div key={sh.k} className="shatter"><i /><i /></div>}</div>;
+          const lp = pickLife(seat, l);
           const tgt = top && attackers.length > 0 && !!targetOpt(l.up ? ['life', l.index] : ['life', 'down']);
+          const ld = l.up ? lookup(l.card?.rulesName) : undefined;
           return (
-            <div key={k} className="zone lslot" data-z={`life-${seat}-${k}`} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''} ${aimed ? 'targeted' : ''}`} onClick={() => top && clickOppLife(l)}
+            <div key={k} className="zone lslot" data-z={`life-${seat}-${k}`} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''} ${lp ? 'pickable' : ''} ${aimed ? 'targeted' : ''}`} onClick={() => (lp ? answer(lp) : top && clickOppLife(l))}
               onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
               {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
+              {ld && ld.hp != null && <div className="stats"><span className="stat hp"><small>HP</small>{ld.hp}</span><span className="stat atk"><small>ATK</small>{ld.atk}</span></div>}
               {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
             </div></div>
           );
@@ -462,10 +472,10 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         {hand(me)}
         {drag && P.hand?.[drag.k] && <div className="drag-card" style={{ left: drag.x, top: drag.y }}><CardFace name={P.hand[drag.k].rulesName} /></div>}
         {toast && !over && <div key={toast.k} className="toast" style={{ ['--c' as string]: toast.seat === me && !watch ? 'var(--sparr)' : '#ff9aa5' }}><b>{names[toast.seat]}</b>{toast.label}</div>}
-        {decision && !board && <ChoiceDialog d={decision} hidden={hideChoice} setHidden={setHideChoice} answer={answer} names={names} me={me} onInspect={show} left={left} />}
+        {decision && !board && !boardPick && <ChoiceDialog d={decision} hidden={hideChoice} setHidden={setHideChoice} answer={answer} names={names} me={me} onInspect={show} left={left} />}
         {menu && <div className="panel choice">
           <div className="tools"><h3>{menu.title}</h3><button className="btn sm ghost" onClick={() => setMenu(null)}>Close</button></div>
-          {menu.opts.length ? <div className="row">{menu.opts.map((o, i) => <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={show} />)}</div>
+          {menu.opts.length ? <div className={menu.opts.every((o) => lookup(o.name || o.card)) ? 'opts' : 'row'}>{menu.opts.map((o, i) => <OptButton key={i} o={o} onClick={() => answer(o)} onInspect={show} />)}</div>
             : <div className="opts">{view.players[menu.title.startsWith(names[me]) ? me : menu.title.startsWith(names[1 - me]) ? 1 - me : me].graveyard.map((g) =>
               <div key={g.uid} className="opt-card"><CardFace name={g.rulesName} onMouseEnter={() => show(g.rulesName)} /><span>{g.name}</span></div>)}</div>}
         </div>}
@@ -496,11 +506,15 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           </div>
         ) : (
           <div className="panel actions">
-            <div className="panel-head"><span className="label" style={{ fontSize: 12 }}>{board ? `${board.what === 'main' ? 'Main' : 'Strike'} Phase · your options` : over ? 'Match over' : 'Waiting'}</span>
+            <div className="panel-head"><span className="label" style={{ fontSize: 12 }}>{board ? `${board.what === 'main' ? 'Main' : 'Strike'} Phase · your options` : boardPick ? 'Your choice' : over ? 'Match over' : 'Waiting'}</span>
               {left != null && <span className={`timer ${left < 15 ? 'low' : ''}`} title="Time left for this choice. When it runs out, the safe choice is made for you.">{Math.ceil(left)}s</span>}</div>
             {dropped && !over && <div className="acts-hint" style={{ color: '#ffb3bd' }}>Connection lost. Reconnecting…</div>}
             <div className="list">
-              {!board && !over && <div className="waiting"><i />{decision ? 'Make your choice on the board' : `${names[1 - me]} is thinking…`}</div>}
+              {boardPick && <div className="pick-prompt"><h4>{boardPick.text || 'Choose'}</h4>
+                <div className="acts-hint">{ANDROID ? 'Tap' : 'Click'} one of the glowing cards on the board.</div>
+                {boardPick.options.filter((o) => !onTable(o)).map((o, i) => <button key={i} className="act" onClick={() => answer(o)}><span>{o.label}</span></button>)}
+                <button className="btn sm ghost" onClick={() => setPickList(true)}>Show the choices as cards</button></div>}
+              {!board && !boardPick && !over && <div className="waiting"><i />{decision ? 'Make your choice on the board' : `${names[1 - me]} is thinking…`}</div>}
               {board?.what === 'strike' && <div className="acts-hint">{attackers.length
                 ? `${attackers.length} attacker${attackers.length > 1 ? 's' : ''}: ${total} ATK. Now click a target, or click an attacker again to drop it.`
                 : attackOpts.length ? 'Click your glowing Entities to choose attackers, then click a target.' : 'None of your Entities can attack now.'}</div>}
@@ -547,9 +561,9 @@ function Plate({ name, p, active, art, color, sub, deck }: { name: string; p: Vi
 }
 
 function OptButton({ o, onClick, onInspect }: { o: Option; onClick: () => void; onInspect: (n?: string | null) => void }) {
-  const d = lookup(o.name);
+  const d = lookup(o.name || o.card);
   if (d && ['card', 'entity', 'summon', 'rune', 'revive', 'counter', 'mutate', 'charge', 'ability'].includes(o.kind))
-    return <button className="opt-card" onClick={onClick} onMouseEnter={() => onInspect(o.name)}><CardFace def={d} /><span>{o.label}</span></button>;
+    return <button className="opt-card" onClick={onClick} onMouseEnter={() => onInspect(d.name)}><CardFace def={d} /></button>;
   return <button className={`btn sm ${o.kind === 'pass' ? 'ghost' : ''}`} onClick={onClick}>{o.label}</button>;
 }
 

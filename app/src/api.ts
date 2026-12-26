@@ -32,7 +32,7 @@ export interface View {
 }
 export interface Option {
   kind: string; label: string; uid?: number | null; name?: string; hand?: number; gy?: number; slot?: number | null; target?: any;
-  attackers?: number[]; ctrl?: number; owner?: number; index?: number; pos?: number; value?: any; ability?: string; type?: string;
+  attackers?: number[]; ctrl?: number; owner?: number; index?: number; pos?: number; card?: string; value?: any; ability?: string; type?: string;
 }
 export interface Decision {
   id: number; seat: number; what: 'mulligan' | 'main' | 'strike' | 'discard' | 'pick' | 'respond' | 'counter';
