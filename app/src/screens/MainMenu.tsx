@@ -9,6 +9,18 @@ const FAN = ['Grillian', 'Watunga', 'Wretch'];
 const tcol = (t: string) => `var(--${t === 'SPARR' ? 'sparr' : t.toLowerCase()})`;
 const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
+// The home screen's background: the prologue illustrations in story order, then the Groak vs Arantiko battle playmat.
+// pos frames each picture beside the menu; core marks the Sparr core, which gets the glow and light rays.
+const SLIDES: { src: string; pos: string; origin: string; core?: boolean; size?: string; fade?: boolean }[] = [
+  { src: 'art/prologue-1.webp', pos: '55% 50%', origin: '55% 50%' },
+  { src: 'art/prologue-2.webp', pos: '62% 40%', origin: '62% 45%', core: true },
+  { src: 'art/prologue-3.webp', pos: '60% 35%', origin: '60% 40%' },
+  { src: 'art/prologue-4.webp', pos: '45% 50%', origin: '70% 55%' },
+  // the playmat is wide: Arantiko fills its left half, so it slides right to stand beside the menu, its left edge fading out
+  { src: 'mats/battle-playmat.webp', pos: 'var(--shift) 50%', origin: '60% 50%', size: 'auto 100%', fade: true },
+];
+const SLIDE_MS = 9000;
+
 export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckStore }) {
   const art = useRef<HTMLDivElement>(null), fan = useRef<HTMLDivElement>(null);
   const [settings, setSettings] = useState<Settings>(loadSettings());
@@ -22,6 +34,13 @@ export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckSt
   const cover = deck && Object.keys(deck.cards).map(card).filter((c) => c && c.type !== 'SPARR').sort((a, b) => (b!.level ?? 0) - (a!.level ?? 0))[0];
   const cards = catalog().cards;
   const es = catalog().sets.find((s) => /echo/i.test(s.name));
+
+  const [slide, setSlide] = useState(0);
+  useEffect(() => {                                                  // the background cycles through the lore art
+    SLIDES.forEach((s) => { new Image().src = `/assets/brand/${s.src}`; });
+    const t = setInterval(() => setSlide((i) => (i + 1) % SLIDES.length), SLIDE_MS);
+    return () => clearInterval(t);
+  }, []);
 
   useEffect(() => {
     const move = (e: PointerEvent) => {
@@ -38,8 +57,12 @@ export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckSt
   const tile = (i: number, t: string, img: string): CSSProperties => ({ ['--i' as string]: i, ['--t' as string]: t, ['--img' as string]: `url('/assets/brand/${img}')` });
 
   return (
-    <div className="stage menu-screen">
-      <div className="keyart" ref={art} /><div className="core-glow" /><div className="burst" /><div className="shade" />
+    <div className={`stage menu-screen ${SLIDES[slide].core ? 'core' : ''}`}>
+      <div className="keyart" ref={art}>
+        {SLIDES.map((s, i) => <div key={s.src} className={`slide ${i === slide ? 'on' : ''}`}
+          style={{ backgroundImage: `url('/assets/brand/${s.src}')`, backgroundPosition: s.pos, backgroundSize: s.size, ['--o' as string]: s.origin, ['--shift' as string]: '24vw' }}
+          data-fade={s.fade ? '' : undefined} />)}
+      </div><div className="core-glow" /><div className="burst" /><div className="shade" />
       <Shards n={55} /><div className="embers">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ ['--k' as string]: i }} />)}</div>
 
       {/* ---------- HUD ---------- */}

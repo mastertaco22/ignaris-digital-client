@@ -2,14 +2,26 @@
 .menu-screen.stage { position: fixed; inset: 0; overflow: hidden; background: #000; --hud: 70px; --dock: 82px; --pad: clamp(18px, 2.6vw, 44px); --cut: 18px; }
 
 /* ---------- background: key art, Sparr core light, embers ---------- */
-.menu-screen .keyart { position: absolute; inset: -4%; background: url('/assets/brand/art/prologue-2.webp') 62% 40% / cover no-repeat; animation: breathe 22s ease-in-out infinite alternate; transform-origin: 62% 45%; transition: translate .4s ease-out; }
+.menu-screen .keyart { position: absolute; inset: -4%; transition: translate .4s ease-out; }
+.menu-screen .keyart .slide { position: absolute; inset: 0; background-size: cover; background-repeat: no-repeat; opacity: 0; transition: opacity 1.8s ease-in-out;
+    animation: breathe 22s ease-in-out infinite alternate; transform-origin: var(--o, 50% 50%); }
+.menu-screen .keyart .slide:nth-child(even) { animation-direction: alternate-reverse; }
+.menu-screen .keyart .slide.on { opacity: 1; }
+/* the battle playmat: fade its left edge into the dark, and hide the logo printed on it (the app already shows one) */
+.menu-screen .keyart .slide[data-fade] { --lx: calc(var(--shift) + 24vh);
+    -webkit-mask: linear-gradient(90deg, transparent var(--shift), #000 calc(var(--shift) + 12vw)), radial-gradient(ellipse 30vh 15vh at var(--lx) 14%, transparent 60%, #000 100%);
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(90deg, transparent var(--shift), #000 calc(var(--shift) + 12vw)), radial-gradient(ellipse 30vh 15vh at var(--lx) 14%, transparent 60%, #000 100%);
+    mask-composite: intersect; }
 @keyframes breathe { from { transform: scale(1.03); } to { transform: scale(1.11) translate(-1.5%, 1%); } }
-.menu-screen .burst { position: absolute; left: 64%; top: 46%; width: 220vmax; height: 220vmax; translate: -50% -50%; mix-blend-mode: screen; opacity: .2;
+.menu-screen .burst { position: absolute; left: 64%; top: 46%; width: 220vmax; height: 220vmax; translate: -50% -50%; mix-blend-mode: screen; opacity: 0; transition: opacity 1.8s;
     background: repeating-conic-gradient(from 0deg, rgba(190, 240, 255, .9) 0deg .35deg, transparent .35deg 4.2deg);
     -webkit-mask: radial-gradient(circle, transparent 7%, #000 18%, transparent 52%); mask: radial-gradient(circle, transparent 7%, #000 18%, transparent 52%); animation: spin 160s linear infinite; }
 @keyframes spin { to { rotate: 360deg; } }
 .menu-screen .core-glow { position: absolute; left: 64%; top: 46%; width: 50vmin; height: 50vmin; translate: -50% -50%; border-radius: 50%;
-    background: radial-gradient(circle, rgba(143, 227, 255, .5), rgba(30, 160, 210, .16) 45%, transparent 70%); mix-blend-mode: screen; animation: pulse 4.5s ease-in-out infinite; }
+    background: radial-gradient(circle, rgba(143, 227, 255, .5), rgba(30, 160, 210, .16) 45%, transparent 70%); mix-blend-mode: screen; animation: pulse 4.5s ease-in-out infinite; filter: opacity(0); transition: filter 1.8s; }
+.menu-screen.core .burst { opacity: .2; }
+.menu-screen.core .core-glow { filter: opacity(1); }   /* only on the Sparr core picture */
 @keyframes pulse { 50% { opacity: .55; transform: scale(.92); } }
 .menu-screen .shade { position: absolute; inset: 0; background:
     radial-gradient(ellipse 70% 90% at 64% 48%, transparent 30%, rgba(0,0,0,.75) 100%),
