@@ -23,6 +23,7 @@ def gained(e):
 
 def base_name(e):
     """The engine's name for the Entity's own card: gaining another card's effect (Kelegrin) does not change the card."""
+    if getattr(e, 'fxn', None) == 'stay' and e.card is not None: return e.card.d['name']   # Mog / Regu staying on the field: its own card
     if not gained(e): return e.name
     fxn = e.fxn; e.fxn = None
     try: return e.name
@@ -68,7 +69,10 @@ def player(g, p, me):
         life=[dict(index=k, pos=life_pos(g, p, sl), up=sl.up, card=card(sl.card) if sl.up else None, chip=bool(sl.chip)) for k, sl in enumerate(P.life)],
         field=[ent(g, e, i) for i, e in enumerate(P.field)],
         graveyard=[card(c) for c in P.gy],
-        runes=[dict(kind=r['kind'], card=card(r['card'])) for r in P.runes],
+        # a Rune that stays in play; a Krona Chip says which Life Card (by table seat) it is attached to
+        runes=[dict(kind=r['kind'], card=card(r['card']),
+                    lifePos=life_pos(g, p, r['slot']) if r['kind'] == 'KronaChip' and any(r.get('slot') is x for x in P.life) else None)
+               for r in P.runes],
         sparr=dict(charged=P.charged, exerted=P.exerted, level=P.level, effectiveLevel=g.lvl(p), mirror=P.mirror),
         noAttack=P.no_attack)
 

@@ -23,7 +23,7 @@ export interface VEnt {
 export interface VLife { index: number; pos: number; up: boolean; card: VCard | null; chip: boolean }
 export interface VPlayer {
   seat: number; deck: number; handCount: number; hand: VCard[] | null; life: VLife[]; field: VEnt[]; graveyard: VCard[];
-  runes: { kind: string; card: VCard }[]; sparr: { charged: number; exerted: number; level: number; effectiveLevel: number; mirror: number | null };
+  runes: { kind: string; card: VCard; lifePos?: number | null }[]; sparr: { charged: number; exerted: number; level: number; effectiveLevel: number; mirror: number | null };
   noAttack: boolean;
 }
 export interface View {

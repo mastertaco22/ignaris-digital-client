@@ -28,6 +28,8 @@ type Inspect = { def: CardDef; ent?: VEnt } | null;
 
 // Pacing: each change of the table stays on screen at least this long (ms), so a move and what it causes can be followed.
 const GAP: Record<string, number> = { slow: 2500, normal: 1600, fast: 700, instant: 0 };
+// a new turn: a banner sweeps across the table and play holds this long (ms) so the change of turn is clear
+const TURN_MS: Record<string, number> = { slow: 2600, normal: 2000, fast: 1100, instant: 0 };
 const FX_MS = 1450;                                   // deaths, shattered Life Cards and damage numbers play this long
 type Dying = { k: number; seat: number; slot: number; ent: VEnt; slain: boolean };
 type Shatter = { k: number; seat: number; index: number };
@@ -61,6 +63,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const [dropped, setDropped] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState<{ seat: number; label: string; k: number } | null>(null);
+  const [turnBanner, setTurnBanner] = useState<{ turn: number; seat: number; ms: number } | null>(null);
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState(config.speed);
   const [phase, setPhase] = useState(1);
@@ -97,6 +100,11 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         const prev = shown.current; shown.current = v; setView(v);
         if (!prev || speedRef.current === 'instant') return 0;
         const k = ++fxK.current, d = diff(prev, v, k);
+        if (v.turn > 0 && v.turn !== prev.turn && v.current != null) {
+          const t = TURN_MS[speedRef.current] ?? 2000, turn = v.turn;
+          setTurnBanner({ turn, seat: v.current, ms: t }); setTimeout(() => setTurnBanner((b) => (b?.turn === turn ? null : b)), t);
+          return t;
+        }
         const fl = plan(prev, v, new Set(d.dying.filter((x) => x.slain && x.ent.uid != null).map((x) => x.ent.uid!)), flyK.current);
         landing.current = fl.flights;
         if (d.dying.length) setDying((x) => [...x, ...d.dying]);
@@ -357,7 +365,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
     return (
       <div className={`tbl ${top ? 'top' : 'bottom'}`}>
         <div className={`zone field ${top ? 'theirs' : 'mine'} ${!top && !watch ? dropCls('field') : ''}`} data-drop={!top && !watch ? 'field' : undefined}><span className="in-l">Field</span>
-          <div className="runes">{S.runes.map((r) => <CardFace key={r.card.uid} data-uid={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
+          <div className="runes">{S.runes.filter((r) => r.lifePos == null).map((r) => <CardFace key={r.card.uid} data-uid={r.card.uid} name={r.card.rulesName} onMouseEnter={() => show(r.card.rulesName)} />)}</div>
           {[0, 1, 2, 3].map((k) => { const e = S.field[k]; return <div className="slot" key={k} style={{ gridColumn: k + 4 }}><span className="n">{k + 1}</span>{e && entity(e, seat)}
             {dying.filter((d) => d.seat === seat && d.slot === k).map((d) => <div key={d.k + ':' + d.ent.uid} className={`fx-dying ${d.slain ? 'slain' : 'left'}`}><CardFace name={d.ent.rulesName} />{d.slain && <span className="rip">Slain</span>}</div>)}</div>; })}
           {S.field.slice(4).map((e, i) => <div className="slot" key={'x' + e.slot} style={{ gridColumn: 9 + (i % 2) }}>{entity(e, seat)}</div>)}
@@ -382,6 +390,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           return (
             <div key={k} className="zone lslot" data-z={`life-${seat}-${k}`} style={{ gridColumn: k + 4 }}><span className="in-l">Life Card</span><div className={`lifecard ${l.up ? 'up' : ''} ${tgt ? 'can-target' : ''} ${lp ? 'pickable' : ''} ${aimed ? 'targeted' : ''}`} onClick={() => (lp ? answer(lp) : top && clickOppLife(l))}
               onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
+              {S.runes.filter((r) => r.lifePos === k).map((r) => <CardFace key={r.card.uid} className="chip-card" data-uid={r.card.uid} name={r.card.rulesName}
+                onMouseEnter={(ev) => { ev.stopPropagation(); show(r.card.rulesName); }} />)}
               {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
               {ld && ld.hp != null && <div className="stats"><span className="stat hp"><small>HP</small>{ld.hp}</span><span className="stat atk"><small>ATK</small>{ld.atk}</span></div>}
               {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
@@ -443,7 +453,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         </div>
   );
   return (
-    <div ref={rootRef} className={`match-screen ${watch ? 'watch' : ''}`}>
+    <div ref={rootRef} className={`match-screen ${watch ? 'watch' : ''} ${boardPick ? 'picking' : ''}`}>
       {/* ================= LEFT RAIL: players + card inspector ================= */}
       <aside className="rail left">
         <Plate name={names[1 - me]} p={O} active={view.current === 1 - me} art="kerugel" color="var(--lord)" sub={watch ? (config.bots?.[1 - me] || '') : ''} deck={net ? net.opponent.deck : undefined} />
@@ -471,6 +481,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         {hand(1 - me)}
         {hand(me)}
         {drag && P.hand?.[drag.k] && <div className="drag-card" style={{ left: drag.x, top: drag.y }}><CardFace name={P.hand[drag.k].rulesName} /></div>}
+        {turnBanner && !over && <div key={'tb' + turnBanner.turn} className={`turn-banner ${!watch && turnBanner.seat === me ? 'mine' : 'theirs'}`} style={{ ['--tb' as string]: `${turnBanner.ms}ms` }}>
+          <div className="tb-in"><span className="tb-n">Turn {turnBanner.turn}</span><b>{watch ? `${names[turnBanner.seat]}'s turn` : turnBanner.seat === me ? 'Your turn' : `${names[turnBanner.seat]}'s turn`}</b></div></div>}
         {toast && !over && <div key={toast.k} className="toast" style={{ ['--c' as string]: toast.seat === me && !watch ? 'var(--sparr)' : '#ff9aa5' }}><b>{names[toast.seat]}</b>{toast.label}</div>}
         {decision && !board && !boardPick && <ChoiceDialog d={decision} hidden={hideChoice} setHidden={setHideChoice} answer={answer} names={names} me={me} onInspect={show} left={left} />}
         {menu && <div className="panel choice">

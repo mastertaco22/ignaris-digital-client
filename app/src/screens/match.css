@@ -64,7 +64,7 @@
 .match-screen .ent.target .card, .match-screen .lifecard.target { box-shadow: 0 0 0 1.5px #000, 0 0 0 4px var(--shatter), 0 0 34px rgba(255,61,94,.8) !important; }
 .match-screen .ent:hover:not(.exerted) { transform: translateY(-4%) scale(1.03); }
 .match-screen .life { display: flex; gap: .7vw; align-items: center; padding: 0 1vw; height: 100%; }
-.match-screen .lifecard { height: calc(var(--bh) - 1.6vh); aspect-ratio: var(--card-ratio); position: relative; border-radius: 6px; transition: transform .3s var(--ease-pop), box-shadow .3s; cursor: pointer; }
+.match-screen .lifecard { height: calc(var(--bh) - 1.6vh); aspect-ratio: var(--card-ratio); position: relative; isolation: isolate; border-radius: 6px; transition: transform .3s var(--ease-pop), box-shadow .3s; cursor: pointer; }
 .match-screen .lifecard .card { height: 100%; }
 .match-screen .lifecard.up::before { content: 'REVEALED'; position: absolute; left: 50%; top: -9px; translate: -50% 0; z-index: 2; font-family: var(--label); font-size: 8px; letter-spacing: .12em; padding: 0 5px; border-radius: 3px; background: #000; color: var(--sparr); border: 1px solid var(--line-strong); }
 .match-screen .lifecard.gone { border: 1.5px dashed rgba(255, 61, 94, .35); }
@@ -375,3 +375,22 @@
 .match-screen .pick-prompt { display: grid; gap: 8px; padding: 4px 2px; }
 .match-screen .pick-prompt h4 { margin: 0; font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: 19px; line-height: 1.15; color: var(--sparr-hot); }
 .match-screen .pick-prompt .btn { justify-self: start; }
+
+/* a Krona Chip sits tucked behind the Life Card it is attached to */
+.match-screen .lifecard > .chip-card { position: absolute; inset: 0; z-index: -1; transform: translate(16%, 5%) rotate(7deg); filter: brightness(.95);
+  box-shadow: 0 0 0 1.5px #000, 0 0 14px rgba(255,207,58,.45); }
+/* while an effect asks you to choose on the board, your hand steps aside so it cannot cover your Life Cards */
+.match-screen.picking .hand.me { pointer-events: none; opacity: .35; translate: 0 45%; transition: translate .3s, opacity .3s; }
+
+/* a new turn: a band sweeps across the table */
+.match-screen .turn-banner { position: absolute; left: 0; right: 0; top: 50%; translate: 0 -50%; z-index: 70; pointer-events: none; display: grid; place-items: center;
+  --c: var(--sparr); animation: tb-band var(--tb, 2s) ease both; }
+.match-screen .turn-banner.theirs { --c: #ff8a99; }
+.match-screen .turn-banner::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(0,0,0,.88) 18%, rgba(0,0,0,.88) 82%, transparent);
+  border-block: 2px solid var(--c); box-shadow: 0 0 40px color-mix(in srgb, var(--c) 45%, transparent); }
+.match-screen .turn-banner .tb-in { position: relative; display: grid; justify-items: center; padding: 14px 0 16px; animation: tb-text var(--tb, 2s) ease both; }
+.match-screen .turn-banner .tb-n { font-family: var(--label); letter-spacing: .3em; text-transform: uppercase; font-size: 14px; color: var(--muted); }
+.match-screen .turn-banner b { font-family: var(--display); font-style: italic; text-transform: uppercase; font-size: clamp(40px, 5vw, 76px); line-height: 1; color: #fff;
+  text-shadow: 0 0 26px var(--c), 0 4px 0 #000; letter-spacing: .02em; }
+@keyframes tb-band { 0% { opacity: 0; clip-path: inset(0 100% 0 0); } 14% { opacity: 1; clip-path: inset(0 0 0 0); } 84% { opacity: 1; clip-path: inset(0 0 0 0); } 100% { opacity: 0; clip-path: inset(0 0 0 100%); } }
+@keyframes tb-text { 0% { transform: translateX(-12%); opacity: 0; } 18% { transform: none; opacity: 1; } 82% { transform: none; opacity: 1; } 100% { transform: translateX(10%); opacity: 0; } }
