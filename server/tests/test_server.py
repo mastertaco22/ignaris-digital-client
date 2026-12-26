@@ -33,6 +33,33 @@ def play_solo(port, difficulty, seed):
         elif m['type'] == 'over': return m['winner'], m['reason'], n, m['view']['turn']
 
 
+def turn_rules():
+    """The first player never attacks on turn 1, and a person always gets their Main Phase, even with nothing to play."""
+    sys.path.insert(0, os.path.join(HERE, '..'))
+    import importlib
+    from ignaris_server.match import Shown
+    from ignaris_server.engine import engine as E, rules_name
+    bots = importlib.import_module(E.__name__.rsplit('.', 1)[0] + '.bots') if '.' in E.__name__ else importlib.import_module('bots')
+    starters = json.load(open(os.path.join(HERE, '..', 'data', 'starter_decks.json'), encoding='utf-8'))
+    decks = [[rules_name(n) for n, k in d['cards'].items() for _ in range(k)] for d in starters]
+    for seed in range(60):
+        g = Shown([decks[seed % len(decks)], decks[(seed + 1) % len(decks)]], [bots.CarefulBot(), bots.CarefulBot()], seed=seed)
+        log = []; g.ev = lambda m, log=log, g=g: log.append((g.turn_count, m)); g.play()
+        assert not any(t == 1 and ' attacks ' in m for t, m in log), f'seed {seed}: the first player attacked on turn 1'
+    class Person(bots.CarefulBot):
+        interactive = True
+        def __init__(s): super().__init__(); s.asked = []
+        def main(s, g, p, acts): s.asked.append(g.turn_count); return ('end',)
+        def strike(s, g, p, acts): return ('end',)
+        def pick(s, g, p, kind, options, key=None): return options[0]
+        def mulligan(s, g, p): return False
+    high = next(n for n, d in E.DEFS.items() if d['type'] in ('BEAST', 'WARRIOR', 'LORD') and (d.get('level') or 0) >= 9)
+    me = Person(); g = Shown([['Sparr'] * 20 + [high] * 30, decks[0]], [me, bots.CarefulBot()], seed=3, first=1, max_turns=8)
+    g.shown = lambda g, w: None; g.play()
+    assert me.asked == [2, 4, 6, 8], f'a person with nothing to play was not asked every turn: {me.asked}'
+    print('turn rules: no attack on the first turn in 60 games; a person with nothing to play still gets every Main Phase')
+
+
 def main():
     exe = os.environ.get('IGNARIS_SERVER_EXE')       # test the packaged server (PyInstaller build) in place of the source
     p = subprocess.Popen([exe, '0'] if exe else [sys.executable, os.path.join(HERE, '..', 'run_server.py'), '0'], stdout=subprocess.PIPE, text=True)
@@ -52,6 +79,7 @@ def main():
             seen.append(m['type'])
             if m['type'] == 'over': print(f"bot battle: winner seat {m['winner']} ({m['reason']}), {seen.count('state')} states, {time.time() - t0:.1f}s, controls {seen.count('control')}"); break
             if m['type'] == 'error': raise AssertionError(m['message'])
+        turn_rules()
         print('all server checks passed')
     finally: p.terminate()
 

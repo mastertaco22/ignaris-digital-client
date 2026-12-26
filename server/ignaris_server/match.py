@@ -53,6 +53,19 @@ class Shown(Game):
     def to_gy(s, e): r = super().to_gy(e); s._step('to_gy'); return r
     def shatter(s, vp, slot): r = super().shatter(vp, slot); s._step('shatter'); return r
 
+    def main_actions(s, p):
+        """A person always gets their Main Phase, even with nothing to play: the engine ends a phase with no options
+        by itself, so a turn with nothing playable used to pass in a flash and looked skipped. Now they see it is their
+        turn and end it themselves. Bots, and the copies bots make to look ahead, are unchanged."""
+        acts = super().main_actions(p)
+        if not acts and s.shown is not None and s.human(p): return _Wait()
+        return acts
+
+
+class _Wait(list):
+    """No options, but still ask (the engine asks only when the list of options is truthy): the only choice is End."""
+    def __bool__(s): return True
+
 
 def action(p, label, what, info=None):
     """What the client shows for a move: who made it, in words, and the cards involved (for highlighting)."""

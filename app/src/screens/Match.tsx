@@ -505,6 +505,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
                 ? `${attackers.length} attacker${attackers.length > 1 ? 's' : ''}: ${total} ATK. Now click a target, or click an attacker again to drop it.`
                 : attackOpts.length ? 'Click your glowing Entities to choose attackers, then click a target.' : 'None of your Entities can attack now.'}</div>}
               {matchingAttacks.map((o, i) => <button key={'a' + i} className="act attack" onClick={() => answer(o)}><span>{o.label}</span></button>)}
+              {board?.what === 'main' && !listed.length && handSel == null && <div className="acts-hint">Nothing in your hand can be played yet (your Sparr Level is too low, or your Field is full). End the Main Phase when you are ready.</div>}
               {handSel != null && <div className="acts-hint">Click one of your Entities (glowing green) to mutate it with {P.hand?.[handSel]?.name}.</div>}
               {listed.map((o, i) => {
                 const d = lookup(o.name) || lookup(o.label.replace(/^(Cast|Summon|Revive|Counter Summon) /, '').replace(/'s effect$/, ''));
