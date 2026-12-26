@@ -72,4 +72,4 @@ jobs:
           gh release delete latest-android --yes --cleanup-tag || true
           gh release create latest-android android/out/IgnarisDigital-android.apk \
             --title "Latest Android build" --prerelease --target "$GITHUB_SHA" \
-            --notes "Ignaris Digital for Android (0.1.${{ github.run_number }}), built from ${GITHUB_SHA::7}. Install the APK on your phone (allow installing from your browser or files app when asked)."
+            --notes "Ignaris TCG Digital for Android (0.1.${{ github.run_number }}), built from ${GITHUB_SHA::7}. Install the APK on your phone (allow installing from your browser or files app when asked)."

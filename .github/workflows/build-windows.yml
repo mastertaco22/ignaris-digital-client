@@ -80,5 +80,5 @@ jobs:
           gh release create latest-build app/release/*.exe \
             --target "$GITHUB_SHA" \
             --prerelease \
-            --title "Ignaris Digital – latest build" \
-            --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Download **IgnarisDigital-…-setup.exe** and run it to install Ignaris Digital. The app is not code-signed: if Windows SmartScreen appears, click More info → Run anyway."
+            --title "Ignaris TCG Digital – latest build" \
+            --notes "Built from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}. Download **IgnarisDigital-…-setup.exe** and run it to install Ignaris TCG Digital. The app is not code-signed: if Windows SmartScreen appears, click More info → Run anyway."

@@ -37,7 +37,7 @@ export function Online({ go, store }: { go: (s: Screen) => void; store: DeckStor
 
   /** Open (or reopen) the hosted game: start this PC's game server and its Cloudflare address, then open the room. */
   const host = async (quiet = false) => {
-    if (!desktop?.host) return setErr('Hosting a game needs the Ignaris Digital PC app. Here you can join a friend\'s game with their code.');
+    if (!desktop?.host) return setErr('Hosting a game needs the Ignaris TCG Digital PC app. Here you can join a friend\'s game with their code.');
     if (!nameOk) return setErr('Enter your name first (at least 2 letters).');
     setBusy('host'); setErr('');
     try {

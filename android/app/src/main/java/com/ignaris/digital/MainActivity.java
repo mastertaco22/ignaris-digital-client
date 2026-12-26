@@ -40,7 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Ignaris Digital: one full-screen WebView showing the game's screens, served by the game's own match server running in
+ * Ignaris TCG Digital: one full-screen WebView showing the game's screens, served by the game's own match server running in
  * this app (Python, through Chaquopy) on 127.0.0.1. The same server and screens as the PC app: one set of rules everywhere.
  */
 public class MainActivity extends Activity {
@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> web.loadUrl(home));
         } catch (Throwable t) {
             Log.e(TAG, "could not start", t);
-            runOnUiThread(() -> { status.setText("Ignaris Digital could not start.\n\n" + t); status.setVisibility(View.VISIBLE); });
+            runOnUiThread(() -> { status.setText("Ignaris TCG Digital could not start.\n\n" + t); status.setVisibility(View.VISIBLE); });
         }
     }
 

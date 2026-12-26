@@ -1,6 +1,6 @@
 {
   "name": "ignaris-digital",
-  "productName": "Ignaris Digital",
+  "productName": "Ignaris TCG Digital",
   "version": "0.1.0",
   "description": "The official digital client for Ignaris TCG.",
   "main": "dist-electron/main.js",
@@ -19,7 +19,7 @@
   },
   "build": {
     "appId": "com.ignaris.digital",
-    "productName": "Ignaris Digital",
+    "productName": "Ignaris TCG Digital",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -69,7 +69,7 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
-      "shortcutName": "Ignaris Digital",
+      "shortcutName": "Ignaris TCG Digital",
       "artifactName": "IgnarisDigital-${version}-setup.exe"
     },
     "compression": "normal"

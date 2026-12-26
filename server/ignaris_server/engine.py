@@ -78,7 +78,7 @@ def client_data_dir():
     if sys.platform == 'win32': base = os.environ.get('APPDATA') or os.path.expanduser('~\\AppData\\Roaming')
     elif sys.platform == 'darwin': base = os.path.expanduser('~/Library/Application Support')
     else: base = os.environ.get('XDG_CONFIG_HOME') or os.path.expanduser('~/.config')
-    return os.path.join(base, 'Ignaris Digital', 'cards')
+    return os.path.join(base, 'Ignaris Digital', 'cards')        # the app's first name: kept so saved decks stay where they are
 
 
 SOURCE = {}          # where the cards came from: dict(kind='studio'|'snapshot', folder=...)

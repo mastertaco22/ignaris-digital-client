@@ -1,4 +1,4 @@
-// Ignaris Digital: the desktop window. It starts the match server (the Ignaris rules engine, bundled as its own program)
+// Ignaris TCG Digital: the desktop window. It starts the match server (the Ignaris rules engine, bundled as its own program)
 // in the background and shows the app's screens, which the server serves on 127.0.0.1.
 import { app, BrowserWindow, ipcMain, shell, dialog } from 'electron';
 import { spawn, type ChildProcess } from 'node:child_process';
@@ -59,7 +59,7 @@ export function spawnServer(extraEnv: NodeJS.ProcessEnv = {}, onExit?: (code: nu
 async function startServer(): Promise<number> {
   if (process.env.IGNARIS_DEV_PORT) return Number(process.env.IGNARIS_DEV_PORT);       // npm run dev started one
   const { port, proc } = await spawnServer({}, (code, err) => {
-    if (!quitting) dialog.showErrorBox('Ignaris Digital', `The game server stopped (code ${code}).\n\n${err.slice(-1500)}`);
+    if (!quitting) dialog.showErrorBox('Ignaris TCG Digital', `The game server stopped (code ${code}).\n\n${err.slice(-1500)}`);
   });
   server = proc; return port;
 }
@@ -68,7 +68,7 @@ let quitting = false;
 
 async function createWindow() {
   win = new BrowserWindow({
-    width: 1600, height: 900, minWidth: 1180, minHeight: 680, backgroundColor: '#000000', title: 'Ignaris Digital', show: false,
+    width: 1600, height: 900, minWidth: 1180, minHeight: 680, backgroundColor: '#000000', title: 'Ignaris TCG Digital', show: false,
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
@@ -80,7 +80,7 @@ async function createWindow() {
     const port = await startServer();
     await win.loadURL(isDev ? process.env.VITE_DEV_SERVER_URL! : `http://127.0.0.1:${port}/`);
   } catch (e) {
-    dialog.showErrorBox('Ignaris Digital', `Could not start the game.\n\n${(e as Error).message}`);
+    dialog.showErrorBox('Ignaris TCG Digital', `Could not start the game.\n\n${(e as Error).message}`);
     app.quit();
   }
   win.webContents.on('before-input-event', (_e, input) => {
@@ -93,6 +93,9 @@ ipcMain.handle('app:version', () => app.getVersion());
 ipcMain.handle('app:fullscreen', () => win?.setFullScreen(!win.isFullScreen()));
 ipcMain.handle('app:quit', () => app.quit());
 registerHosting(spawnServer);
+
+// Saved data stays in the folder the app used under its first name, 'Ignaris Digital', so nothing is lost by the rename.
+app.setPath('userData', path.join(app.getPath('appData'), 'Ignaris Digital'));
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

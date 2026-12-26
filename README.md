@@ -1,4 +1,4 @@
-# Ignaris Digital
+# Ignaris TCG Digital
 
 The official digital client for **Ignaris TCG**: collect, build decks, play against AI or other people, and watch bots battle.
 
@@ -10,7 +10,7 @@ Start with **[docs/AUDIT.md](docs/AUDIT.md)**: the repository audit, the archite
 
 ## The desktop app
 
-**Ignaris Digital** is a Windows desktop app, installed like MTG Arena. Each push builds the installer on GitHub
+**Ignaris TCG Digital** is a Windows desktop app, installed like MTG Arena. Each push builds the installer on GitHub
 (`.github/workflows/build-windows.yml`) and publishes it as the **Latest build** release: download
 `IgnarisDigital-…-setup.exe` and run it. It is not code-signed yet, so if Windows SmartScreen appears, click More info → Run anyway.
 
@@ -23,7 +23,7 @@ What you can do in it now:
 - **Bot vs Bot**: two decks, two bot levels, pause and resume, four speeds, restart, the action shown as it happens,
   and the full log.
 - **Deck Builder and Collection**: all 124 cards with filters, live deck rules, import and export in the playtester's
-  decklist format. Your decks are saved in `%APPDATA%\Ignaris Digital\decks.json`.
+  decklist format. Your decks are saved in `%APPDATA%\Ignaris Digital\decks.json` (the folder keeps the app's first name).
 - **Play a Friend**: like Tabletop Simulator. Host a game and send the code, or type in a friend's code. The host's PC runs
   the match and a free Cloudflare tunnel connects the two players: no account, no server, no router settings. See
   **[docs/ONLINE.md](docs/ONLINE.md)**. Ranked play on a hosted server is built (`Dockerfile`) but switched off for now.

@@ -101,7 +101,7 @@ export function MainMenu({ go, store }: { go: (s: Screen) => void; store: DeckSt
           <span className={v?.ok ? 'ok' : 'bad'}>{v?.ok ? '✔' : '✖'}</span>
         </button>}
       </nav>
-      <div className="version">Ignaris Digital · build {__BUILD__}</div>
+      <div className="version">Ignaris TCG Digital · build {__BUILD__}</div>
       <div className="curtain" />
 
       {info && <TypeCard name={info} onClose={() => setInfo(null)} onBrowse={(t) => go({ name: 'collection', type: t })} />}
