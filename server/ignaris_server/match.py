@@ -53,6 +53,17 @@ class Shown(Game):
     def to_gy(s, e): r = super().to_gy(e); s._step('to_gy'); return r
     def shatter(s, vp, slot): r = super().shatter(vp, slot); s._step('shatter'); return r
 
+    def attack_life(s, p, atts, vp, k, chooser=None):
+        """An attack on a Life Card with a Krona Chip on it needs 2 attacks in one turn; a single one changes nothing,
+        so say so in the log (otherwise the attack seems to do nothing, or to be countered)."""
+        before = dict(s.chip_acc)
+        r = super().attack_life(p, atts, vp, k, chooser)
+        for sl in s.P[vp].life:
+            n = s.chip_acc.get(id(sl), 0)
+            if sl.chip and not sl.up and 0 < n < 2 and n > before.get(id(sl), 0):
+                s.ev(f'  P{vp} has a Krona Chip on that Life Card: it takes 2 attacks in one turn to reveal it'); s._step('chip')
+        return r
+
     def main_actions(s, p):
         """A person always gets their Main Phase, even with nothing to play: the engine ends a phase with no options
         by itself, so a turn with nothing playable used to pass in a flash and looked skipped. Now they see it is their
