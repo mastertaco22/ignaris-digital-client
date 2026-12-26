@@ -51,13 +51,25 @@ class Shown(Game):
     def slay(s, e, by=()): r = super().slay(e, by); s._step('slay'); return r
     def bounce(s, e): r = super().bounce(e); s._step('bounce'); return r
     def to_gy(s, e): r = super().to_gy(e); s._step('to_gy'); return r
-    def shatter(s, vp, slot): r = super().shatter(vp, slot); s._step('shatter'); return r
+    def shatter(s, vp, slot): s._reveal(); r = super().shatter(vp, slot); s._step('shatter'); return r
+
+    # A Life Card turned face up is revealed to both players: show the table with it face up before anything follows
+    # (a fight with it, a shatter into its owner's hand, or playing it as a Counter Summon), so the app can flip it over.
+    def _reveal(s):
+        seen = s.__dict__.setdefault('_seen_up', {})                  # id -> slot (kept, so an id is never reused)
+        new = [sl for P in s.P for sl in P.life if sl.up and id(sl) not in seen]
+        for sl in new: seen[id(sl)] = sl
+        if new: s._step('reveal')
+    def ens_bonus(s, atts, d): s._reveal(); return super().ens_bonus(atts, d)
+    def may(s, p, kind, key=None):
+        if kind == 'lifecounter': s._reveal()
+        return super().may(p, kind, key)
 
     def attack_life(s, p, atts, vp, k, chooser=None):
         """An attack on a Life Card with a Krona Chip on it needs 2 attacks in one turn; a single one changes nothing,
         so say so in the log (otherwise the attack seems to do nothing, or to be countered)."""
         before = dict(s.chip_acc)
-        r = super().attack_life(p, atts, vp, k, chooser)
+        r = super().attack_life(p, atts, vp, k, chooser); s._reveal()
         for sl in s.P[vp].life:
             n = s.chip_acc.get(id(sl), 0)
             if sl.chip and not sl.up and 0 < n < 2 and n > before.get(id(sl), 0):

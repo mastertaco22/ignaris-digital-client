@@ -30,6 +30,7 @@ type Inspect = { def: CardDef; ent?: VEnt } | null;
 const GAP: Record<string, number> = { slow: 2500, normal: 1600, fast: 700, instant: 0 };
 // a new turn: a banner sweeps across the table and play holds this long (ms) so the change of turn is clear
 const TURN_MS: Record<string, number> = { slow: 2600, normal: 2000, fast: 1100, instant: 0 };
+const FLIP_MS = { slow: 2400, normal: 1900, fast: 1100, instant: 0 } as Record<string, number>;   // a revealed Life Card turns over and stays readable
 const FX_MS = 1450;                                   // deaths, shattered Life Cards and damage numbers play this long
 type Dying = { k: number; seat: number; slot: number; ent: VEnt; slain: boolean };
 type Shatter = { k: number; seat: number; index: number };
@@ -78,6 +79,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
   const prevUids = useRef<Set<number>>(new Set());
   const [dying, setDying] = useState<Dying[]>([]);
   const [shattered, setShattered] = useState<Shatter[]>([]);
+  const [flips, setFlips] = useState<string[]>([]);
+  const noRush = useRef(false);                                      // this table must get its full time (a revealed Life Card)                   // Life Cards turning face up: 'seat-pos'
   const [floats, setFloats] = useState<Record<number, Float>>({});
   const [acting, setActing] = useState<Action | null>(null);
   const [pickList, setPickList] = useState(false);   // an on-table choice shown as a list instead
@@ -105,6 +108,11 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
           setTurnBanner({ turn, seat: v.current, ms: t }); setTimeout(() => setTurnBanner((b) => (b?.turn === turn ? null : b)), t);
           return t;
         }
+        // a Life Card turned face up is revealed to both players: flip it over and give everyone time to read it
+        const flipped = v.players.flatMap((P, s) => P.life.filter((l) => l.up && prev.players[s]?.life.some((o) => (o.pos ?? o.index) === (l.pos ?? l.index) && !o.up))
+          .map((l) => `${s}-${l.pos ?? l.index}`));
+        if (flipped.length) { setFlips((x) => [...x, ...flipped]); setTimeout(() => setFlips((x) => x.filter((f) => !flipped.includes(f))), 900); }
+        const flipMs = flipped.length ? FLIP_MS[speedRef.current] ?? 1900 : 0; noRush.current = flipped.length > 0;
         const fl = plan(prev, v, new Set(d.dying.filter((x) => x.slain && x.ent.uid != null).map((x) => x.ent.uid!)), flyK.current);
         landing.current = fl.flights;
         if (d.dying.length) setDying((x) => [...x, ...d.dying]);
@@ -113,7 +121,7 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
         const any = d.dying.length + d.shat.length + Object.keys(d.floats).length;
         if (any) setTimeout(() => { setDying((x) => x.filter((y) => y.k !== k)); setShattered((x) => x.filter((y) => y.k !== k));
           setFloats((x) => Object.fromEntries(Object.entries(x).filter(([, f]) => f.k !== k))); }, FX_MS);
-        return Math.max(any ? FX_MS * (d.dying.length || d.shat.length ? 0.95 : 0.7) : 0, fl.ms);
+        return Math.max(any ? FX_MS * (d.dying.length || d.shat.length ? 0.95 : 0.7) : 0, fl.ms, flipMs);
       };
       const play = (m: Msg) => {
         if (m.type === 'state') {
@@ -130,7 +138,8 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
       const pump = async () => {
         if (busy.current) return; busy.current = true;
         while (queue.current.length && alive) {
-          const wait = play(queue.current.shift()!) * (queue.current.length > 10 ? 0.45 : 1);   // catch up if far behind
+          noRush.current = false;
+          const wait = play(queue.current.shift()!) * (queue.current.length > 10 && !noRush.current ? 0.45 : 1);   // catch up if far behind (never on a reveal)
           if (wait) await new Promise((r) => setTimeout(r, wait));
         }
         busy.current = false;
@@ -392,7 +401,9 @@ export function MatchScreen({ config, go }: { config: MatchConfig; go: (s: Scree
               onMouseEnter={() => l.up && show(l.card?.rulesName)} title={l.chip ? 'Krona Chip: needs 2 attacks in one turn' : undefined}>
               {S.runes.filter((r) => r.lifePos === k).map((r) => <CardFace key={r.card.uid} className="chip-card" data-uid={r.card.uid} name={r.card.rulesName}
                 onMouseEnter={(ev) => { ev.stopPropagation(); show(r.card.rulesName); }} />)}
-              {l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
+              {l.up && flips.includes(`${seat}-${k}`)
+                ? <div className="flip3d"><CardFace className="ff" name={l.card?.rulesName} /><CardBack className="ff back" /></div>
+                : l.up ? <CardFace name={l.card?.rulesName} /> : <CardBack />}
               {ld && ld.hp != null && <div className="stats"><span className="stat hp"><small>HP</small>{ld.hp}</span><span className="stat atk"><small>ATK</small>{ld.atk}</span></div>}
               {l.chip && <span className="tag info" style={{ position: 'absolute', bottom: -8, left: '50%', translate: '-50% 0', zIndex: 3 }}>Chip</span>}
             </div></div>
