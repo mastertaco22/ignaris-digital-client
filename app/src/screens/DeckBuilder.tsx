@@ -34,6 +34,7 @@ export function DeckBuilder({ go, store, collection, type }: { go: (s: Screen) =
   const [q, setQ] = useState('');
   const [fType, setFType] = useState(new Set<string>(type ? [type] : [])), [fRar, setFRar] = useState(new Set<string>()), [fLvl, setFLvl] = useState(new Set<number>()), [fSet, setFSet] = useState(new Set<string>());
   const [sort, setSort] = useState('set');
+  const [inDeck, setInDeck] = useState(false);                       // show only the cards in this deck
   const [peek, setPeek] = useState<{ c: CardDef; x: number; y: number } | null>(null);
   const [toast, setToast] = useState(''); const tt = useRef(0);
   const [dlg, setDlg] = useState<{ mode: 'import' | 'export'; text: string; err: string } | null>(null);
@@ -45,7 +46,8 @@ export function DeckBuilder({ go, store, collection, type }: { go: (s: Screen) =
 
   const shown = useMemo(() => {
     const s = q.toLowerCase();
-    let list = CARDS.filter((c) => (!fType.size || fType.has(c.type)) && (!fRar.size || fRar.has(c.rarity)) && (!fLvl.size || fLvl.has(c.level ?? 0)) && (!fSet.size || fSet.has(c.set))
+    const mine = cur?.cards || {};
+    let list = CARDS.filter((c) => (!inDeck || collection || (mine[c.rulesName] || 0) > 0) && (!fType.size || fType.has(c.type)) && (!fRar.size || fRar.has(c.rarity)) && (!fLvl.size || fLvl.has(c.level ?? 0)) && (!fSet.size || fSet.has(c.set))
       && (!s || c.name.toLowerCase().includes(s) || c.rulesName.toLowerCase().includes(s) || (c.effect || '').toLowerCase().includes(s)));
     const ri = (c: CardDef) => RAR.indexOf(c.rarity);
     const by: Record<string, (a: CardDef, b: CardDef) => number> = {
@@ -54,7 +56,7 @@ export function DeckBuilder({ go, store, collection, type }: { go: (s: Screen) =
     };
     if (by[sort]) list = [...list].sort((a, b) => by[sort](a, b) || a.name.localeCompare(b.name));
     return list;
-  }, [q, fType, fRar, fLvl, fSet, sort]);
+  }, [q, fType, fRar, fLvl, fSet, sort, inDeck, cur, collection]);
 
   const copyStarter = () => {
     const d: Deck = { id: newId(), name: `${cur.name} (copy)`, cards: { ...cur.cards } };
@@ -118,15 +120,20 @@ export function DeckBuilder({ go, store, collection, type }: { go: (s: Screen) =
         </aside>
 
         <section className="browse">
-          <div className="bhead"><div className="count"><b>{shown.length}</b> of {CARDS.length} cards</div><div style={{ flex: 1 }} />
+          <div className="bhead"><div className="count"><b>{shown.length}</b> of {CARDS.length} cards</div>
+            {!collection && <div className="seg view-seg" role="group" aria-label="Show">
+              <button className={!inDeck ? 'on' : ''} onClick={() => setInDeck(false)}>All cards</button>
+              <button className={inDeck ? 'on' : ''} onClick={() => setInDeck(true)}>In this deck <small>{Object.keys(d).length}</small></button></div>}
+            <div style={{ flex: 1 }} />
             <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
               <option value="set">Set order</option><option value="level">Level</option><option value="name">Name</option><option value="atk">ATK</option><option value="hp">HP</option><option value="rarity">Rarity</option></select></div>
           <div className="grid">
+            {inDeck && !collection && !shown.length && <div className="empty-deck">{Object.keys(d).length ? 'No cards in this deck match the filters.' : 'This deck has no cards yet. Switch to All cards to add some.'}</div>}
             {shown.map((c, i) => {
               const label = sort === 'set' && c.set !== lastSet ? (lastSet = c.set, catalog().sets.find((x) => x.slug === c.set)) : null;
               const k = d[c.rulesName] || 0, lim = limit(c);
               return [
-                label && <div key={'s' + c.set} className="setlabel"><img src={'/assets/' + label.logo} alt="" /><span className="label muted" style={{ fontSize: 12 }}>{label.label} · {CARDS.filter((x) => x.set === c.set).length} cards</span></div>,
+                label && <div key={'s' + c.set} className="setlabel"><img src={'/assets/' + label.logo} alt="" /><span className="label muted" style={{ fontSize: 12 }}>{label.label} · {(inDeck && !collection ? shown : CARDS).filter((x) => x.set === c.set).length} cards</span></div>,
                 <div key={c.rulesName} className={`cell t-${c.type} ${k ? 'in' : ''} ${!collection && k >= lim ? 'maxed' : ''}`} style={{ ['--i' as string]: Math.min(i, 40) }}
                   onClick={() => add(c)} onContextMenu={(e) => { e.preventDefault(); remove(c.rulesName); }}
                   onMouseEnter={(e) => showPeek(c, e.currentTarget)} onMouseLeave={() => setPeek(null)}>
